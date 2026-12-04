@@ -1,1 +1,22 @@
-{"cutoff":null,"files":{},"github_commit":null,"incremental_dates":[],"n_features":375,"note":"No model delivered yet. The ssbox scheduler writes this file on first delivery (deliver_model_github.py). Local check_new_model.py treats a missing trained_at as 'not delivered yet'.","status":"pending","trained_at":null,"version":"v5_alpha158"}
+{
+  "version": "v5_alpha158",
+  "trained_at": "2026-12-04 14:46:30",
+  "cutoff": "2026-11-27",
+  "n_features": 375,
+  "incremental_dates": [],
+  "github_commit": "27b929311e78fad624a5cb3ee3041e697f5d0750",
+  "files": {
+    "model_alpha158.txt": {
+      "size": 3017794,
+      "sha256": "a933653c47d10870d457db1192e48e6fe0cf30f9cb228a936abc2e7a1b945b11"
+    },
+    "calibrator_alpha158.pkl": {
+      "size": 91,
+      "sha256": "2677a569becb70272cb83defb26fcdcaef8470594793f3814c6652c105d30e3c"
+    },
+    "meta_alpha158.json": {
+      "size": 7416,
+      "sha256": "833c7f83dc188ccdb378194d724d85763159aa9b9d23995e19a292cb6188c760"
+    }
+  }
+}
