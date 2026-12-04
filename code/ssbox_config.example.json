@@ -1,0 +1,1 @@
+{"bootstrap_drive_id":"YOUR_BOOTSTRAP_DRIVE_ID","check_interval_seconds":3600,"deliver_drive_id":"YOUR_DELIVER_DRIVE_ID","github_repo":"yg0082/caishen-zhilu","incremental_manifest_drive_id":"YOUR_INCREMENTAL_MANIFEST_DRIVE_ID","min_free_gb":3.0,"retrain_min_spacing_hours":12,"retrain_mode":"daily","retrain_target_hour":3,"retry_failed_after_hours":6}

@@ -1,0 +1,8 @@
+# 绝不进仓库的东西（凭证、状态、日志）
+.github_token
+train_state.json
+train_result.json
+delivery_result.json
+*.log
+__pycache__/
+*.pyc

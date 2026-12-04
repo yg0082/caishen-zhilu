@@ -1,0 +1,56 @@
+# 财神指路 · A股决策大模型
+
+Alpha158 ranker（375 特征，LightGBM rank_xendcg）实盘模型 + 网页版 APP。
+
+训练在 Nodaroo 服务器 ssbox 上跑，**每天凌晨 3 点自动重训一次**（服务器时间）；
+模型三件套发布到 `models/live/`，本地每日管线自动下载、校验、换新，
+打分与空间/APP 更新全程自动，不需要人工操作。
+
+## 闭环
+
+```
+ssbox 训练（每天 03:00，增量数据）
+  → 推送三件套到 models/live/（+ manifest.json）
+  → 本地管线 check_new_model.py 自动下载、校验、换入 live_model/
+  → 每日打分出明日名单 → tools/build_app_data.py 生成 data/
+  → index.html（GitHub Pages）+ 财神指路空间 同步更新
+```
+
+## 目录
+
+- `index.html` — APP 网页（GitHub Pages 直接发布）。由财神指路空间导出改成：
+  内嵌 2026-12-04 快照作回退，`data/app-data.js` 每天更新后自动接管显示。
+- `data/` — 每日生成的 APP 数据（`app-data.js`、`latest.json`、`YYYYMMDD.json`）。
+  生成器：`tools/build_app_data.py`。详见 `data/README.md`。
+- `models/live/` — 当前实盘模型三件套 + `manifest.json`
+  （`model_alpha158.txt`、`calibrator_alpha158.pkl`、`meta_alpha158.json`）。
+  只有最新一份进 git；旧模型存在本地备份与 ssbox 的 `live_model_prev/`，
+  不进仓库（每份 10MB+，全留会把仓库撑大）。
+- `code/` — ssbox 端脚本镜像（调度器、bootstrap、训练脚本、交付脚本），
+  来源是本地工程 `a-share-model/`；部署走 Drive（loader 模式），
+  另有 `ssbox_config.example.json`（配置模板，不含真实值）。
+- `tools/` — 本地工具：`build_app_data.py`（生成 APP 数据）、
+  `adapt_index.py`（空间导出 → index.html 的一次性改造脚本）。
+- `docs/` — `DATAFLOW.md`（数据流全图）。
+- `.gitignore` — 凭证、状态、日志绝不进仓库。
+
+## 模型卡片
+
+- 特征：375 列（39 个 v2 特征 + 336 列 Alpha158 因子/Rank）
+- 目标：次日开盘 → 收盘涨幅 ≥ 1%（label_oc）
+- 超参数：rank_xendcg，lr 0.05，400 棵，63 叶，label_gain [0,1,3,7]，seed 42
+- 校准：Platt（拟合在验证 fold 15 样本外分数上）
+- 验证（2026-12-03，全量 16 折）：原口径 40.74%、主口径 45.66%、
+  2026 四折主 47.21%
+- 实盘结算（最新 2026-12-04，10 笔）：原口径 10%、主口径 10%
+  （样本还小，只看趋势，不看单日）
+
+## 准确率口径
+
+- **主口径**：开盘买、收盘看，次日涨 ≥1% 算命中。
+- **原口径**：收盘到收盘，次日涨 ≥1% 算命中。
+- 汇报永远原口径在前。1% 是底线，2% 是数据支持的上限。
+
+## 部署与发布
+
+见 `DEPLOY.md`：建仓库、推送、PAT、GitHub Pages 开通、以后发 Android 版的路线。

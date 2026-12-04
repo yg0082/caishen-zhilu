@@ -1,0 +1,1 @@
+{"cutoff":null,"files":{},"github_commit":null,"incremental_dates":[],"n_features":375,"note":"No model delivered yet. The ssbox scheduler writes this file on first delivery (deliver_model_github.py). Local check_new_model.py treats a missing trained_at as 'not delivered yet'.","status":"pending","trained_at":null,"version":"v5_alpha158"}

@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""把导出的财神指路空间 HTML 改造成 GitHub APP 的 index.html。
+
+输入：~/workspace/your_files/agu-jue-ce-da-mo-xing-ke-shi-hua/agu-jue-ce-da-mo-xing-ke-shi-hua.html
+     （artifact.export 的原样导出，不改动原文件）
+输出：github-app/index.html
+
+改造内容（只做这几处，不改页面样式与逻辑）：
+  1. 加 <meta name="app-embedded-date"> 记录内嵌快照日期（2026-12-04）。
+  2. 在主脚本前插入 <script src="data/app-data.js">，每日生成的新数据由此进入页面。
+  3. 六个数据变量改成 window.X || <内嵌> 守卫：app-data.js 存在时用新数据，
+     不存在（或加载失败）时回退到内嵌的 2026-12-04 快照。
+  4. 给静态内容加 data-* 钩子（准确率、数量、日期、持仓汇总、页脚），供更新器用。
+  5. 在 </body> 前追加更新器脚本：当 app-data.js 的日期新于内嵌日期时，
+     刷新静态部分（准确率、数量、日期、持仓卡片、页脚），再调 quoteRefresh() 重拉实时价。
+     JS 渲染的部分（候选表、优选、图形）不需要更新器——守卫已让主脚本直接用新数据渲染。
+
+用法：venv/bin/python tools/adapt_index.py [--export PATH] [--out PATH]
+"""
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+APP_ROOT = os.path.dirname(HERE)
+DEFAULT_EXPORT = os.path.expanduser(
+    "~/workspace/your_files/agu-jue-ce-da-mo-xing-ke-shi-hua/"
+    "agu-jue-ce-da-mo-xing-ke-shi-hua.html"
+)
+DEFAULT_OUT = os.path.join(APP_ROOT, "index.html")
+EMBEDDED_DATE = "2026-12-04"
+
+UPDATER = r"""
+<script>
+/* APP 数据更新器：data/app-data.js 的日期新于内嵌快照时，刷新写死在 HTML 里的静态部分。
+   JS 渲染的部分（候选表、优选推荐、六剑图形）已由 window.X || 内嵌 守卫直接用新数据渲染，
+   这里只处理静态内容：准确率、数量、日期、持仓汇总、持仓卡片、页脚。最后调 quoteRefresh()
+   重新拉取实时价，填进新换上的持仓卡片。 */
+(function () {
+  if (!window.APP_DATA) return;
+  var emb = document.querySelector('meta[name="app-embedded-date"]');
+  var embDate = emb ? emb.getAttribute('content') : '';
+  var d = window.APP_DATA;
+  if (!d.date || !embDate || d.date <= embDate) return;  /* 同日或更旧不刷新 */
+  var $ = function (s) { return document.querySelector(s); };
+  var pct = function (v) { return (v * 100).toFixed(2) + '%'; };
+  var fmtDate = function (yyyymmdd) {
+    return yyyymmdd.slice(0, 4) + '-' + yyyymmdd.slice(4, 6) + '-' + yyyymmdd.slice(6);
+  };
+  /* 准确率：标题数字 + 口径说明（实盘结算放前面，v3 回测放后面） */
+  var acc = $('[data-acc="oc"]');
+  if (acc && d.accuracy_live) acc.textContent = pct(d.accuracy_live.oc);
+  var note = $('[data-note="accuracy"]');
+  if (note && d.accuracy_live && d.accuracy_backtest) {
+    note.innerHTML = '<b>准确率口径：</b>实盘结算（' + fmtDate(d.accuracy_live.settle_date) +
+      ' 结算，' + d.accuracy_live.n + ' 笔）：主口径（开盘买、收盘看）' + pct(d.accuracy_live.oc) +
+      '，原口径（收盘到收盘）' + pct(d.accuracy_live.old) + '；' +
+      d.accuracy_backtest.note + '：主口径 ' + d.accuracy_backtest.oc +
+      '%，原口径 ' + d.accuracy_backtest.old + '%（' + d.accuracy_backtest.n +
+      ' 笔）——按规则选，选出来多少就是多少，目前还谈不上有把握。';
+  }
+  /* 数量 */
+  var uni = $('[data-count="universe"]');
+  if (uni && d.universe != null) uni.textContent = Number(d.universe).toLocaleString('en-US') + ' 只';
+  var cand = $('[data-count="candidates"]');
+  if (cand && d.candidates) cand.textContent = d.candidates.length + ' 只';
+  /* 日期与状态 */
+  var sub = $('[data-issue-date]');
+  if (sub && d.date_md && d.candidates) {
+    sub.innerHTML = '综合分（满分 10）· ' + d.date_md + '一期 · 候选股 <b class="num">' +
+      d.candidates.length + '</b> 只';
+  }
+  var st = $('[data-model-status]');
+  if (st && d.model_status) st.textContent = d.model_status;
+  var hd = $('[data-hold-date]');
+  if (hd && d.date_zh) hd.textContent = '信号更新于 ' + d.date_zh + '收盘后';
+  var ts = document.getElementById('track-status');
+  if (ts && d.date_md) ts.textContent = '收盘价 · ' + d.date_md;
+  /* 持仓汇总 pills */
+  var sum = $('[data-track-summary]');
+  if (sum && d.hold_summary) {
+    var hs = d.hold_summary;
+    sum.setAttribute('aria-label', d.date_md + '信号汇总');
+    sum.innerHTML =
+      '<span class="track-pill">在跟 <b class="num">' + hs.active + '</b> 只 · 5 个席位已满</span>' +
+      '<span class="track-pill hold">持有 <b class="num">' + hs.hold + '</b> 只</span>' +
+      '<span class="track-pill watch">观望 <b class="num">' + hs.watch + '</b> 只</span>' +
+      '<span class="track-pill sell">卖出 <b class="num">' + hs.sell + '</b> 只 · 已退出</span>';
+  }
+  /* 持仓卡片：在跟的放“已卖出”标题前，已卖出的放标题后 */
+  var b4 = document.getElementById('board4');
+  if (b4 && (d.hold_active_html || d.hold_exited_html)) {
+    var h3 = null;
+    Array.prototype.forEach.call(b4.querySelectorAll('h3'), function (h) {
+      if (h.textContent.trim() === '已卖出') h3 = h;
+    });
+    if (!h3) {
+      h3 = document.createElement('h3');
+      h3.setAttribute('style', 'font-size:16px;margin:24px 0 10px;');
+      h3.textContent = '已卖出';
+      b4.appendChild(h3);
+    }
+    Array.prototype.forEach.call(b4.querySelectorAll('.track-card'), function (c) { c.remove(); });
+    var tmp = document.createElement('div');
+    if (d.hold_active_html) {
+      tmp.innerHTML = d.hold_active_html;
+      while (tmp.firstChild) h3.parentNode.insertBefore(tmp.firstChild, h3);
+    }
+    if (d.hold_exited_html) {
+      tmp.innerHTML = d.hold_exited_html;
+      var ref = h3.nextSibling;
+      while (tmp.firstChild) h3.parentNode.insertBefore(tmp.firstChild, ref);
+    }
+  }
+  /* 页脚 */
+  var ft = $('[data-updated]');
+  if (ft && d.date) {
+    var fd = fmtDate(d.date);
+    ft.textContent = '数据为 ' + fd + ' 核实的快照（最新一期 ' + fd +
+      ' 选股，图形为近 24 个交易日真实日线与模型指标；本期次日结果待下一交易日收盘后结算）；' +
+      '每个交易日收盘后自动补数据、重训、出新名单。本页只做模拟跟踪，不构成投资建议。';
+  }
+  /* 新卡片里的实时价重新拉一遍 */
+  if (typeof quoteRefresh === 'function') quoteRefresh();
+})();
+</script>
+"""
+
+
+def replace_once(html, old, new, label):
+    if html.count(old) != 1:
+        raise SystemExit("adapt failed: %s 出现 %d 次（应为 1 次）: %r" % (label, html.count(old), old[:80]))
+    return html.replace(old, new, 1)
+
+
+def main():
+    export = sys.argv[sys.argv.index("--export") + 1] if "--export" in sys.argv else DEFAULT_EXPORT
+    out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else DEFAULT_OUT
+    with open(export, encoding="utf-8") as f:
+        html = f.read()
+
+    # 1. 内嵌日期 meta（放在 viewport 之后）
+    html = replace_once(
+        html,
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />',
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />\n'
+        '    <meta name="app-embedded-date" content="%s">' % EMBEDDED_DATE,
+        "viewport meta",
+    )
+
+    # 2. app-data.js 在主内联脚本之前加载
+    #    导出文件里只有两个 <script>：第一个是 <script src="...">（行情 JSONP 用的空脚本？不，
+    #    实际是主内联脚本前的那个 <script> 标签）。用“第二个 <script>”定位主脚本。
+    first = html.find("<script")
+    second = html.find("<script", first + 1)
+    if second < 0:
+        raise SystemExit("adapt failed: 只找到一个 <script>")
+    html = html[:second] + '<script src="data/app-data.js"></script>\n    ' + html[second:]
+
+    # 3. 六个数据变量加 window.X || 守卫
+    for name in ["CANDIDATES", "PRICES0", "INST0", "CHARTS", "PICKS", "TRACK"]:
+        html = replace_once(html, "var %s = " % name, "var %s = window.%s || " % (name, name), "var %s" % name)
+
+    # 4. 静态内容钩子
+    html = replace_once(html, '<div class="n num">3,022 只</div>',
+                        '<div class="n num" data-count="universe">3,022 只</div>', "universe count")
+    html = replace_once(html, '<div class="n num">30 只</div><div class="l">候选股</div>',
+                        '<div class="n num" data-count="candidates">30 只</div><div class="l">候选股</div>', "candidates count")
+    html = replace_once(html, '<div class="n red num">37.89%</div>',
+                        '<div class="n red num" data-acc="oc">37.89%</div>', "accuracy main")
+    html = replace_once(html, '<li><b>准确率口径：</b>',
+                        '<li data-note="accuracy"><b>准确率口径：</b>', "accuracy note")
+    html = replace_once(html, '<p class="w-sub">',
+                        '<p class="w-sub" data-issue-date>', "issue date")
+    html = replace_once(html, '<p class="w-status">',
+                        '<p class="w-status" data-model-status>', "model status")
+    html = replace_once(html, '<span class="sub">信号更新于',
+                        '<span class="sub" data-hold-date>信号更新于', "hold date")
+    html = replace_once(html, '<div class="track-summary" aria-label=',
+                        '<div class="track-summary" data-track-summary aria-label=', "track summary")
+    html = replace_once(html, '<footer>',
+                        '<footer data-updated>', "footer")
+
+    # 5. 更新器脚本放在 </body> 前
+    html = replace_once(html, '</body>', UPDATER.strip() + '\n</body>', "</body>")
+
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(html)
+    print("wrote %s (%d bytes) from %s" % (out, len(html.encode("utf-8")), export))
+
+
+if __name__ == "__main__":
+    main()
