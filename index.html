@@ -525,7 +525,7 @@
           <p style="font-size:14.5px;color:var(--ink-2);margin:0 0 8px;"><b style="color:var(--ink);">训练规则：</b>只用当时已经发生的数据，不偷看未来；按时间滚动训练、样本外验证，回测不过关的指标直接砍掉。选股先过基础筛选——ST、创业板、科创板、北交所排除，停牌、上市太短、流动性太差的剔掉；再看模型概率，<b style="color:var(--ink);">概率 ≥0.55 才算达标</b>，高开超过 2% 的执行时剔除。</p>
           <p style="font-size:14.5px;color:var(--ink-2);margin:0;">每个交易日收盘后，模型自动补齐当天新数据、重新训练、重新打分，模拟按<b style="color:var(--ink);">次日开盘买入、收盘结算</b>来算准不准，达标标准只有一个：涨幅达到 1% 以上才算命中。下面汇报的就是它最新一期跑出来的结果。</p>
         </div>
-        <p class="lead">最新一期是 <b>2026 年 12 月 4 日</b>（今天收盘后算出）。从沪深主板全部股票里，先过基础筛选，再按七项指标打综合分排序，综合分最高的前 30 只放在一起，称之为「候选股」。本期已先去掉今天涨停的 32 只，只留能买得进去的。达标标准只有一个：<b>选出的股票次日涨幅 ≥1%</b>。模型说明（原文）：模型概率已坍缩（当日最高分&lt;0.55，无一只达标），本名单按指标综合分排，非模型选股；次日结果待下一交易日收盘后结算——候选股里最高概率只有 0.418。</p>
+        <p class="lead">最新一期是 <b data-date-zh>2026 年 12 月 4 日</b>（今天收盘后算出）。从沪深主板全部股票里，先过基础筛选，再按七项指标打综合分排序，综合分最高的前 30 只放在一起，称之为「候选股」。本期已先去掉今天涨停的 32 只，只留能买得进去的。达标标准只有一个：<b>选出的股票次日涨幅 ≥1%</b>。模型说明（原文）：模型概率已坍缩（当日最高分&lt;0.55，无一只达标），本名单按指标综合分排，非模型选股；次日结果待下一交易日收盘后结算——候选股里最高概率只有 0.418。</p>
 
         <div class="stat-grid">
           <div class="stat"><div class="n num">3,022</div><div class="l">扫描范围 · <b>沪深主板</b>全部股票</div></div>
@@ -639,7 +639,7 @@
       <section class="board" id="board4" aria-labelledby="b4-h" hidden>
         <h2 id="b4-h">持仓跟踪 <span class="sub" data-hold-date>信号更新于 2026 年 12 月 4 日收盘后</span></h2>
         <p class="lead">持仓跟踪是指：按前一个交易日推荐的 5 支个股开始跟。一直跟到出现<b>卖出</b>信号为止，卖出即退出；空位当晚从当日候选池前 30 里按<b>综合分最高</b>补进。每天收盘后推演一次：模型明日概率加上指标变化一起看——推演还会涨就<b>持有</b>，有一项变坏先<b>观望</b>，出现下跌信号就标<b>卖出</b>，好及时出货。信号每晚收盘后更新。</p>
-        <p class="lead">下面是 12 月 4 日的信号。观望的票一旦信号变好转持有或变坏转卖出，当晚第一时间显示，该买进就买进、该抛就抛。</p>
+        <p class="lead">下面是 <span data-date-md>12 月 4 日</span>的信号。观望的票一旦信号变好转持有或变坏转卖出，当晚第一时间显示，该买进就买进、该抛就抛。</p>
 
         <div class="track-summary" data-track-summary aria-label="12 月 4 日信号汇总">
           <span class="track-pill">在跟 <b class="num">5</b> 只 · 5 个席位已满</span>
@@ -1691,6 +1691,9 @@
   if (st && d.model_status) st.textContent = d.model_status;
   var hd = $('[data-hold-date]');
   if (hd && d.date_zh) hd.textContent = '信号更新于 ' + d.date_zh + '收盘后';
+  /* 介绍段落里的日期：总体汇报“最新一期是 …”、持仓跟踪“下面是 … 的信号” */
+  if (d.date_zh) Array.prototype.forEach.call(document.querySelectorAll('[data-date-zh]'), function (el) { el.textContent = d.date_zh; });
+  if (d.date_md) Array.prototype.forEach.call(document.querySelectorAll('[data-date-md]'), function (el) { el.textContent = d.date_md; });
   var ts = document.getElementById('track-status');
   if (ts && d.date_md) ts.textContent = '收盘价 · ' + d.date_md;
   /* 持仓汇总 pills */
