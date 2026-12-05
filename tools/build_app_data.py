@@ -148,11 +148,13 @@ def active_card(a, date_md):
     code = a["code"]
     added = " · %s补进" % date_md if a.get("change_note") == "今晚从候选池补进" else ""
     cum = a.get("cum_ret_pct")
+    prob_raw = a.get("prob_raw")
+    prob_html = "%.1f%%" % (prob_raw * 100) if prob_raw is not None else "未出"
     return (
         '<div class="track-card">\n'
         '  <div class="track-head">\n    <div>\n'
         '      <div class="track-name">%s <span class="track-code num">%s</span></div>\n'
-        '      <div class="track-meta">入场日 %s · 已跟 %d 天 · 模型明日概率 <span class="num">%.1f%%</span>%s</div>\n'
+        '      <div class="track-meta">入场日 %s · 已跟 %d 天 · 模型明日概率 <span class="num">%s</span>%s</div>\n'
         '    </div>\n'
         '    <span class="sig sig-%s">%s</span>\n'
         '  </div>\n'
@@ -168,7 +170,7 @@ def active_card(a, date_md):
         '</div>'
         % (
             a["name"], code,
-            fmt_date_md(a["entry_date"]), a["days_held"], a["prob_raw"] * 100, added,
+            fmt_date_md(a["entry_date"]), a["days_held"], prob_html, added,
             sig_class(a["signal"]), a["signal"],
             code,
             fmt_mmdd(a["entry_date"]), a["entry_close"],
@@ -232,13 +234,18 @@ def why_text(pick, charts):
     else:
         bull_str = "均线、MACD、BBI 均未走多"
     prob = pick["prob"]
-    reach = "已达 0.55 达标线" if prob >= 0.55 else "未达 0.55 达标线"
+    if prob is None:
+        prob_str = "未出"
+        reach = "模型概率未出"
+    else:
+        prob_str = prob
+        reach = "已达 0.55 达标线" if prob >= 0.55 else "未达 0.55 达标线"
     return (
         "六剑亮红 <b>%d 个</b>（%s），主力资金净流向 <b>%s</b>%s、近 14 日涨停 %d 次，%s；"
         "机构控盘度 %.2f，股价近 24 日从 %s 元涨到 %s 元。模型概率 %s，%s。"
         % (
             raw["six_cnt6"], "、".join(lit), flow, lhb, raw["lu_cnt14"], bull_str,
-            ch["kongpan"][-1], ch["c"][0], ch["c"][-1], prob, reach,
+            ch["kongpan"][-1], ch["c"][0], ch["c"][-1], prob_str, reach,
         )
     )
 
@@ -274,6 +281,23 @@ def latest_accuracy():
         "base_old": float(best["base_old_1pct"]),
         "base_oc": float(best["base_oc_1pct"]),
     }
+
+
+def live_max_prob(date):
+    """live_picks_YYYYMMDD.csv 里模型概率的最大值；文件缺失返回 None。"""
+    path = os.path.join(DATA_DIR, "live_picks_%s.csv" % date)
+    if not os.path.exists(path):
+        return None
+    best = None
+    with open(path, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            try:
+                p = float(row.get("prob") or 0)
+            except (TypeError, ValueError):
+                continue
+            if best is None or p > best:
+                best = p
+    return best
 
 
 def build(date):
@@ -329,10 +353,15 @@ def build(date):
         "watch": sum(1 for a in active if a["signal"] == "观望"),
         "sell": len(ht["exited"]),
     }
-    max_prob = max(t["prob"] for t in top30)
-    qualified_n = sum(1 for t in top30 if t["prob"] >= 0.55)
+    probs = [t["prob"] for t in top30 if t.get("prob") is not None]
+    max_prob = max(probs) if probs else None
+    qualified_n = sum(1 for t in top30 if (t.get("prob") or 0) >= 0.55)
     note = su.get("model_note", "")
-    model_status = "模型未达标 · 只做模拟" if ("无一只达标" in note or "坍缩" in note) else "模型已达标 · 按模型选股"
+    model_max = live_max_prob(date)
+    if model_max is not None:
+        model_status = "模型已达标 · 按模型选股" if model_max >= 0.55 else "模型未达标 · 只做模拟"
+    else:
+        model_status = "模型未达标 · 只做模拟" if ("无一只达标" in note or "坍缩" in note) else "模型已达标 · 按模型选股"
 
     payload = {
         "date": su["date"].replace("-", ""),
@@ -349,7 +378,7 @@ def build(date):
         "prices0": prices0,
         "inst0": inst0,
         "charts": charts_rows(charts),
-        "max_prob": max((t.get("prob_raw") or t.get("prob") or 0) for t in top30) if top30 else None,
+        "max_prob": model_max if model_max is not None else (max((t.get("prob_raw") or t.get("prob") or 0) for t in top30) if top30 else None),
         "picks": picks,
         "track": track,
         "hold_active_html": "\n".join(active_card(a, date_md) for a in active),
