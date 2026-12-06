@@ -1,6 +1,14 @@
 {
   "version": "v5_alpha158",
-  "cutoff": "2026-11-27",
+  "managed_by": "ssbox",
+  "cutoff": "2026-12-03",
+  "frozen_cutoff": "2026-11-30",
+  "incremental_dates": [
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03"
+  ],
+  "incremental_rows": 9161,
   "label": "label_oc (next open->close >= 1%)",
   "label_old": "label_old (close->close >= 1%, reference only)",
   "threshold": 0.01,
@@ -388,12 +396,12 @@
     "lu_vol5_csr"
   ],
   "n_features": 375,
-  "n_train": 4196839,
-  "n_train_rows_total": 4199893,
-  "n_groups": 1431,
-  "base_rate_oc": 0.2980907773683956,
-  "base_rate_old": 0.29389023500782374,
-  "train_auc_insample_ref_only": 0.6311950261387707,
+  "n_train": 4205999,
+  "n_train_rows_total": 4209054,
+  "n_groups": 1434,
+  "base_rate_oc": 0.2980271749945732,
+  "base_rate_old": 0.2938552767130948,
+  "train_auc_insample_ref_only": 0.630931414506748,
   "calibration": {
     "method": "platt_on_raw_score",
     "source": "oos_predictions_v5_rank_xendcg_alpha158 fold15",
@@ -424,6 +432,6 @@
     "seed": 42
   },
   "num_boost_round": 400,
-  "trained_at": "2026-12-04 14:46:30",
-  "note": "live rows 12-01/12-02 not in training (frozen memmap only); extend memmap to include live rows as follow-up."
+  "trained_at": "2026-12-06 21:20:26",
+  "note": "live rows from data/incremental/*.parquet are included; frozen memmap unchanged (Drive 31 chunks are its DR backup)."
 }
