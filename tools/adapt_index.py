@@ -29,7 +29,7 @@ DEFAULT_EXPORT = os.path.expanduser(
     "agu-jue-ce-da-mo-xing-ke-shi-hua.html"
 )
 DEFAULT_OUT = os.path.join(APP_ROOT, "index.html")
-EMBEDDED_DATE = "2026-12-04"
+EMBEDDED_DATE = "2026-12-07"
 
 UPDATER = r"""
 <script>
@@ -140,14 +140,21 @@ def main():
     with open(export, encoding="utf-8") as f:
         html = f.read()
 
-    # 1. 内嵌日期 meta（放在 viewport 之后）
-    html = replace_once(
-        html,
-        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />',
-        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />\n'
-        '    <meta name="app-embedded-date" content="%s">' % EMBEDDED_DATE,
-        "viewport meta",
-    )
+    # 1. 内嵌日期 meta（放在 viewport 之后；导出已带该 meta 时只改日期，不重复插）
+    if '<meta name="app-embedded-date"' in html:
+        html = re.sub(
+            r'<meta name="app-embedded-date" content="[^"]*">',
+            '<meta name="app-embedded-date" content="%s">' % EMBEDDED_DATE,
+            html, count=1,
+        )
+    else:
+        html = replace_once(
+            html,
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />',
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />\n'
+            '    <meta name="app-embedded-date" content="%s">' % EMBEDDED_DATE,
+            "viewport meta",
+        )
 
     # 2. app-data.js 在主内联脚本之前加载
     #    导出文件里只有两个 <script>：第一个是 <script src="...">（行情 JSONP 用的空脚本？不，
@@ -163,8 +170,8 @@ def main():
         html = replace_once(html, "var %s = " % name, "var %s = window.%s || " % (name, name), "var %s" % name)
 
     # 4. 静态内容钩子
-    html = replace_once(html, '<div class="n num">3,022 只</div>',
-                        '<div class="n num" data-count="universe">3,022 只</div>', "universe count")
+    html = replace_once(html, '<div class="n num">3,008 只</div>',
+                        '<div class="n num" data-count="universe">3,008 只</div>', "universe count")
     html = replace_once(html, '<div class="n num">30 只</div><div class="l">候选股</div>',
                         '<div class="n num" data-count="candidates">30 只</div><div class="l">候选股</div>', "candidates count")
     html = replace_once(html, '<div class="n red num">37.89%</div>',
