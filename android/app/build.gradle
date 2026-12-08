@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+
+// 固定签名：环境变量注入财神指路专用密钥库（~/workspace/keystores/caishen-zhilu-release.keystore）。
+// 有这些变量时 release 包用这个固定密钥库签名，保证以后版本签名一致、可以直接覆盖更新；
+// 本地没有这些变量时 assembleRelease 产出未签名包，需再用 apksigner 手工签。
+def ksPath = System.getenv("CAISHEN_KEYSTORE_PATH")
+
+android {
+    namespace 'com.yg0082.caishenzhilu'
+    compileSdk 34
+    defaultConfig { applicationId "com.yg0082.caishenzhilu"; minSdk 24; targetSdk 34; versionCode 1; versionName "1.0" }
+    signingConfigs {
+        fixed {
+            storeFile file(ksPath ?: "nonexistent.keystore")
+            storePassword System.getenv("CAISHEN_KEYSTORE_PASSWORD") ?: ""
+            keyAlias System.getenv("CAISHEN_KEY_ALIAS") ?: "caishen"
+            keyPassword System.getenv("CAISHEN_KEY_PASSWORD") ?: ""
+            storeType "PKCS12"
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksPath != null) signingConfig signingConfigs.fixed
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
