@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="app-embedded-date" content="2026-12-04">
+    <meta name="app-embedded-date" content="2026-12-07">
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
     <title>财神指路</title>
@@ -54,7 +54,7 @@
         line-height: 1.6;
       }
       .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
-      main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+      main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
 
       /* ---------- 头部 ---------- */
       header { margin-bottom: 14px; }
@@ -73,14 +73,19 @@
       .mkt-dot.live { background: var(--up); animation: mkt-pulse 1.6s ease-in-out infinite; }
       @keyframes mkt-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
       @media (prefers-reduced-motion: reduce) { .mkt-dot.live { animation: none; } }
-      .mkt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      /* 四个指数逐个上下排：每个指数一张卡，它自己的K线就紧贴在这张卡下面，
+         上证的在上证下面、深证的在深证下面、创业板的在创业板下面、沪深300的在沪深300下面，
+         不再共用一张图挂在四张卡下面切换 */
+      .mkt-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
       .mkt-card {
         background: var(--surface); border: 1px solid var(--line);
-        border-radius: 8px; padding: 9px 13px 8px; min-width: 0;
+        border-radius: 8px; padding: 10px 14px 6px; min-width: 0;
+        display: grid; grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 14px; align-items: center;
       }
-      .mkt-name { font-size: 13.5px; color: var(--ink-2); }
-      .mkt-val { font-size: 24px; font-weight: 700; line-height: 1.3; letter-spacing: .01em; white-space: nowrap; }
-      .mkt-sub { font-size: 13.5px; font-weight: 600; display: flex; gap: 10px; flex-wrap: wrap; white-space: nowrap; }
+      .mkt-name { grid-column: 1; grid-row: 1; font-size: 15.5px; font-weight: 700; color: var(--ink); }
+      .mkt-val { grid-column: 2; grid-row: 1 / span 2; text-align: right; font-size: 26px; font-weight: 700; line-height: 1.3; letter-spacing: .01em; white-space: nowrap; }
+      .mkt-sub { grid-column: 1; grid-row: 2; font-size: 13.5px; font-weight: 600; display: flex; gap: 10px; flex-wrap: wrap; white-space: nowrap; }
       .mkt-val.up, .mkt-sub.up { color: var(--up); }
       .mkt-val.down, .mkt-sub.down { color: var(--down); }
       .mkt-val.flat, .mkt-sub.flat { color: var(--ink-2); }
@@ -398,6 +403,131 @@
         font-size: 12.5px; color: var(--ink-3);
       }
 
+      /* ---------- 实时K线（每个指数 / 每只个股各一张，就在它自己下面：分时·日K·周K·月K·60分·更多） ---------- */
+      /* 扁平效果（照截图二）：深蓝黑平底铺满、无边框、无圆角、无阴影无渐变；
+         只改图表外观，K线本体（红涨绿跌、实体与上下影线）按交易所标准不变 */
+      .kl-wrap {
+        background: #040b13; border: none; border-radius: 0;
+        padding: 8px 6px 4px; margin-top: 8px; min-width: 0;
+      }
+      .kl-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .kl-title { font-size: 14px; font-weight: 700; line-height: 1.3; }
+      .kl-title .dim { font-size: 12.5px; font-weight: 400; }
+      .kl-status { font-size: 11.5px; color: var(--ink-3); margin-left: auto; text-align: right; }
+      .kl-tabs { display: flex; align-items: center; gap: 0; flex-wrap: wrap; margin: 6px 0 4px; position: relative; }
+      .kl-tab {
+        font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer;
+        color: #d7e1ea; background: none; border: none; border-radius: 0;
+        padding: 5px 13px; white-space: nowrap;
+      }
+      .kl-tab[aria-pressed="true"] { background: #0a1f3d; color: #fff; }
+      .kl-more-menu {
+        display: none; position: absolute; top: 100%; right: 0; z-index: 6;
+        background: #071627; border: 1px solid #16283c; border-radius: 0;
+        padding: 4px; gap: 2px;
+      }
+      .kl-more-menu.show { display: flex; }
+      .kl-legend { font-size: 12.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 14px; min-height: 18px; line-height: 1.45; }
+      .kl-legend .num { font-variant-numeric: tabular-nums; }
+      .kl-ma5 { color: #2fbf5a; } .kl-ma10 { color: #3a8dde; } .kl-ma20 { color: #e0447c; }
+      .kl-info { color: var(--ink-2); }
+      .kl-info b { color: var(--ink); font-weight: 600; }
+      .kl-canvas { display: block; width: 100%; height: auto; aspect-ratio: 12 / 5; min-height: 190px; max-height: 360px; touch-action: pan-y; }
+      .kl-msg { font-size: 13.5px; color: var(--ink-2); padding: 26px 4px; text-align: center; }
+      .kl-msg button {
+        font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; margin-left: 8px;
+        background: var(--up); color: #fff; border: none; border-radius: 0; padding: 6px 14px;
+      }
+      /* 个股卡片底部的K线开关条（打圈位置） */
+      .kl-toggle {
+        display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; width: 100%; cursor: pointer;
+        font: inherit; font-size: 13.5px; font-weight: 700; color: var(--ink-2);
+        background: none; border: none; border-top: 1px solid #1b2f45;
+        padding: 10px 18px; text-align: left;
+      }
+      .kl-toggle .kl-periods { font-size: 12px; font-weight: 400; color: var(--ink-3); }
+      .kl-toggle .kl-arrow { margin-left: auto; color: var(--ink-3); font-size: 13px; font-weight: 700; white-space: nowrap; }
+      .kl-toggle[aria-expanded="true"] { color: var(--up); }
+      .kl-slot { display: none; padding: 0 0 10px; }
+      .kl-slot.open { display: block; }
+      .kl-slot .kl-wrap { margin-top: 2px; }
+      .track-card .kl-toggle { padding: 10px 2px 2px; margin-top: 12px; }
+      .track-card .kl-slot { padding: 0 0 2px; margin: 0 -18px; }
+      /* 指数卡内：K线开关条与图都占满整行，紧贴在该指数点位下面 */
+      .mkt-card .kl-toggle { grid-column: 1 / -1; padding: 9px 2px 7px; margin-top: 9px; }
+      .mkt-card .kl-slot { grid-column: 1 / -1; padding: 0 0 8px; margin: 0 -14px; }
+      .sim-kl .kl-toggle { padding: 10px 2px; }
+      .sim-kl .kl-slot { padding: 0 0 4px; margin: 0 -18px; }
+      /* 候选股表格里的K线按钮与展开行 */
+      .kl-btn {
+        font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        color: #d7e1ea; background: #0a1f3d; border: none;
+        border-radius: 0; padding: 3px 10px; margin-left: 8px; vertical-align: 1px;
+      }
+      .kl-btn[aria-expanded="true"] { background: var(--up); color: #fff; }
+      tr.kl-row > td { padding: 0 0 12px; border-bottom: 1px solid var(--line); }
+      tr.kl-row .kl-wrap { margin-top: 4px; }
+      @media (max-width: 640px) {
+        .list-card tr.kl-row { display: block; padding: 0 0 12px; }
+        .list-card tr.kl-row > td { display: block; padding: 0; }
+        .kl-tab { font-size: 14px; padding: 6px 9px; }
+        .kl-wrap { padding: 9px 8px 6px; }
+        .kl-slot { padding: 0 0 10px; }
+        .kl-btn { font-size: 11.5px; padding: 2px 7px; margin-left: 6px; }
+      }
+
+
+      /* ---------- 响应式布局：手机单列全宽，电脑宽屏铺开 ----------
+         手机（<860px）：一切单列，每张K线占满卡宽，横向宽状；
+         平板/小电脑（≥860px）：四指数 2×2，每张卡下面仍是它自己的K线；
+         电脑（≥1024px）：总体汇报双列、优选与持仓双列、候选表全宽、
+         人工模拟表单双列，页面封顶 1240px 不无限拉长 */
+      .b1-about { margin-bottom: 14px; }
+      .b1-cand-h { font-size: 16px; margin: 22px 0 10px; }
+      .track-sold-h { font-size: 16px; margin: 24px 0 10px; }
+      @media (min-width: 700px) {
+        main { padding: 26px 24px 56px; }
+        h1 { font-size: 30px; }
+      }
+      @media (min-width: 860px) {
+        .mkt-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+        .mkt-val { font-size: 29px; }
+        .kl-wrap { padding: 10px 12px 6px; }
+      }
+      @media (min-width: 1024px) {
+        main { padding: 30px 32px 64px; }
+        h1 { font-size: 32px; }
+        h2 { font-size: 22px; }
+        /* 导航：电脑上不再四颗按钮拉满整行，靠左排开 */
+        nav.boards { gap: 10px; }
+        nav.boards button { flex: 0 0 auto; padding: 10px 30px; }
+        /* 总体汇报：介绍/数字/温度/候选表通栏，方法与指标、资讯左右并排 */
+        #board1 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        #board1 > h2, #board1 > .b1-about, #board1 > .lead, #board1 > .stat-grid,
+        #board1 > .b1-temp, #board1 > .b1-cand-h, #board1 > .cand-status,
+        #board1 > .list-card { grid-column: 1 / -1; }
+        #board1 > .b1-methods { grid-row: span 2; }
+        #board1 > .card, #board1 > .lead, #board1 > .stat-grid { margin: 0; }
+        #board1 > .b1-cand-h { margin: 10px 0 0; }
+        #board1 > .cand-status { margin: 0 2px; }
+        th, td { padding: 12px 18px; }
+        /* 优选推荐：双列卡，每张卡下面仍是它自己的K线 */
+        #picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+        #picks .pick + .pick { margin-top: 0; }
+        /* 持仓跟踪：双列卡，标题/说明/汇总通栏 */
+        #board4 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+        #board4 > h2, #board4 > .lead, #board4 > .track-summary,
+        #board4 > .cand-status, #board4 > .track-sold-h { grid-column: 1 / -1; }
+        #board4 > .lead, #board4 > .track-summary { margin: 0; }
+        #board4 > .cand-status { margin: 0 2px; }
+        #board4 > .track-sold-h { margin: 12px 0 0; }
+        #board4 .track-card + .track-card { margin-top: 0; }
+        .track-grid { grid-template-columns: 1fr 1fr; }
+        /* 人工模拟：填股与选指标左右并排，按钮不再拉满 */
+        .sim-form { grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+        .sim-run { grid-column: 1 / -1; width: auto; justify-self: start; padding: 13px 34px; }
+      }
+
       /* ---------- 小部件速览 ---------- */
       .widget { display: none; }
       html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { height: 100%; overflow: hidden; }
@@ -429,7 +559,7 @@
       .w-cell .n { font-size: 19px; font-weight: 800; color: var(--ink); line-height: 1.2; }
       html[data-hatch-size="medium"] .w-cell .n { font-size: 17px; }
       .w-cell .n.red { color: var(--up); }
-      .w-cell .l { font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
+      .w-cell .l { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
       html[data-hatch-size="large"] .w-big { font-size: 54px; }
       html[data-hatch-size="large"] .w-title { font-size: 15px; }
       html[data-hatch-size="large"] .w-sub { font-size: 14px; }
@@ -455,6 +585,7 @@
         nav.boards button { font-size: 13.5px; padding: 9px 2px; }
         main { padding: 16px 12px 40px; }
         .track-card { padding: 14px 14px; }
+        .track-card .kl-slot { margin: 0 -14px; }
         .sig { font-size: 14px; padding: 6px 12px; }
         .track-name { font-size: 16px; }
         .track-grid { gap: 10px 10px; }
@@ -469,13 +600,13 @@
     <section class="widget" aria-label="优选推荐速览">
       <p class="w-title">优选第 1 名 · 证通电子</p>
       <div class="w-big num">9.6<small> 分</small></div>
-      <p class="w-sub" data-issue-date>综合分（满分 10）· 12 月 4 日一期 · 候选股 <b class="num">30</b> 只</p>
+      <p class="w-sub" data-issue-date>综合分（满分 10）· 12 月 7 日一期 · 候选股 <b class="num">30</b> 只</p>
       <div class="w-row">
-        <div class="w-cell"><div class="n num" data-count="universe">3,022 只</div><div class="l">扫描范围</div></div>
+        <div class="w-cell"><div class="n num" data-count="universe">3,008 只</div><div class="l">扫描范围</div></div>
         <div class="w-cell"><div class="n num" data-count="candidates">30 只</div><div class="l">候选股</div></div>
         <div class="w-cell"><div class="n red num" data-acc="oc">37.89%</div><div class="l">决策准确率</div></div>
       </div>
-      <p class="w-status" data-model-status>模型未达标 · 只做模拟</p>
+      <p class="w-status" data-model-status>按指标综合分排 · 只做模拟</p>
     </section>
     <main>
       <header>
@@ -484,27 +615,27 @@
 
       <!-- ============ 大盘实时：四指数（打开自动刷新，交易时段每 30 秒） ============ -->
       <section class="mkt" aria-label="大盘指数">
-        <p class="mkt-status"><span class="mkt-dot" id="mkt-dot"></span><span id="mkt-status">大盘 · 12 月 4 日收盘</span></p>
+        <p class="mkt-status"><span class="mkt-dot" id="mkt-dot"></span><span id="mkt-status">大盘 · 12 月 2 日收盘</span></p>
         <div class="mkt-grid" id="mkt-grid">
           <div class="mkt-card">
             <div class="mkt-name">上证指数</div>
-            <div class="mkt-val num down" data-mkt="sh000001">3618.69</div>
-            <div class="mkt-sub num down"><span data-mkt-pct="sh000001">-1.24%</span><span data-mkt-chg="sh000001">-45.33</span></div>
+            <div class="mkt-val num down" data-mkt="sh000001">3653.22</div>
+            <div class="mkt-sub num down"><span data-mkt-pct="sh000001">-0.58%</span><span data-mkt-chg="sh000001">-21.27</span></div>
           </div>
           <div class="mkt-card">
             <div class="mkt-name">深证成指</div>
-            <div class="mkt-val num down" data-mkt="sz399001">10701.06</div>
-            <div class="mkt-sub num down"><span data-mkt-pct="sz399001">-3.03%</span><span data-mkt-chg="sz399001">-334.14</span></div>
+            <div class="mkt-val num down" data-mkt="sz399001">11001.46</div>
+            <div class="mkt-sub num down"><span data-mkt-pct="sz399001">-1.37%</span><span data-mkt-chg="sz399001">-152.28</span></div>
           </div>
           <div class="mkt-card">
             <div class="mkt-name">创业板指</div>
-            <div class="mkt-val num down" data-mkt="sz399006">2354.09</div>
-            <div class="mkt-sub num down"><span data-mkt-pct="sz399006">-4.48%</span><span data-mkt-chg="sz399006">-110.42</span></div>
+            <div class="mkt-val num down" data-mkt="sz399006">2469.09</div>
+            <div class="mkt-sub num down"><span data-mkt-pct="sz399006">-2.88%</span><span data-mkt-chg="sz399006">-73.09</span></div>
           </div>
           <div class="mkt-card">
             <div class="mkt-name">沪深300</div>
-            <div class="mkt-val num down" data-mkt="sh000300">4005.79</div>
-            <div class="mkt-sub num down"><span data-mkt-pct="sh000300">-1.33%</span><span data-mkt-chg="sh000300">-54.14</span></div>
+            <div class="mkt-val num down" data-mkt="sh000300">4082.27</div>
+            <div class="mkt-sub num down"><span data-mkt-pct="sh000300">-0.78%</span><span data-mkt-chg="sh000300">-32.05</span></div>
           </div>
         </div>
       </section>
@@ -519,31 +650,31 @@
       <!-- ============ 板块一：总体汇报 ============ -->
       <section class="board" id="board1" aria-labelledby="b1-h">
         <h2 id="b1-h">总体汇报</h2>
-        <div class="card" style="margin-bottom:14px;">
+        <div class="card b1-about">
           <h3>关于本模型</h3>
           <p style="font-size:14.5px;color:var(--ink-2);margin:0 0 8px;">本模型提取了<b style="color:var(--ink);">近三年沪深 A 股的历史数据</b>来训练和模拟，范围只限<b style="color:var(--ink);">沪深主板</b>，数据包括日线行情、9:25 集合竞价量、主力资金流、龙虎榜机构席位、大宗交易、融资余额、ETF 份额变化、量价与换手、公告事件等。用的是<b style="color:var(--ink);">机器学习模型（LightGBM）</b>：把上面这些指标做成特征喂给模型，让它学什么样的股票第二天更容易涨，输出每只股票「次日涨幅 ≥1% 的概率」。</p>
           <p style="font-size:14.5px;color:var(--ink-2);margin:0 0 8px;"><b style="color:var(--ink);">训练规则：</b>只用当时已经发生的数据，不偷看未来；按时间滚动训练、样本外验证，回测不过关的指标直接砍掉。选股先过基础筛选——ST、创业板、科创板、北交所排除，停牌、上市太短、流动性太差的剔掉；再看模型概率，<b style="color:var(--ink);">概率 ≥0.55 才算达标</b>，高开超过 2% 的执行时剔除。</p>
           <p style="font-size:14.5px;color:var(--ink-2);margin:0;">每个交易日收盘后，模型自动补齐当天新数据、重新训练、重新打分，模拟按<b style="color:var(--ink);">次日开盘买入、收盘结算</b>来算准不准，达标标准只有一个：涨幅达到 1% 以上才算命中。下面汇报的就是它最新一期跑出来的结果。</p>
         </div>
-        <p class="lead">最新一期是 <b data-date-zh>2026 年 12 月 4 日</b>（今天收盘后算出）。从沪深主板全部股票里，先过基础筛选，再按七项指标打综合分排序，综合分最高的前 30 只放在一起，称之为「候选股」。本期已先去掉今天涨停的 32 只，只留能买得进去的。达标标准只有一个：<b>选出的股票次日涨幅 ≥1%</b>。模型说明（原文）：模型概率已坍缩（当日最高分&lt;0.55，无一只达标），本名单按指标综合分排，非模型选股；次日结果待下一交易日收盘后结算——候选股里最高概率只有 0.418。</p>
+        <p class="lead">最新一期是 <b data-date-zh>2026 年 12 月 7 日</b>（今天收盘后算出）。从沪深主板全部股票里，先过基础筛选，再按七项指标打综合分排序，综合分最高的前 30 只放在一起，称之为「候选股」。候选池 3,008 只，本期已先去掉今天涨停的 46 只，只留能买得进去的。达标标准只有一个：<b>选出的股票次日涨幅 ≥1%</b>。模型当日最高概率 <b>0.518</b>（四川长虹），低于 0.55、未达标，名单按指标综合分排；次日结果待下一交易日收盘后结算。</p>
 
         <div class="stat-grid">
-          <div class="stat"><div class="n num">3,022</div><div class="l">扫描范围 · <b>沪深主板</b>全部股票</div></div>
-          <div class="stat"><div class="n num">0</div><div class="l">模型达标 · 概率 ≥0.55 的<b>一只都没有</b>（候选股里最高 0.418）</div></div>
+          <div class="stat"><div class="n num">3,008</div><div class="l">扫描范围 · <b>沪深主板</b>全部股票</div></div>
+          <div class="stat"><div class="n num">46</div><div class="l">已去掉当日涨停 · 只留<b>能买得进去</b>的</div></div>
           <div class="stat"><div class="n num">30</div><div class="l">指标综合分前 30 · 组成<b>候选股</b></div></div>
           <div class="stat"><div class="n red num">37.89<small>%</small></div><div class="l">决策准确率 · 按规则选股的<b>实际命中率</b></div></div>
         </div>
 
-        <div class="card">
+        <div class="card b1-methods">
           <ul class="plain-list">
-            <li><b>技术手段：</b>机器学习模型给每只股票算一个「次日涨 ≥1% 的概率」当分数，已按这个目标重训出 v3；每个交易日收盘后自动补齐当天数据、滚动重训，边实战边改。v3 目前有个毛病：给出的概率整体偏低、区分不开（这一期候选股里最高才 0.418、当日最高分不到 0.55），正在修。</li>
+            <li><b>技术手段：</b>机器学习模型给每只股票算一个「次日涨 ≥1% 的概率」当分数；每个交易日收盘后自动补齐当天数据、滚动重训，边实战边改。模型当日最高概率 0.518（四川长虹），低于 0.55、未达标，候选股按七项指标综合分排。</li>
             <li><b>基础筛选：</b>只看沪深主板；ST、创业板、科创板、北交所排除；停牌、上市太短、流动性太差的先剔掉。</li>
-            <li><b>排序规则：</b>正常先看模型概率（≥0.55 才算达标），再按七项指标综合分排；这一期没有一只达标，候选股直接按综合分从高到低取前 30。综合分是当日相对排名分（1–10 分，当天最好的 10 分），绝对强弱要看下面的原始指标——比如主力资金到底是流入还是流出。高开超过 2% 的执行时剔除。</li>
+            <li><b>排序规则：</b>正常先看模型概率（≥0.55 才算达标），再按七项指标综合分排；这一期模型最高概率 0.518（四川长虹），低于 0.55、未达标，候选股按综合分从高到低取前 30。综合分是当日相对排名分（1–10 分，当天最好的 10 分），绝对强弱要看下面的原始指标——比如主力资金到底是流入还是流出。高开超过 2% 的执行时剔除。</li>
             <li data-note="accuracy"><b>准确率口径：</b>v3 样本外实测：主口径（开盘买、收盘看）37.89%，原口径（收盘到收盘）31.99%（322 笔）——按规则选，选出来多少就是多少，目前还谈不上有把握。</li>
           </ul>
         </div>
 
-        <div class="card">
+        <div class="card b1-tags">
           <h3>用到的指标体系</h3>
           <div class="tagrow">
             <span class="tag">六剑齐红复合预警</span>
@@ -559,36 +690,35 @@
           <p style="font-size:13.5px;color:var(--ink-2);margin:10px 0 0;">重点盯机构入场信号：大机构、大笔资金、真实成交量——这类预警信号一个都不放过；回测验证不过的指标会被砍掉，不留着凑数。</p>
         </div>
 
-        <div class="card">
+        <div class="card b1-news">
           <h3>候选股资讯 · 本期动态</h3>
           <ul class="news">
-            <li><b>最新一期（12 月 4 日）：</b>综合分最高 <b>9.6 分</b>，前 5 只并列 9.6 分（证通电子、常山北明、吉大正元、荣联科技、云鼎科技），楚天龙 9.4 分、全筑股份 9.3 分；30 只里 12 只上了龙虎榜、5 只主力资金净流入为正。本期已去掉今天涨停的 32 只，只留能买得进去的。</li>
-            <li><b>但模型这一期仍没选出股：</b>模型概率已坍缩，当日最高分不到 0.55、候选股里最高也只有 <span class="warn">0.418</span>（金健米业），没有一只达到 0.55 达标线——这 30 只是按指标排的，指标强不等于模型有把握，只做模拟。</li>
-            <li><b>上一期结算（12 月 3 日名单，12 月 4 日收盘结算）：</b>模型名单 10 只里涨 ≥1% 命中 <b>1 只</b>——原口径 <b>1/10 = 10%</b>（可交易口径 1/9 = 11.1%）、主口径 <b>1/10 = 10%</b>（可交易口径 11.1%）；涨 ≥2%、≥3%、≥5% 均为 0 命中。</li>
-            <li><b>本期结算安排：</b>这 30 只按次日（12 月 7 日）开盘买、收盘结算，涨幅达到 1% 以上才算命中；结果待下一交易日收盘后出，本期数据里暂不带结算数字，不提前下结论。</li>
+            <li><b>最新一期（12 月 7 日）：</b>综合分最高 <b>9.6 分</b>，前 2 只并列 9.6 分（证通电子、青海春天），东方海洋、楚天龙、万向德农均为 9.4 分；30 只里 12 只上了龙虎榜、16 只主力资金净流入为正。候选池 3,008 只，本期已去掉今天涨停的 46 只，只留能买得进去的。</li>
+            <li><b>上一期结算（12 月 4 日名单，12 月 7 日收盘结算）：</b>名单 10 只里次日涨 ≥1% 命中 <b>6 只</b>——原口径与新口径均为 <b>6/10 = 60%</b>（当天随机 26% / 33%）。</li>
+            <li><b>本期结算安排：</b>这 30 只按次日（12 月 8 日）开盘买、收盘结算，涨幅达到 1% 以上才算命中；结果待下一交易日收盘后出，本期数据里暂不带结算数字，不提前下结论。</li>
           </ul>
         </div>
 
-        <div class="card">
+        <div class="card b1-temp">
           <h3>候选股温度 · 这 30 只现在热不热</h3>
           <div class="temp-grid">
-            <div class="temp"><div class="n num">5 / 30</div><div class="l">主力资金<b>净流入为正</b>的只数——24 只为负、1 只为 0</div></div>
-            <div class="temp"><div class="n red num">12 / 30</div><div class="l"><b>上了龙虎榜</b>的只数——有龙虎榜记录；均线多头 26 只</div></div>
-            <div class="temp"><div class="n num">0 / 30</div><div class="l"><b>六剑全红</b>的只数——5 红 8 只、4 红 8 只、3 红 12 只、2 红 2 只，最高 5 红</div></div>
+            <div class="temp"><div class="n num">16 / 30</div><div class="l">主力资金<b>净流入为正</b>的只数——14 只为负</div></div>
+            <div class="temp"><div class="n red num">12 / 30</div><div class="l"><b>上了龙虎榜</b>的只数——有龙虎榜记录；均线多头 30 只</div></div>
+            <div class="temp"><div class="n num">0 / 30</div><div class="l"><b>六剑全红</b>的只数——5 红 6 只、4 红 11 只、3 红 13 只，最高 5 红</div></div>
           </div>
-          <p style="font-size:14px;color:var(--ink-2);margin:12px 0 0;">一句话：这一期<b style="color:var(--ink);">已剔除涨停股</b>，名单以能买得进去为准；资金面偏弱（5 只主力资金净流入为正）、12 只上龙虎榜，综合分最高 9.6 分（前 5 只并列），六剑最高 5 红；模型概率仍没跟上（候选股里最高 0.418），它一只都没选出来。名单照出、只做模拟，等次日结算验证。</p>
+          <p style="font-size:14px;color:var(--ink-2);margin:12px 0 0;">一句话：这一期<b style="color:var(--ink);">已剔除涨停股</b>，名单以能买得进去为准；16 只主力资金净流入为正、12 只上龙虎榜，综合分最高 9.6 分（前 2 只并列），六剑最高 5 红；模型当日最高概率 0.518（四川长虹），低于 0.55、未达标，名单按指标综合分排。名单照出、只做模拟，等次日结算验证。</p>
         </div>
 
-        <h3 style="font-size:16px;margin:22px 0 10px;">候选股 <span style="font-size:13px;font-weight:400;color:var(--ink-3);">12 月 4 日综合分前 30 · 全部列出（含实时股价、机构席位，次日结果待结算）</span></h3>
-        <p class="cand-status"><span class="mkt-dot" id="cand-dot"></span><span id="cand-status">股价 · 12 月 4 日收盘</span></p>
+        <h3 class="b1-cand-h">候选股 <span style="font-size:13px;font-weight:400;color:var(--ink-3);">12 月 7 日综合分前 30 · 全部列出（含实时股价、机构席位，次日结果待结算）</span></h3>
+        <p class="cand-status"><span class="mkt-dot" id="cand-dot"></span><span id="cand-status">股价 · 12 月 7 日收盘</span></p>
         <div class="list-card">
           <table>
             <thead>
-              <tr><th scope="col">排名</th><th scope="col">股票</th><th scope="col" class="num">现价</th><th scope="col" class="num">综合分</th><th scope="col" class="num">机构席位</th><th scope="col" class="num">12-07 涨幅</th><th scope="col" class="num">结果</th></tr>
+              <tr><th scope="col">排名</th><th scope="col">股票</th><th scope="col" class="num">现价</th><th scope="col" class="num">综合分</th><th scope="col" class="num">机构席位</th><th scope="col" class="num">12-08 涨幅</th><th scope="col" class="num">结果</th></tr>
             </thead>
             <tbody id="cand-body"></tbody>
           </table>
-          <p class="list-note">候选股共 30 只（12 月 4 日指标综合分前 30）。「现价」是这只股票现在的股价，下方小字是今日涨跌幅，交易时段每 30 秒自动刷新，收盘后显示当日收盘价；兜底值是 12 月 4 日收盘价，其中前 5 只的涨跌幅按真实日线算出，其余 25 只本期未给涨跌幅、显示「—」，等实时行情覆盖。「机构席位」是 12 月 4 日龙虎榜上榜标记（本期原始指标只提供是否上榜，未提供机构席位净买额）：「上榜」= 当天上了龙虎榜，「无」= 未上榜；30 只里 12 只上榜。「12-07 涨幅」是次日（12 月 7 日）开盘买、收盘结算的涨幅，待下一交易日收盘后出结果。综合分是当日相对排名分，绝对强弱看主力资金净流向等原始指标。</p>
+          <p class="list-note">候选股共 30 只（12 月 7 日指标综合分前 30，候选池 3,008 只，已去掉当日涨停的 46 只）。「现价」是这只股票现在的股价，下方小字是今日涨跌幅，交易时段每 30 秒自动刷新，收盘后显示当日收盘价；兜底值是 12 月 7 日收盘价，其中前 5 只的涨跌幅按真实日线算出，其余 25 只本期未给涨跌幅、显示「—」，等实时行情覆盖。「机构席位」是 12 月 7 日龙虎榜上榜标记（本期原始指标只提供是否上榜，未提供机构席位净买额）：「上榜」= 当天上了龙虎榜，「无」= 未上榜；30 只里 12 只上榜。「12-08 涨幅」是次日（12 月 8 日）开盘买、收盘结算的涨幅，待下一交易日收盘后出结果。综合分是当日相对排名分，绝对强弱看主力资金净流向等原始指标。</p>
         </div>
       </section>
 
@@ -598,7 +728,7 @@
 
         <div id="picks"></div>
 
-        <div class="alert"><b>先说清：</b>这一期前 5 只综合分<b>均为 9.6 分</b>、六剑最多 5 红、候选股里 12 只上了龙虎榜，且已去掉今天涨停的股票；但模型概率已坍缩、当日最高分不到 0.55（候选股里最高 0.418），没到选股线，这 5 只是按指标综合分排的「相对最好」，不是模型拍板选的。只做模拟，等次日结算验证。</div>
+        <div class="alert"><b>先说清：</b>这一期前 2 只综合分 <b>9.6 分</b>、其余 3 只 <b>9.4 分</b>，六剑最多 5 红、候选股里 12 只上了龙虎榜，且已去掉今天涨停的股票；模型当日最高概率 <b>0.518</b>（四川长虹），低于 0.55、未达标，这 5 只是按指标综合分排的「相对最好」。只做模拟，等次日结算验证。</div>
       </section>
 
       <!-- ============ 板块三：人工模拟 ============ -->
@@ -609,7 +739,7 @@
           <form class="sim-form" id="sim-form">
             <div>
               <label for="sim-input">填入股票（从候选股里复制名字或代码粘贴进来）</label>
-              <input type="text" id="sim-input" list="cand-list" placeholder="例如：中京电子 或 002579" autocomplete="off" />
+              <input type="text" id="sim-input" list="cand-list" placeholder="例如：证通电子 或 002197" autocomplete="off" />
               <datalist id="cand-list"></datalist>
               <div class="sim-quick" id="sim-quick"><span class="q-label">快捷填入优选前 5：</span></div>
               <p class="sim-err" id="sim-err" hidden>没找到这只——只能模拟候选股里的 30 只，检查一下名字或代码。</p>
@@ -637,32 +767,31 @@
 
       <!-- ============ 板块四：持仓跟踪 ============ -->
       <section class="board" id="board4" aria-labelledby="b4-h" hidden>
-        <h2 id="b4-h">持仓跟踪 <span class="sub" data-hold-date>信号更新于 2026 年 12 月 4 日收盘后</span></h2>
-        <p class="lead">持仓跟踪是指：按前一个交易日推荐的 5 支个股开始跟。一直跟到出现<b>卖出</b>信号为止，卖出即退出；空位当晚从当日候选池前 30 里按<b>综合分最高</b>补进。每天收盘后推演一次：模型明日概率加上指标变化一起看——推演还会涨就<b>持有</b>，有一项变坏先<b>观望</b>，出现下跌信号就标<b>卖出</b>，好及时出货。信号每晚收盘后更新。</p>
-        <p class="lead">下面是 <span data-date-md>12 月 4 日</span>的信号。观望的票一旦信号变好转持有或变坏转卖出，当晚第一时间显示，该买进就买进、该抛就抛。</p>
+        <h2 id="b4-h">持仓跟踪 <span class="sub" data-hold-date>信号更新于 2026 年 12 月 7 日收盘后</span></h2>
+        <p class="lead">持仓跟踪是指：按前一个交易日推荐的5支个股开始跟。一直跟到出现<b>卖出</b>信号为止，卖出即退出；空位当晚从当日候选池前 30 里按<b>综合分最高</b>补进。每天收盘后推演一次：指标变化一起看——推演还会涨就<b>持有</b>，有一项变坏先<b>观望</b>，出现下跌信号就标<b>卖出</b>，好及时出货。信号每晚收盘后更新。<br>下面是 <span data-date-md>12 月 7 日</span>的信号。观望的票一旦信号变好转持有或变坏转卖出，当晚第一时间显示，该买进就买进、该抛就抛。</p>
 
-        <div class="track-summary" data-track-summary aria-label="12 月 4 日信号汇总">
+        <div class="track-summary" data-track-summary aria-label="12 月 7 日信号汇总">
           <span class="track-pill">在跟 <b class="num">5</b> 只 · 5 个席位已满</span>
           <span class="track-pill hold">持有 <b class="num">3</b> 只</span>
           <span class="track-pill watch">观望 <b class="num">2</b> 只</span>
-          <span class="track-pill sell">卖出 <b class="num">7</b> 只 · 已退出</span>
+          <span class="track-pill sell">卖出 <b class="num">8</b> 只 · 已退出</span>
         </div>
-        <p class="cand-status"><span class="mkt-dot" id="track-dot"></span><span id="track-status">收盘价 · 12 月 4 日</span></p>
+        <p class="cand-status"><span class="mkt-dot" id="track-dot"></span><span id="track-status">收盘价 · 12 月 7 日</span></p>
 
         <div class="track-card">
           <div class="track-head">
             <div>
               <div class="track-name">京蓝科技 <span class="track-code num">000711</span></div>
-              <div class="track-meta">入场日 12 月 1 日 · 已跟 5 天 · 模型明日概率 <span class="num">53.2%</span></div>
+              <div class="track-meta">入场日 12 月 1 日 · 已跟 8 天</div>
             </div>
             <span class="sig sig-watch">观望</span>
           </div>
           <div class="drop-alert num" data-track-badge="000711" hidden></div>
           <div class="track-grid">
             <div class="track-cell"><div class="l">买入价（12-01 收盘）</div><div class="v num">4.86</div></div>
-            <div class="track-cell"><div class="l" data-track-plabel="000711">收盘价</div><div class="v num" data-track-price="000711">4.07</div></div>
-            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num down" data-track-cum="000711">−16.26%</div></div>
-            <div class="track-cell"><div class="l">12 月 4 日信号</div><div class="v" style="color:var(--warn);">观望</div></div>
+            <div class="track-cell"><div class="l" data-track-plabel="000711">收盘价</div><div class="v num" data-track-price="000711">4.48</div></div>
+            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num down" data-track-cum="000711">−7.82%</div></div>
+            <div class="track-cell"><div class="l">12 月 7 日信号</div><div class="v" style="color:var(--warn);">观望</div></div>
           </div>
           <div class="track-change"><span class="l">信号变化</span><span class="none">—</span></div>
           <p class="track-reason"><b>信号原因：</b>收盘跌破5日线。</p>
@@ -671,76 +800,76 @@
           <div class="track-head">
             <div>
               <div class="track-name">证通电子 <span class="track-code num">002197</span></div>
-              <div class="track-meta">入场日 12 月 1 日 · 已跟 5 天 · 模型明日概率 <span class="num">50.8%</span></div>
+              <div class="track-meta">入场日 12 月 1 日 · 已跟 8 天</div>
             </div>
             <span class="sig sig-hold">持有</span>
           </div>
           <div class="drop-alert num" data-track-badge="002197" hidden></div>
           <div class="track-grid">
             <div class="track-cell"><div class="l">买入价（12-01 收盘）</div><div class="v num">9.39</div></div>
-            <div class="track-cell"><div class="l" data-track-plabel="002197">收盘价</div><div class="v num" data-track-price="002197">10.12</div></div>
-            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num up" data-track-cum="002197">+7.77%</div></div>
-            <div class="track-cell"><div class="l">12 月 4 日信号</div><div class="v" style="color:var(--down);">持有</div></div>
+            <div class="track-cell"><div class="l" data-track-plabel="002197">收盘价</div><div class="v num" data-track-price="002197">10.89</div></div>
+            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num up" data-track-cum="002197">+15.97%</div></div>
+            <div class="track-cell"><div class="l">12 月 7 日信号</div><div class="v" style="color:var(--down);">持有</div></div>
           </div>
-          <div class="track-change"><span class="l">信号变化</span><span class="chg-badge chg-good">观望 → 持有 · 信号转好 · 可继续持有</span></div>
+          <div class="track-change"><span class="l">信号变化</span><span class="none">—</span></div>
           <p class="track-reason"><b>信号原因：</b>模型与指标都未变坏。</p>
         </div>
         <div class="track-card">
           <div class="track-head">
             <div>
               <div class="track-name">常山北明 <span class="track-code num">000158</span></div>
-              <div class="track-meta">入场日 12 月 4 日 · 已跟 1 天 · 模型明日概率 <span class="num">50.4%</span> · 12 月 4 日补进</div>
+              <div class="track-meta">入场日 12 月 4 日 · 已跟 4 天</div>
             </div>
-            <span class="sig sig-hold">持有</span>
+            <span class="sig sig-watch">观望</span>
           </div>
           <div class="drop-alert num" data-track-badge="000158" hidden></div>
           <div class="track-grid">
             <div class="track-cell"><div class="l">买入价（12-04 收盘）</div><div class="v num">24.19</div></div>
-            <div class="track-cell"><div class="l" data-track-plabel="000158">收盘价</div><div class="v num" data-track-price="000158">24.19</div></div>
-            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num flat" data-track-cum="000158">0.00%</div></div>
-            <div class="track-cell"><div class="l">12 月 4 日信号</div><div class="v" style="color:var(--down);">持有</div></div>
+            <div class="track-cell"><div class="l" data-track-plabel="000158">收盘价</div><div class="v num" data-track-price="000158">23.72</div></div>
+            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num down" data-track-cum="000158">−1.94%</div></div>
+            <div class="track-cell"><div class="l">12 月 7 日信号</div><div class="v" style="color:var(--warn);">观望</div></div>
           </div>
-          <div class="track-change"><span class="l">信号变化</span><span style="color:var(--ink);font-weight:700;">12 月 4 日新补进</span></div>
-          <p class="track-reason"><b>信号原因：</b>模型与指标都未变坏。</p>
-        </div>
-        <div class="track-card">
-          <div class="track-head">
-            <div>
-              <div class="track-name">吉大正元 <span class="track-code num">003029</span></div>
-              <div class="track-meta">入场日 12 月 4 日 · 已跟 1 天 · 模型明日概率 <span class="num">50.1%</span> · 12 月 4 日补进</div>
-            </div>
-            <span class="sig sig-watch">观望</span>
-          </div>
-          <div class="drop-alert num" data-track-badge="003029" hidden></div>
-          <div class="track-grid">
-            <div class="track-cell"><div class="l">买入价（12-04 收盘）</div><div class="v num">21.88</div></div>
-            <div class="track-cell"><div class="l" data-track-plabel="003029">收盘价</div><div class="v num" data-track-price="003029">21.88</div></div>
-            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num flat" data-track-cum="003029">0.00%</div></div>
-            <div class="track-cell"><div class="l">12 月 4 日信号</div><div class="v" style="color:var(--warn);">观望</div></div>
-          </div>
-          <div class="track-change"><span class="l">信号变化</span><span style="color:var(--ink);font-weight:700;">12 月 4 日新补进</span></div>
+          <div class="track-change"><span class="l">信号变化</span><span class="none">—</span></div>
           <p class="track-reason"><b>信号原因：</b>主力资金转流出。</p>
         </div>
         <div class="track-card">
           <div class="track-head">
             <div>
-              <div class="track-name">荣联科技 <span class="track-code num">002642</span></div>
-              <div class="track-meta">入场日 12 月 4 日 · 已跟 1 天 · 模型明日概率 <span class="num">49.7%</span> · 12 月 4 日补进</div>
+              <div class="track-name">吉大正元 <span class="track-code num">003029</span></div>
+              <div class="track-meta">入场日 12 月 4 日 · 已跟 4 天</div>
             </div>
             <span class="sig sig-hold">持有</span>
           </div>
-          <div class="drop-alert num" data-track-badge="002642" hidden></div>
+          <div class="drop-alert num" data-track-badge="003029" hidden></div>
           <div class="track-grid">
-            <div class="track-cell"><div class="l">买入价（12-04 收盘）</div><div class="v num">13.77</div></div>
-            <div class="track-cell"><div class="l" data-track-plabel="002642">收盘价</div><div class="v num" data-track-price="002642">13.77</div></div>
-            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num flat" data-track-cum="002642">0.00%</div></div>
-            <div class="track-cell"><div class="l">12 月 4 日信号</div><div class="v" style="color:var(--down);">持有</div></div>
+            <div class="track-cell"><div class="l">买入价（12-04 收盘）</div><div class="v num">21.88</div></div>
+            <div class="track-cell"><div class="l" data-track-plabel="003029">收盘价</div><div class="v num" data-track-price="003029">21.89</div></div>
+            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num up" data-track-cum="003029">+0.05%</div></div>
+            <div class="track-cell"><div class="l">12 月 7 日信号</div><div class="v" style="color:var(--down);">持有</div></div>
           </div>
-          <div class="track-change"><span class="l">信号变化</span><span style="color:var(--ink);font-weight:700;">12 月 4 日新补进</span></div>
+          <div class="track-change"><span class="l">信号变化</span><span class="none">—</span></div>
+          <p class="track-reason"><b>信号原因：</b>模型与指标都未变坏。</p>
+        </div>
+        <div class="track-card">
+          <div class="track-head">
+            <div>
+              <div class="track-name">青海春天 <span class="track-code num">600381</span></div>
+              <div class="track-meta">入场日 12 月 7 日 · 已跟 1 天 · 12 月 7 日补进</div>
+            </div>
+            <span class="sig sig-hold">持有</span>
+          </div>
+          <div class="drop-alert num" data-track-badge="600381" hidden></div>
+          <div class="track-grid">
+            <div class="track-cell"><div class="l">买入价（12-07 收盘）</div><div class="v num">5.89</div></div>
+            <div class="track-cell"><div class="l" data-track-plabel="600381">收盘价</div><div class="v num" data-track-price="600381">5.89</div></div>
+            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num flat" data-track-cum="600381">0.00%</div></div>
+            <div class="track-cell"><div class="l">12 月 7 日信号</div><div class="v" style="color:var(--down);">持有</div></div>
+          </div>
+          <div class="track-change"><span class="l">信号变化</span><span style="color:var(--ink);font-weight:700;">12 月 7 日新补进</span></div>
           <p class="track-reason"><b>信号原因：</b>模型与指标都未变坏。</p>
         </div>
 
-        <h3 style="font-size:16px;margin:24px 0 10px;">已卖出</h3>
+        <h3 class="track-sold-h">已卖出</h3>
         <div class="track-card">
           <div class="track-head">
             <div>
@@ -755,7 +884,7 @@
             <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num down">-0.37%</div></div>
             <div class="track-cell"><div class="l">12 月 2 日信号</div><div class="v" style="color:var(--up);">卖出</div></div>
           </div>
-          <div class="track-change"><span class="l">信号变化</span><span class="chg-badge chg-bad">持有 → 卖出 · 信号转坏 · 立即抛</span></div>
+          <div class="track-change"><span class="l">信号变化</span><span class="none">—</span></div>
           <p class="track-reason"><b>卖出原因：</b>六剑掉2红(4→2)；主力资金转流出。12 月 2 日出现卖出信号已退出，累计 -0.37%。</p>
         </div>
 
@@ -866,120 +995,138 @@
           <div class="track-change"><span class="l">信号变化</span><span class="chg-badge chg-bad">观望 → 卖出 · 信号转坏 · 立即抛</span></div>
           <p class="track-reason"><b>卖出原因：</b>收盘跌破5日线；主力资金转流出。12 月 4 日出现卖出信号已退出，累计 −5.28%。</p>
         </div>
+
+        <div class="track-card">
+          <div class="track-head">
+            <div>
+              <div class="track-name">荣联科技 <span class="track-code num">002642</span></div>
+              <div class="track-meta">入场日 12 月 4 日 · 12 月 7 日卖出退出 · 已跟 3 天</div>
+            </div>
+            <span class="sig sig-sell">卖出 · 已退出</span>
+          </div>
+          <div class="track-grid">
+            <div class="track-cell"><div class="l">买入价（12-04 收盘）</div><div class="v num">13.77</div></div>
+            <div class="track-cell"><div class="l">卖出价（12-07 收盘）</div><div class="v num">13.45</div></div>
+            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num down">−2.32%</div></div>
+            <div class="track-cell"><div class="l">12 月 7 日信号</div><div class="v" style="color:var(--up);">卖出</div></div>
+          </div>
+          <div class="track-change"><span class="l">信号变化</span><span class="chg-badge chg-bad">持有 → 卖出 · 信号转坏 · 立即抛</span></div>
+          <p class="track-reason"><b>卖出原因：</b>六剑掉2红(5→3)；主力资金转流出。12 月 7 日出现卖出信号已退出，累计 −2.32%。</p>
+        </div>
       </section>
 
-      <footer data-updated>数据为 2026-12-04 核实的快照（最新一期 2026-12-04 选股，图形为近 24 个交易日真实日线与模型指标；本期次日结果待 2026-12-07 收盘后结算）；每个交易日收盘后自动补数据、重训、出新名单。本页只做模拟跟踪，不构成投资建议。</footer>
+      <footer data-updated>数据为 2026-12-07 核实的快照（最新一期 2026-12-07 选股，图形为前 5 只近 24 个交易日真实日线与模型指标，青海春天 23 个交易日；本期次日结果待 2026-12-08 收盘后结算）；每个交易日收盘后自动补数据、重训、出新名单。每个指数、每只个股下面各有一张自己的K线（分时/日K/周K/月K/60分等，手动选周期），默认收起，点展开/收起按钮打开或收起；打开时实时拉取行情绘制，交易时段每 30 秒刷新。本页只做模拟跟踪，不构成投资建议。</footer>
     </main>
 
     <script src="data/app-data.js"></script>
     <script>
-      /* ================= 数据（2026-12-04 一期，已核实） ================= */
+      /* ================= 数据（2026-12-07 一期，已核实） ================= */
       // 候选股 30 只，按综合分（当日相对排名）从高到低。
-      // flow = 主力资金净流向占比（%），正 = 净流入；six = 六剑亮红数（6 项全计）；ret = 次日（12-07）开盘买、收盘结算涨幅（%），待结算为 null
+      // flow = 主力资金净流向占比（%），正 = 净流入；six = 六剑亮红数（6 项全计）；ret = 次日（12-08）开盘买、收盘结算涨幅（%），待结算为 null；模型当日最高概率 0.518（600839 四川长虹），低于 0.55、未达标，名单按指标综合分排
       var CANDIDATES = window.CANDIDATES || [
-        { name: "证通电子", code: "002197", comp: 9.6, six: 5, flow: -43.2, ret: null },
-        { name: "常山北明", code: "000158", comp: 9.6, six: 4, flow: 10, ret: null },
-        { name: "吉大正元", code: "003029", comp: 9.6, six: 4, flow: -26.8, ret: null },
-        { name: "荣联科技", code: "002642", comp: 9.6, six: 5, flow: 31, ret: null },
-        { name: "云鼎科技", code: "000409", comp: 9.6, six: 5, flow: 17.4, ret: null },
-        { name: "楚天龙", code: "003040", comp: 9.4, six: 3, flow: -66.7, ret: null },
-        { name: "全筑股份", code: "603030", comp: 9.3, six: 2, flow: 0, ret: null },
-        { name: "金健米业", code: "600127", comp: 8.7, six: 3, flow: -11.8, ret: null },
-        { name: "华软科技", code: "002453", comp: 8.7, six: 3, flow: -39.4, ret: null },
-        { name: "天普股份", code: "605255", comp: 8.7, six: 3, flow: -36.8, ret: null },
-        { name: "恒宝股份", code: "002104", comp: 8.7, six: 3, flow: -29.2, ret: null },
-        { name: "东信和平", code: "002017", comp: 8.7, six: 3, flow: -37, ret: null },
-        { name: "大港股份", code: "002077", comp: 8.7, six: 4, flow: -27.4, ret: null },
-        { name: "联创电子", code: "002036", comp: 8.7, six: 4, flow: -36, ret: null },
-        { name: "宏达高科", code: "002144", comp: 8.7, six: 3, flow: -12.9, ret: null },
-        { name: "哈三联", code: "002900", comp: 8.7, six: 4, flow: -2.5, ret: null },
-        { name: "拓维信息", code: "002261", comp: 8.7, six: 5, flow: -17.9, ret: null },
-        { name: "深圳华强", code: "000062", comp: 8.7, six: 3, flow: -34, ret: null },
-        { name: "东华软件", code: "002065", comp: 8.7, six: 3, flow: -45.5, ret: null },
-        { name: "海立股份", code: "600619", comp: 8.7, six: 5, flow: -13.2, ret: null },
-        { name: "青海春天", code: "600381", comp: 8.7, six: 5, flow: 8.6, ret: null },
-        { name: "神州数码", code: "000034", comp: 8.7, six: 3, flow: -27.6, ret: null },
-        { name: "北特科技", code: "603009", comp: 8.7, six: 4, flow: -39.5, ret: null },
-        { name: "先导基电", code: "600641", comp: 8.6, six: 3, flow: -79.6, ret: null },
-        { name: "金牛化工", code: "600722", comp: 8.6, six: 2, flow: -91.5, ret: null },
-        { name: "恒为科技", code: "603496", comp: 8.6, six: 3, flow: -59, ret: null },
-        { name: "光洋股份", code: "002708", comp: 8.6, six: 4, flow: -69.7, ret: null },
-        { name: "獐子岛", code: "002069", comp: 8.6, six: 5, flow: -71.4, ret: null },
-        { name: "快意电梯", code: "002774", comp: 8.6, six: 4, flow: 9.1, ret: null },
-        { name: "瑞芯微", code: "603893", comp: 8.6, six: 5, flow: -72.1, ret: null }
+        { name: "证通电子", code: "002197", comp: 9.6, six: 5, flow: 67.8, ret: null },
+        { name: "青海春天", code: "600381", comp: 9.6, six: 4, flow: 71.8, ret: null },
+        { name: "东方海洋", code: "002086", comp: 9.4, six: 4, flow: 8.9, ret: null },
+        { name: "楚天龙", code: "003040", comp: 9.4, six: 5, flow: 9.4, ret: null },
+        { name: "万向德农", code: "600371", comp: 9.4, six: 3, flow: 2.5, ret: null },
+        { name: "华胜天成", code: "600410", comp: 9.4, six: 3, flow: 6.5, ret: null },
+        { name: "恒宝股份", code: "002104", comp: 9.3, six: 4, flow: 36.9, ret: null },
+        { name: "荣联科技", code: "002642", comp: 9.3, six: 3, flow: -4.1, ret: null },
+        { name: "吉大正元", code: "003029", comp: 9.1, six: 4, flow: -46.3, ret: null },
+        { name: "红太阳", code: "000525", comp: 9.0, six: 4, flow: -54.1, ret: null },
+        { name: "星光股份", code: "002076", comp: 8.7, six: 4, flow: 100.0, ret: null },
+        { name: "浙江东方", code: "600120", comp: 8.7, six: 4, flow: -63.6, ret: null },
+        { name: "神驰机电", code: "603109", comp: 8.7, six: 3, flow: 64.1, ret: null },
+        { name: "香飘飘", code: "603711", comp: 8.7, six: 4, flow: 67.6, ret: null },
+        { name: "中水渔业", code: "000798", comp: 8.6, six: 3, flow: 50.9, ret: null },
+        { name: "东华软件", code: "002065", comp: 8.6, six: 5, flow: 29.9, ret: null },
+        { name: "拓维信息", code: "002261", comp: 8.6, six: 5, flow: 8.4, ret: null },
+        { name: "科达制造", code: "600499", comp: 8.6, six: 3, flow: 44.0, ret: null },
+        { name: "东信和平", code: "002017", comp: 8.4, six: 3, flow: 10.2, ret: null },
+        { name: "大港股份", code: "002077", comp: 8.4, six: 3, flow: -21.6, ret: null },
+        { name: "鸿合科技", code: "002955", comp: 8.4, six: 4, flow: 18.8, ret: null },
+        { name: "大唐电信", code: "600198", comp: 8.4, six: 3, flow: -19.0, ret: null },
+        { name: "四川长虹", code: "600839", comp: 8.4, six: 4, flow: -11.1, ret: null },
+        { name: "北特科技", code: "603009", comp: 8.4, six: 5, flow: -19.5, ret: null },
+        { name: "常山北明", code: "000158", comp: 8.3, six: 3, flow: -26.1, ret: null },
+        { name: "云鼎科技", code: "000409", comp: 8.3, six: 5, flow: -39.6, ret: null },
+        { name: "模塑科技", code: "000700", comp: 8.3, six: 3, flow: -29.4, ret: null },
+        { name: "宏达高科", code: "002144", comp: 8.3, six: 3, flow: -43.1, ret: null },
+        { name: "江南化工", code: "002226", comp: 8.3, six: 3, flow: -100.0, ret: null },
+        { name: "川润股份", code: "002272", comp: 8.3, six: 4, flow: -31.0, ret: null }
       ];
 
-      // 候选股股价兜底值：[2026-12-04 收盘价, 当日涨跌幅%]；前 5 只涨跌幅按近 24 日真实日线（12-03 收盘→12-04 收盘）算出，其余 25 只本期未给涨跌幅记 null（显示 —，实时行情回来后覆盖）；取不到行情时就显示这组收盘价
+      // 候选股股价兜底值：[2026-12-07 收盘价, 当日涨跌幅%]；前 5 只涨跌幅按真实日线（12-04 收盘→12-07 收盘）算出，其余 25 只本期未给涨跌幅记 null（显示 —，实时行情回来后覆盖）；取不到行情时就显示这组收盘价
       var PRICES0 = window.PRICES0 || {
-        "002197": [10.12, 4.01],
-        "000158": [24.19, 8.18],
-        "003029": [21.88, 6.78],
-        "002642": [13.77, 9.29],
-        "000409": [10.48, 4.8],
-        "003040": [14.35, null],
-        "603030": [3.13, null],
-        "600127": [9.47, null],
-        "002453": [4.83, null],
-        "605255": [66.5, null],
-        "002104": [10.23, null],
-        "002017": [13.89, null],
-        "002077": [13.87, null],
-        "002036": [6.1, null],
-        "002144": [11.27, null],
-        "002900": [10.69, null],
-        "002261": [32.36, null],
-        "000062": [26.67, null],
-        "002065": [7.35, null],
-        "600619": [16.72, null],
-        "600381": [5.43, null],
-        "000034": [28.71, null],
-        "603009": [58.88, null],
-        "600641": [33.15, null],
-        "600722": [14.3, null],
-        "603496": [22.76, null],
-        "002708": [27.06, null],
-        "002069": [3.9, null],
-        "002774": [17.1, null],
-        "603893": [224.8, null]
+        "002197": [10.89, 7.61],
+        "600381": [5.89, 8.47],
+        "002086": [5.31, 8.15],
+        "003040": [15.22, 6.06],
+        "600371": [14.02, 5.33],
+        "600410": [28.49, null],
+        "002104": [10.77, null],
+        "002642": [13.45, null],
+        "003029": [21.89, null],
+        "000525": [5.15, null],
+        "002076": [2.34, null],
+        "600120": [4.76, null],
+        "603109": [16.55, null],
+        "603711": [11.38, null],
+        "000798": [8.92, null],
+        "002065": [7.99, null],
+        "002261": [33.0, null],
+        "600499": [13.02, null],
+        "002017": [14.17, null],
+        "002077": [14.12, null],
+        "002955": [27.77, null],
+        "600198": [8.34, null],
+        "600839": [9.26, null],
+        "603009": [61.5, null],
+        "000158": [23.72, null],
+        "000409": [10.78, null],
+        "000700": [15.92, null],
+        "002144": [11.14, null],
+        "002226": [6.71, null],
+        "002272": [13.03, null]
       };
 
-      // 机构席位（龙虎榜上榜标记）：2026-12-04 是否上龙虎榜（本期原始指标 on_lhb）；1 = 上榜，0 = 未上榜。本期未提供机构席位净买额，表中只显示上榜与否
+      // 机构席位（龙虎榜上榜标记）：2026-12-07 是否上龙虎榜（本期原始指标 on_lhb）；1 = 上榜，0 = 未上榜。本期未提供机构席位净买额，表中只显示上榜与否
       var INST0 = window.INST0 || {
         "002197": 1,
-        "000158": 1,
-        "003029": 1,
-        "002642": 1,
-        "000409": 1,
+        "600381": 1,
+        "002086": 1,
         "003040": 1,
-        "603030": 1,
-        "600127": 1,
-        "002453": 0,
-        "605255": 0,
+        "600371": 1,
+        "600410": 1,
         "002104": 1,
-        "002017": 1,
-        "002077": 0,
-        "002036": 0,
-        "002144": 0,
-        "002900": 0,
-        "002261": 0,
-        "000062": 0,
+        "002642": 1,
+        "003029": 1,
+        "000525": 1,
+        "002076": 0,
+        "600120": 1,
+        "603109": 0,
+        "603711": 0,
+        "000798": 0,
         "002065": 0,
-        "600619": 0,
-        "600381": 0,
-        "000034": 0,
+        "002261": 0,
+        "600499": 0,
+        "002017": 0,
+        "002077": 0,
+        "002955": 0,
+        "600198": 0,
+        "600839": 0,
         "603009": 0,
-        "600641": 1,
-        "600722": 1,
-        "603496": 0,
-        "002708": 0,
-        "002069": 0,
-        "002774": 0,
-        "603893": 0
+        "000158": 0,
+        "000409": 0,
+        "000700": 0,
+        "002144": 0,
+        "002226": 1,
+        "002272": 0
       };
 
-      // 优选前 5 近 24 个交易日真实序列（截至 2026-12-04）：
+      // 优选前 5 近 24 个交易日真实序列（截至 2026-12-07，青海春天 23 个交易日）：
       // d=日期 o/h/l/c=开高低收 sw=六剑六条件[主力资金,机构买入,控盘,量价,趋势,动量] kp=机构控盘度 en/ex=主力进场/撤退标记 zl=控盘度转正信号 nf=主力净流向占比%（mnet×100，12-01 缺失为 null）
-      var CHARTS = window.CHARTS || {"002197":[{"d":"11-03","o":5.47,"h":5.59,"l":5.36,"c":5.42,"sw":[0,0,0,0,0,0],"kp":-9.52,"en":0,"ex":1,"nf":-0.2,"zl":0},{"d":"11-04","o":5.43,"h":5.56,"l":5.26,"c":5.52,"sw":[1,0,0,1,0,0],"kp":-8.32,"en":0,"ex":1,"nf":6.9,"zl":0},{"d":"11-05","o":5.48,"h":5.7,"l":5.46,"c":5.65,"sw":[1,0,0,0,0,0],"kp":-6.33,"en":0,"ex":1,"nf":0.1,"zl":0},{"d":"11-06","o":5.49,"h":5.62,"l":5.43,"c":5.49,"sw":[0,0,0,0,0,0],"kp":-5.89,"en":0,"ex":1,"nf":-5.1,"zl":0},{"d":"11-09","o":5.57,"h":5.61,"l":5.41,"c":5.41,"sw":[0,0,0,0,0,0],"kp":-5.95,"en":0,"ex":1,"nf":-6.9,"zl":0},{"d":"11-10","o":5.5,"h":5.65,"l":5.49,"c":5.63,"sw":[0,0,0,0,0,0],"kp":-4.21,"en":0,"ex":1,"nf":-0.7,"zl":0},{"d":"11-11","o":5.59,"h":5.83,"l":5.58,"c":5.77,"sw":[1,0,1,0,0,1],"kp":-1.93,"en":0,"ex":1,"nf":4.2,"zl":0},{"d":"11-12","o":5.76,"h":5.9,"l":5.65,"c":5.68,"sw":[0,0,0,0,0,1],"kp":-1.01,"en":0,"ex":1,"nf":-6.8,"zl":0},{"d":"11-13","o":5.67,"h":5.81,"l":5.67,"c":5.8,"sw":[1,0,1,0,0,1],"kp":0.46,"en":0,"ex":1,"nf":7.9,"zl":1},{"d":"11-16","o":5.78,"h":5.78,"l":5.56,"c":5.6,"sw":[0,0,0,0,0,1],"kp":-0.03,"en":0,"ex":1,"nf":-5.2,"zl":0},{"d":"11-17","o":5.51,"h":5.7,"l":5.48,"c":5.55,"sw":[0,0,0,0,0,1],"kp":-0.7,"en":0,"ex":1,"nf":-1.2,"zl":0},{"d":"11-18","o":5.6,"h":6.11,"l":5.51,"c":6.11,"sw":[1,0,0,1,1,1],"kp":2.87,"en":0,"ex":1,"nf":19.1,"zl":1},{"d":"11-19","o":6.52,"h":6.72,"l":5.91,"c":6.15,"sw":[0,0,0,1,1,1],"kp":5.31,"en":0,"ex":0,"nf":-4.5,"zl":1},{"d":"11-20","o":5.54,"h":6.2,"l":5.54,"c":5.74,"sw":[1,0,0,0,1,1],"kp":3.75,"en":0,"ex":1,"nf":2.6,"zl":1},{"d":"11-23","o":5.66,"h":6.0,"l":5.4,"c":5.96,"sw":[0,0,0,1,1,1],"kp":4.15,"en":0,"ex":1,"nf":-5.6,"zl":1},{"d":"11-24","o":6.1,"h":6.16,"l":5.78,"c":5.83,"sw":[0,0,0,0,1,1],"kp":3.32,"en":0,"ex":1,"nf":-10.1,"zl":1},{"d":"11-25","o":5.73,"h":6.41,"l":5.73,"c":6.41,"sw":[1,0,0,1,1,1],"kp":6.69,"en":0,"ex":1,"nf":46.7,"zl":1},{"d":"11-26","o":7.05,"h":7.05,"l":6.53,"c":7.05,"sw":[1,0,0,1,1,1],"kp":12.96,"en":0,"ex":0,"nf":18.2,"zl":1},{"d":"11-27","o":7.76,"h":7.76,"l":7.76,"c":7.76,"sw":[1,0,0,0,1,1],"kp":21.11,"en":0,"ex":0,"nf":55.7,"zl":1},{"d":"11-30","o":8.54,"h":8.54,"l":8.54,"c":8.54,"sw":[1,0,0,0,1,1],"kp":30.26,"en":0,"ex":0,"nf":79.7,"zl":1},{"d":"12-01","o":9.39,"h":9.39,"l":9.39,"c":9.39,"sw":[0,0,0,0,1,1],"kp":39.67,"en":0,"ex":0,"nf":null,"zl":1},{"d":"12-02","o":9.35,"h":10.33,"l":9.2,"c":10.33,"sw":[0,0,0,1,1,1],"kp":48.83,"en":0,"ex":0,"nf":-18.0,"zl":1},{"d":"12-03","o":9.91,"h":10.57,"l":9.54,"c":9.73,"sw":[0,1,0,0,1,1],"kp":47.64,"en":0,"ex":0,"nf":-4.3,"zl":1},{"d":"12-04","o":10.0,"h":10.5,"l":9.7,"c":10.12,"sw":[1,1,0,1,1,1],"kp":46.53,"en":0,"ex":1,"nf":0.5,"zl":1}],"000158":[{"d":"11-03","o":10.64,"h":11.08,"l":10.61,"c":10.74,"sw":[1,0,0,0,0,0],"kp":-11.43,"en":0,"ex":1,"nf":5.6,"zl":0},{"d":"11-04","o":10.7,"h":11.03,"l":10.66,"c":10.99,"sw":[1,0,0,0,0,0],"kp":-9.77,"en":0,"ex":1,"nf":1.4,"zl":0},{"d":"11-05","o":10.95,"h":11.42,"l":10.9,"c":11.3,"sw":[1,0,0,1,0,0],"kp":-7.24,"en":0,"ex":1,"nf":0.5,"zl":0},{"d":"11-06","o":11.0,"h":11.48,"l":10.96,"c":11.11,"sw":[0,0,0,0,0,0],"kp":-5.97,"en":0,"ex":1,"nf":-8.1,"zl":0},{"d":"11-09","o":11.19,"h":11.26,"l":11.03,"c":11.11,"sw":[1,0,0,0,0,0],"kp":-4.91,"en":0,"ex":1,"nf":2.3,"zl":0},{"d":"11-10","o":11.2,"h":11.31,"l":11.15,"c":11.28,"sw":[1,0,0,0,0,0],"kp":-3.44,"en":0,"ex":1,"nf":11.7,"zl":0},{"d":"11-11","o":11.25,"h":11.28,"l":11.12,"c":11.21,"sw":[0,0,0,0,0,0],"kp":-2.6,"en":0,"ex":1,"nf":-6.9,"zl":0},{"d":"11-12","o":11.21,"h":11.28,"l":10.99,"c":11.0,"sw":[0,0,0,0,0,1],"kp":-2.7,"en":0,"ex":1,"nf":-7.4,"zl":0},{"d":"11-13","o":11.15,"h":11.38,"l":11.11,"c":11.2,"sw":[1,0,0,1,0,1],"kp":-1.94,"en":0,"ex":1,"nf":4.5,"zl":0},{"d":"11-16","o":11.1,"h":11.36,"l":10.94,"c":11.04,"sw":[0,0,0,0,0,1],"kp":-1.95,"en":0,"ex":1,"nf":-2.5,"zl":0},{"d":"11-17","o":11.0,"h":11.56,"l":10.97,"c":11.3,"sw":[1,0,0,1,0,1],"kp":-0.95,"en":0,"ex":1,"nf":6.5,"zl":0},{"d":"11-18","o":11.31,"h":12.43,"l":11.13,"c":12.43,"sw":[1,0,0,1,1,1],"kp":3.76,"en":0,"ex":1,"nf":35.4,"zl":1},{"d":"11-19","o":12.98,"h":13.5,"l":12.59,"c":13.03,"sw":[0,0,0,1,1,1],"kp":8.73,"en":0,"ex":0,"nf":-8.5,"zl":1},{"d":"11-20","o":12.75,"h":14.25,"l":12.75,"c":13.52,"sw":[1,0,1,1,1,1],"kp":13.21,"en":0,"ex":0,"nf":2.7,"zl":1},{"d":"11-23","o":13.01,"h":13.45,"l":12.2,"c":13.35,"sw":[0,0,1,0,1,1],"kp":14.79,"en":0,"ex":1,"nf":-0.3,"zl":1},{"d":"11-24","o":13.35,"h":14.41,"l":13.16,"c":13.86,"sw":[0,0,1,1,1,1],"kp":16.85,"en":0,"ex":0,"nf":-4.5,"zl":1},{"d":"11-25","o":13.38,"h":13.38,"l":12.57,"c":12.62,"sw":[0,0,1,0,1,1],"kp":13.16,"en":0,"ex":1,"nf":-3.1,"zl":1},{"d":"11-26","o":12.85,"h":13.88,"l":12.43,"c":13.88,"sw":[1,0,1,1,1,1],"kp":14.51,"en":0,"ex":1,"nf":44.9,"zl":1},{"d":"11-27","o":15.27,"h":15.27,"l":15.27,"c":15.27,"sw":[1,0,1,0,1,1],"kp":19.25,"en":0,"ex":0,"nf":41.8,"zl":1},{"d":"11-30","o":16.8,"h":16.8,"l":16.8,"c":16.8,"sw":[1,1,1,0,1,1],"kp":26.16,"en":0,"ex":0,"nf":81.2,"zl":1},{"d":"12-01","o":18.48,"h":18.48,"l":18.48,"c":18.48,"sw":[0,0,1,0,1,1],"kp":34.28,"en":0,"ex":0,"nf":null,"zl":1},{"d":"12-02","o":20.33,"h":20.33,"l":20.33,"c":20.33,"sw":[1,0,1,0,1,1],"kp":42.86,"en":0,"ex":0,"nf":54.5,"zl":1},{"d":"12-03","o":22.36,"h":22.36,"l":21.81,"c":22.36,"sw":[1,0,1,1,1,1],"kp":51.33,"en":0,"ex":0,"nf":13.3,"zl":1},{"d":"12-04","o":23.32,"h":24.48,"l":22.6,"c":24.19,"sw":[0,0,1,1,1,1],"kp":58.16,"en":0,"ex":0,"nf":-5.0,"zl":1}],"003029":[{"d":"11-03","o":16.73,"h":17.16,"l":16.5,"c":16.64,"sw":[1,0,0,0,0,0],"kp":-18.64,"en":0,"ex":1,"nf":2.0,"zl":0},{"d":"11-04","o":16.43,"h":16.82,"l":16.2,"c":16.75,"sw":[0,0,0,0,0,0],"kp":-18.43,"en":0,"ex":1,"nf":-2.8,"zl":0},{"d":"11-05","o":16.55,"h":17.45,"l":16.53,"c":17.33,"sw":[1,0,0,0,0,0],"kp":-16.47,"en":0,"ex":1,"nf":4.0,"zl":0},{"d":"11-06","o":16.75,"h":17.25,"l":16.63,"c":16.9,"sw":[0,0,0,0,0,0],"kp":-15.47,"en":0,"ex":1,"nf":-3.8,"zl":0},{"d":"11-09","o":17.05,"h":17.24,"l":16.86,"c":16.86,"sw":[0,0,0,0,0,0],"kp":-14.34,"en":0,"ex":1,"nf":-8.6,"zl":0},{"d":"11-10","o":17.07,"h":17.4,"l":16.98,"c":17.31,"sw":[0,0,0,0,0,0],"kp":-12.11,"en":0,"ex":1,"nf":-8.6,"zl":0},{"d":"11-11","o":17.35,"h":17.69,"l":17.21,"c":17.6,"sw":[1,0,0,0,0,0],"kp":-9.55,"en":0,"ex":1,"nf":1.8,"zl":0},{"d":"11-12","o":17.55,"h":17.78,"l":17.01,"c":17.04,"sw":[0,0,0,0,0,0],"kp":-8.74,"en":0,"ex":1,"nf":-10.9,"zl":0},{"d":"11-13","o":17.17,"h":17.27,"l":16.69,"c":16.78,"sw":[0,0,0,0,0,0],"kp":-8.46,"en":0,"ex":1,"nf":-8.6,"zl":0},{"d":"11-16","o":16.78,"h":16.84,"l":16.2,"c":16.3,"sw":[0,0,0,0,0,0],"kp":-9.03,"en":0,"ex":1,"nf":-5.5,"zl":0},{"d":"11-17","o":16.09,"h":16.45,"l":15.79,"c":15.94,"sw":[0,0,0,0,0,0],"kp":-9.89,"en":0,"ex":1,"nf":-6.7,"zl":0},{"d":"11-18","o":15.94,"h":16.1,"l":15.5,"c":15.57,"sw":[0,0,0,0,0,0],"kp":-10.93,"en":1,"ex":1,"nf":-5.4,"zl":0},{"d":"11-19","o":15.74,"h":15.75,"l":14.89,"c":14.96,"sw":[0,0,0,0,0,0],"kp":-12.62,"en":1,"ex":1,"nf":-4.2,"zl":0},{"d":"11-20","o":14.63,"h":15.08,"l":14.17,"c":14.22,"sw":[0,0,0,0,0,0],"kp":-15.01,"en":1,"ex":1,"nf":-4.2,"zl":0},{"d":"11-23","o":13.79,"h":14.74,"l":13.62,"c":14.69,"sw":[0,0,0,0,0,0],"kp":-14.97,"en":1,"ex":1,"nf":-4.0,"zl":0},{"d":"11-24","o":14.88,"h":15.2,"l":14.32,"c":14.45,"sw":[0,0,0,0,0,0],"kp":-14.99,"en":0,"ex":1,"nf":-5.3,"zl":0},{"d":"11-25","o":14.17,"h":14.64,"l":13.84,"c":13.88,"sw":[0,0,0,0,0,0],"kp":-15.87,"en":0,"ex":1,"nf":-0.8,"zl":0},{"d":"11-26","o":14.04,"h":14.22,"l":13.71,"c":13.96,"sw":[0,0,0,0,0,0],"kp":-15.7,"en":0,"ex":1,"nf":-4.4,"zl":0},{"d":"11-27","o":14.05,"h":15.13,"l":13.92,"c":15.13,"sw":[1,0,0,0,0,0],"kp":-12.09,"en":0,"ex":1,"nf":5.1,"zl":0},{"d":"11-30","o":15.44,"h":16.64,"l":15.2,"c":16.64,"sw":[1,0,0,0,0,1],"kp":-5.4,"en":0,"ex":1,"nf":23.8,"zl":0},{"d":"12-01","o":17.33,"h":18.3,"l":17.3,"c":18.3,"sw":[0,0,0,1,0,1],"kp":3.45,"en":0,"ex":1,"nf":null,"zl":1},{"d":"12-02","o":17.56,"h":19.31,"l":17.45,"c":18.63,"sw":[1,0,0,1,0,1],"kp":9.8,"en":0,"ex":1,"nf":5.3,"zl":1},{"d":"12-03","o":18.39,"h":20.49,"l":18.0,"c":20.49,"sw":[1,0,0,1,0,1],"kp":18.06,"en":0,"ex":1,"nf":11.4,"zl":1},{"d":"12-04","o":22.54,"h":22.54,"l":20.98,"c":21.88,"sw":[1,0,0,1,1,1],"kp":25.74,"en":0,"ex":1,"nf":2.5,"zl":1}],"002642":[{"d":"11-03","o":6.72,"h":6.82,"l":6.61,"c":6.67,"sw":[0,0,0,0,0,0],"kp":-3.83,"en":0,"ex":1,"nf":-6.8,"zl":0},{"d":"11-04","o":6.67,"h":6.78,"l":6.61,"c":6.76,"sw":[1,0,0,0,0,0],"kp":-3.13,"en":0,"ex":1,"nf":1.5,"zl":0},{"d":"11-05","o":6.76,"h":6.94,"l":6.75,"c":6.93,"sw":[0,0,0,0,0,0],"kp":-1.55,"en":0,"ex":1,"nf":-2.8,"zl":0},{"d":"11-06","o":6.78,"h":6.88,"l":6.75,"c":6.78,"sw":[0,0,0,0,0,0],"kp":-1.36,"en":0,"ex":1,"nf":-13.0,"zl":0},{"d":"11-09","o":6.85,"h":6.87,"l":6.67,"c":6.69,"sw":[0,0,0,0,0,0],"kp":-1.7,"en":0,"ex":1,"nf":-7.2,"zl":0},{"d":"11-10","o":6.74,"h":6.81,"l":6.73,"c":6.81,"sw":[1,0,0,0,0,0],"kp":-1.16,"en":0,"ex":1,"nf":2.8,"zl":0},{"d":"11-11","o":6.78,"h":6.9,"l":6.77,"c":6.87,"sw":[0,0,0,0,0,0],"kp":-0.41,"en":0,"ex":1,"nf":-1.3,"zl":0},{"d":"11-12","o":6.9,"h":6.96,"l":6.78,"c":6.81,"sw":[1,0,0,0,0,1],"kp":-0.26,"en":0,"ex":1,"nf":5.1,"zl":0},{"d":"11-13","o":6.79,"h":6.88,"l":6.77,"c":6.87,"sw":[1,0,0,0,0,1],"kp":0.2,"en":0,"ex":1,"nf":6.9,"zl":1},{"d":"11-16","o":6.87,"h":6.88,"l":6.67,"c":6.71,"sw":[0,0,0,0,0,0],"kp":-0.46,"en":0,"ex":1,"nf":-9.8,"zl":0},{"d":"11-17","o":6.66,"h":6.74,"l":6.57,"c":6.6,"sw":[0,0,1,0,0,0],"kp":-1.51,"en":0,"ex":1,"nf":-5.6,"zl":0},{"d":"11-18","o":6.63,"h":6.98,"l":6.6,"c":6.85,"sw":[1,0,1,1,0,1],"kp":-0.65,"en":0,"ex":1,"nf":6.7,"zl":0},{"d":"11-19","o":6.8,"h":6.99,"l":6.55,"c":6.6,"sw":[1,0,1,0,0,0],"kp":-1.55,"en":0,"ex":1,"nf":4.0,"zl":0},{"d":"11-20","o":6.69,"h":7.26,"l":6.66,"c":7.26,"sw":[1,0,1,1,0,1],"kp":1.83,"en":0,"ex":1,"nf":56.0,"zl":1},{"d":"11-23","o":7.99,"h":7.99,"l":7.98,"c":7.99,"sw":[1,1,1,1,1,1],"kp":8.21,"en":0,"ex":0,"nf":32.6,"zl":1},{"d":"11-24","o":8.79,"h":8.79,"l":7.75,"c":7.76,"sw":[0,0,1,0,1,1],"kp":10.53,"en":0,"ex":0,"nf":-14.1,"zl":1},{"d":"11-25","o":7.9,"h":8.54,"l":7.9,"c":8.54,"sw":[1,0,1,1,1,1],"kp":16.02,"en":0,"ex":1,"nf":13.0,"zl":1},{"d":"11-26","o":8.17,"h":8.87,"l":7.9,"c":8.33,"sw":[0,0,1,0,1,1],"kp":17.47,"en":0,"ex":0,"nf":-10.1,"zl":1},{"d":"11-27","o":8.33,"h":9.16,"l":8.32,"c":9.16,"sw":[1,0,1,1,1,1],"kp":22.19,"en":0,"ex":0,"nf":23.8,"zl":1},{"d":"11-30","o":10.08,"h":10.08,"l":10.08,"c":10.08,"sw":[1,0,1,0,1,1],"kp":29.02,"en":0,"ex":0,"nf":54.8,"zl":1},{"d":"12-01","o":10.71,"h":11.09,"l":9.68,"c":10.41,"sw":[0,0,1,1,1,1],"kp":33.37,"en":0,"ex":0,"nf":null,"zl":1},{"d":"12-02","o":11.45,"h":11.45,"l":11.45,"c":11.45,"sw":[1,0,1,0,1,1],"kp":39.56,"en":0,"ex":0,"nf":57.7,"zl":1},{"d":"12-03","o":12.0,"h":12.6,"l":11.79,"c":12.6,"sw":[1,0,1,1,1,1],"kp":46.69,"en":0,"ex":0,"nf":7.8,"zl":1},{"d":"12-04","o":12.8,"h":13.86,"l":12.1,"c":13.77,"sw":[0,1,1,1,1,1],"kp":53.63,"en":0,"ex":0,"nf":-2.4,"zl":1}],"000409":[{"d":"11-03","o":8.3,"h":8.41,"l":8.2,"c":8.28,"sw":[0,0,1,0,0,0],"kp":-5.91,"en":0,"ex":1,"nf":-7.3,"zl":0},{"d":"11-04","o":8.32,"h":8.4,"l":8.23,"c":8.39,"sw":[0,0,1,0,0,0],"kp":-5.21,"en":0,"ex":1,"nf":-1.0,"zl":0},{"d":"11-05","o":8.39,"h":8.49,"l":8.33,"c":8.48,"sw":[0,0,1,0,0,0],"kp":-4.14,"en":0,"ex":1,"nf":-8.0,"zl":0},{"d":"11-06","o":8.33,"h":8.47,"l":8.25,"c":8.37,"sw":[0,0,1,0,0,0],"kp":-3.8,"en":0,"ex":1,"nf":-1.2,"zl":0},{"d":"11-09","o":8.45,"h":8.49,"l":8.29,"c":8.3,"sw":[0,0,1,0,0,0],"kp":-3.76,"en":0,"ex":1,"nf":-3.6,"zl":0},{"d":"11-10","o":8.39,"h":8.43,"l":8.33,"c":8.4,"sw":[1,0,1,0,0,0],"kp":-3.11,"en":0,"ex":1,"nf":0.6,"zl":0},{"d":"11-11","o":8.38,"h":8.53,"l":8.33,"c":8.44,"sw":[1,0,1,0,0,0],"kp":-2.39,"en":0,"ex":1,"nf":8.4,"zl":0},{"d":"11-12","o":8.41,"h":8.48,"l":8.25,"c":8.26,"sw":[0,0,1,0,0,0],"kp":-2.68,"en":0,"ex":1,"nf":-9.5,"zl":0},{"d":"11-13","o":8.29,"h":8.43,"l":8.2,"c":8.22,"sw":[0,0,1,0,0,0],"kp":-2.94,"en":0,"ex":1,"nf":-2.0,"zl":0},{"d":"11-16","o":8.23,"h":8.26,"l":8.1,"c":8.13,"sw":[1,0,1,0,0,0],"kp":-3.43,"en":0,"ex":1,"nf":3.6,"zl":0},{"d":"11-17","o":8.1,"h":8.21,"l":8.03,"c":8.06,"sw":[0,0,1,0,0,0],"kp":-3.94,"en":0,"ex":1,"nf":-3.0,"zl":0},{"d":"11-18","o":8.06,"h":8.74,"l":7.97,"c":8.35,"sw":[1,0,1,1,0,0],"kp":-2.74,"en":0,"ex":1,"nf":11.2,"zl":0},{"d":"11-19","o":8.28,"h":8.57,"l":7.92,"c":7.93,"sw":[0,0,1,0,0,0],"kp":-3.86,"en":1,"ex":1,"nf":-2.3,"zl":0},{"d":"11-20","o":7.77,"h":7.92,"l":7.56,"c":7.61,"sw":[0,0,1,0,0,0],"kp":-5.97,"en":1,"ex":1,"nf":-5.8,"zl":0},{"d":"11-23","o":7.5,"h":7.69,"l":7.37,"c":7.69,"sw":[0,0,1,0,0,0],"kp":-6.73,"en":1,"ex":1,"nf":-2.7,"zl":0},{"d":"11-24","o":7.8,"h":7.85,"l":7.6,"c":7.65,"sw":[0,0,1,0,0,0],"kp":-7.17,"en":0,"ex":1,"nf":-6.0,"zl":0},{"d":"11-25","o":7.56,"h":7.72,"l":7.41,"c":7.43,"sw":[0,0,1,0,0,0],"kp":-8.26,"en":0,"ex":1,"nf":-1.2,"zl":0},{"d":"11-26","o":7.54,"h":7.54,"l":7.29,"c":7.38,"sw":[1,0,1,0,0,0],"kp":-8.91,"en":1,"ex":1,"nf":6.4,"zl":0},{"d":"11-27","o":7.42,"h":8.12,"l":7.41,"c":8.12,"sw":[1,0,1,1,0,0],"kp":-5.32,"en":0,"ex":1,"nf":50.4,"zl":0},{"d":"11-30","o":8.93,"h":8.93,"l":8.9,"c":8.93,"sw":[1,0,1,1,0,1],"kp":1.28,"en":0,"ex":1,"nf":34.8,"zl":1},{"d":"12-01","o":9.73,"h":9.73,"l":8.78,"c":8.82,"sw":[0,0,1,0,0,1],"kp":4.91,"en":0,"ex":0,"nf":null,"zl":1},{"d":"12-02","o":8.97,"h":9.7,"l":8.93,"c":9.7,"sw":[1,0,1,1,0,1],"kp":11.39,"en":0,"ex":1,"nf":33.8,"zl":1},{"d":"12-03","o":9.7,"h":10.62,"l":9.52,"c":10.0,"sw":[0,0,1,1,1,1],"kp":16.39,"en":0,"ex":0,"nf":-15.6,"zl":1},{"d":"12-04","o":9.95,"h":10.6,"l":9.5,"c":10.48,"sw":[1,0,1,1,1,1],"kp":21.04,"en":0,"ex":1,"nf":1.4,"zl":1}]};
+      var CHARTS = window.CHARTS || {"002197":[{"d":"11-04","o":5.43,"h":5.56,"l":5.26,"c":5.52,"sw":[1,0,0,1,0,0],"kp":-8.32,"en":0,"ex":1,"nf":6.9,"zl":0},{"d":"11-05","o":5.48,"h":5.7,"l":5.46,"c":5.65,"sw":[1,0,0,0,0,0],"kp":-6.33,"en":0,"ex":1,"nf":0.1,"zl":0},{"d":"11-06","o":5.49,"h":5.62,"l":5.43,"c":5.49,"sw":[0,0,0,0,0,0],"kp":-5.89,"en":0,"ex":1,"nf":-5.1,"zl":0},{"d":"11-09","o":5.57,"h":5.61,"l":5.41,"c":5.41,"sw":[0,0,0,0,0,0],"kp":-5.95,"en":0,"ex":1,"nf":-6.9,"zl":0},{"d":"11-10","o":5.5,"h":5.65,"l":5.49,"c":5.63,"sw":[0,0,0,0,0,0],"kp":-4.21,"en":0,"ex":1,"nf":-0.7,"zl":0},{"d":"11-11","o":5.59,"h":5.83,"l":5.58,"c":5.77,"sw":[1,0,1,0,0,1],"kp":-1.93,"en":0,"ex":1,"nf":4.2,"zl":0},{"d":"11-12","o":5.76,"h":5.9,"l":5.65,"c":5.68,"sw":[0,0,0,0,0,1],"kp":-1.01,"en":0,"ex":1,"nf":-6.8,"zl":0},{"d":"11-13","o":5.67,"h":5.81,"l":5.67,"c":5.8,"sw":[1,0,1,0,0,1],"kp":0.46,"en":0,"ex":1,"nf":7.9,"zl":1},{"d":"11-16","o":5.78,"h":5.78,"l":5.56,"c":5.6,"sw":[0,0,0,0,0,1],"kp":-0.03,"en":0,"ex":1,"nf":-5.2,"zl":0},{"d":"11-17","o":5.51,"h":5.7,"l":5.48,"c":5.55,"sw":[0,0,0,0,0,1],"kp":-0.7,"en":0,"ex":1,"nf":-1.2,"zl":0},{"d":"11-18","o":5.6,"h":6.11,"l":5.51,"c":6.11,"sw":[1,0,0,1,1,1],"kp":2.87,"en":0,"ex":1,"nf":19.1,"zl":1},{"d":"11-19","o":6.52,"h":6.72,"l":5.91,"c":6.15,"sw":[0,0,0,1,1,1],"kp":5.31,"en":0,"ex":0,"nf":-4.5,"zl":1},{"d":"11-20","o":5.54,"h":6.2,"l":5.54,"c":5.74,"sw":[1,0,0,0,1,1],"kp":3.75,"en":0,"ex":1,"nf":2.6,"zl":1},{"d":"11-23","o":5.66,"h":6.0,"l":5.4,"c":5.96,"sw":[0,0,0,1,1,1],"kp":4.15,"en":0,"ex":1,"nf":-5.6,"zl":1},{"d":"11-24","o":6.1,"h":6.16,"l":5.78,"c":5.83,"sw":[0,0,0,0,1,1],"kp":3.32,"en":0,"ex":1,"nf":-10.1,"zl":1},{"d":"11-25","o":5.73,"h":6.41,"l":5.73,"c":6.41,"sw":[1,0,0,1,1,1],"kp":6.69,"en":0,"ex":1,"nf":46.7,"zl":1},{"d":"11-26","o":7.05,"h":7.05,"l":6.53,"c":7.05,"sw":[1,0,0,1,1,1],"kp":12.96,"en":0,"ex":0,"nf":18.2,"zl":1},{"d":"11-27","o":7.76,"h":7.76,"l":7.76,"c":7.76,"sw":[1,0,0,0,1,1],"kp":21.11,"en":0,"ex":0,"nf":55.7,"zl":1},{"d":"11-30","o":8.54,"h":8.54,"l":8.54,"c":8.54,"sw":[1,0,0,0,1,1],"kp":30.26,"en":0,"ex":0,"nf":79.7,"zl":1},{"d":"12-01","o":9.39,"h":9.39,"l":9.39,"c":9.39,"sw":[null,0,0,0,1,1],"kp":39.67,"en":0,"ex":0,"nf":null,"zl":1},{"d":"12-02","o":9.35,"h":10.33,"l":9.2,"c":10.33,"sw":[0,0,0,1,1,1],"kp":48.83,"en":0,"ex":0,"nf":-18.0,"zl":1},{"d":"12-03","o":9.91,"h":10.57,"l":9.54,"c":9.73,"sw":[0,1,0,0,1,1],"kp":47.64,"en":0,"ex":0,"nf":-4.3,"zl":1},{"d":"12-04","o":10.0,"h":10.5,"l":9.7,"c":10.12,"sw":[1,1,0,1,1,1],"kp":46.53,"en":0,"ex":1,"nf":0.5,"zl":1},{"d":"12-07","o":9.54,"h":10.89,"l":9.22,"c":10.89,"sw":[1,1,0,1,1,1],"kp":47.5,"en":0,"ex":0,"nf":3.1,"zl":1}],"600381":[{"d":"11-04","o":4.03,"h":4.04,"l":3.95,"c":3.95,"sw":[0,0,0,0,0,0],"kp":-4.28,"en":0,"ex":1,"nf":-14.3,"zl":0},{"d":"11-05","o":3.95,"h":4.07,"l":3.95,"c":4.05,"sw":[1,0,0,0,0,0],"kp":-3.14,"en":0,"ex":1,"nf":4.1,"zl":0},{"d":"11-06","o":4.05,"h":4.07,"l":3.97,"c":4.02,"sw":[0,0,0,0,0,0],"kp":-2.58,"en":0,"ex":1,"nf":-29.3,"zl":0},{"d":"11-09","o":4.07,"h":4.24,"l":4.01,"c":4.18,"sw":[1,0,0,1,0,1],"kp":-0.54,"en":0,"ex":1,"nf":4.5,"zl":0},{"d":"11-10","o":4.16,"h":4.3,"l":4.11,"c":4.15,"sw":[0,0,0,0,0,1],"kp":0.5,"en":0,"ex":1,"nf":-11.4,"zl":1},{"d":"11-11","o":4.15,"h":4.15,"l":4.07,"c":4.11,"sw":[0,0,0,0,0,0],"kp":0.75,"en":0,"ex":1,"nf":-4.5,"zl":1},{"d":"11-12","o":4.11,"h":4.16,"l":3.93,"c":3.94,"sw":[0,0,0,0,0,1],"kp":-0.8,"en":0,"ex":1,"nf":-24.5,"zl":0},{"d":"11-13","o":3.94,"h":4.01,"l":3.84,"c":3.89,"sw":[0,0,0,0,0,0],"kp":-2.24,"en":0,"ex":1,"nf":-22.3,"zl":0},{"d":"11-16","o":3.92,"h":3.96,"l":3.84,"c":3.84,"sw":[0,0,0,0,0,0],"kp":-3.58,"en":0,"ex":1,"nf":-2.3,"zl":0},{"d":"11-17","o":3.84,"h":3.84,"l":3.68,"c":3.68,"sw":[0,0,0,0,0,0],"kp":-5.89,"en":0,"ex":1,"nf":-16.7,"zl":0},{"d":"11-18","o":3.65,"h":3.79,"l":3.65,"c":3.7,"sw":[1,0,0,0,0,0],"kp":-6.96,"en":0,"ex":1,"nf":2.3,"zl":0},{"d":"11-19","o":3.67,"h":3.7,"l":3.6,"c":3.62,"sw":[1,0,0,0,0,0],"kp":-8.2,"en":1,"ex":1,"nf":7.6,"zl":0},{"d":"11-20","o":3.59,"h":3.59,"l":3.45,"c":3.49,"sw":[0,0,0,0,0,0],"kp":-10.03,"en":1,"ex":1,"nf":-0.3,"zl":0},{"d":"11-23","o":3.45,"h":3.57,"l":3.17,"c":3.4,"sw":[0,0,0,0,0,0],"kp":-11.77,"en":1,"ex":1,"nf":-7.3,"zl":0},{"d":"11-24","o":3.41,"h":3.74,"l":3.35,"c":3.74,"sw":[1,0,0,1,0,0],"kp":-8.99,"en":0,"ex":1,"nf":15.0,"zl":0},{"d":"11-25","o":3.73,"h":3.88,"l":3.61,"c":3.7,"sw":[0,0,0,0,0,0],"kp":-7.24,"en":0,"ex":1,"nf":-18.8,"zl":0},{"d":"11-26","o":3.65,"h":4.07,"l":3.65,"c":3.84,"sw":[0,0,0,1,0,0],"kp":-4.35,"en":0,"ex":1,"nf":-6.5,"zl":0},{"d":"11-30","o":4.22,"h":4.22,"l":4.22,"c":4.22,"sw":[1,0,0,0,0,1],"kp":1.71,"en":0,"ex":1,"nf":20.9,"zl":1},{"d":"12-01","o":4.62,"h":4.64,"l":4.5,"c":4.64,"sw":[null,0,0,1,0,1],"kp":9.94,"en":0,"ex":0,"nf":null,"zl":1},{"d":"12-02","o":4.5,"h":5.1,"l":4.18,"c":4.79,"sw":[0,0,0,1,0,1],"kp":16.23,"en":0,"ex":0,"nf":-23.6,"zl":1},{"d":"12-03","o":4.71,"h":5.27,"l":4.71,"c":5.1,"sw":[1,0,0,1,1,1],"kp":22.53,"en":0,"ex":0,"nf":13.1,"zl":1},{"d":"12-04","o":5.0,"h":5.6,"l":4.86,"c":5.43,"sw":[1,0,1,1,1,1],"kp":28.57,"en":0,"ex":0,"nf":2.8,"zl":1},{"d":"12-07","o":5.26,"h":5.9,"l":5.16,"c":5.89,"sw":[0,0,1,1,1,1],"kp":35.22,"en":0,"ex":0,"nf":-5.5,"zl":1}],"002086":[{"d":"11-04","o":3.58,"h":3.67,"l":3.08,"c":3.28,"sw":[0,0,1,0,1,1],"kp":37.49,"en":0,"ex":0,"nf":-12.9,"zl":1},{"d":"11-05","o":3.28,"h":3.61,"l":3.19,"c":3.61,"sw":[1,0,1,1,1,1],"kp":41.35,"en":0,"ex":1,"nf":8.6,"zl":1},{"d":"11-06","o":3.67,"h":3.97,"l":3.67,"c":3.97,"sw":[0,0,1,1,1,1],"kp":46.89,"en":0,"ex":0,"nf":-2.7,"zl":1},{"d":"11-09","o":4.17,"h":4.37,"l":4.16,"c":4.37,"sw":[1,1,1,1,1,1],"kp":53.31,"en":0,"ex":0,"nf":0.9,"zl":1},{"d":"11-10","o":4.4,"h":4.62,"l":4.34,"c":4.62,"sw":[0,1,1,1,1,1],"kp":57.28,"en":0,"ex":0,"nf":-2.6,"zl":1},{"d":"11-11","o":4.58,"h":4.69,"l":4.51,"c":4.69,"sw":[1,1,0,1,1,1],"kp":56.97,"en":0,"ex":0,"nf":0.8,"zl":1},{"d":"11-12","o":5.16,"h":5.16,"l":4.98,"c":5.16,"sw":[0,0,0,1,1,1],"kp":59.34,"en":0,"ex":0,"nf":-1.8,"zl":1},{"d":"11-13","o":4.9,"h":5.06,"l":4.64,"c":4.82,"sw":[0,0,0,0,1,1],"kp":53.03,"en":0,"ex":1,"nf":-14.5,"zl":1},{"d":"11-16","o":4.9,"h":5.07,"l":4.34,"c":4.34,"sw":[0,0,0,0,1,1],"kp":41.13,"en":0,"ex":1,"nf":-10.5,"zl":1},{"d":"11-17","o":3.91,"h":4.68,"l":3.91,"c":4.14,"sw":[1,0,0,0,1,1],"kp":30.08,"en":0,"ex":1,"nf":3.0,"zl":1},{"d":"11-18","o":3.89,"h":3.91,"l":3.73,"c":3.73,"sw":[0,0,0,0,1,1],"kp":17.87,"en":0,"ex":1,"nf":-14.7,"zl":1},{"d":"11-19","o":3.36,"h":3.85,"l":3.36,"c":3.41,"sw":[1,0,0,0,0,0],"kp":6.43,"en":0,"ex":1,"nf":5.6,"zl":1},{"d":"11-20","o":3.56,"h":3.75,"l":3.46,"c":3.75,"sw":[1,0,0,0,0,0],"kp":2.54,"en":0,"ex":1,"nf":41.1,"zl":1},{"d":"11-23","o":4.12,"h":4.13,"l":3.97,"c":4.13,"sw":[1,0,0,0,0,0],"kp":3.87,"en":0,"ex":1,"nf":12.0,"zl":1},{"d":"11-24","o":4.41,"h":4.54,"l":4.29,"c":4.54,"sw":[0,0,0,0,0,0],"kp":8.72,"en":0,"ex":1,"nf":-3.2,"zl":1},{"d":"11-25","o":4.54,"h":4.73,"l":4.16,"c":4.34,"sw":[0,0,0,0,0,0],"kp":9.37,"en":0,"ex":1,"nf":-14.6,"zl":1},{"d":"11-26","o":4.45,"h":4.77,"l":4.28,"c":4.77,"sw":[1,0,0,0,1,0],"kp":13.68,"en":0,"ex":1,"nf":18.3,"zl":1},{"d":"11-27","o":4.55,"h":4.7,"l":4.29,"c":4.34,"sw":[0,1,0,0,1,0],"kp":11.48,"en":0,"ex":1,"nf":-21.0,"zl":1},{"d":"11-30","o":4.26,"h":4.69,"l":4.11,"c":4.54,"sw":[1,0,0,0,0,0],"kp":11.57,"en":0,"ex":1,"nf":10.5,"zl":1},{"d":"12-01","o":4.89,"h":4.9,"l":4.2,"c":4.25,"sw":[null,0,0,0,0,0],"kp":8.33,"en":0,"ex":1,"nf":null,"zl":1},{"d":"12-02","o":4.26,"h":4.68,"l":4.25,"c":4.68,"sw":[1,1,0,0,0,0],"kp":10.07,"en":0,"ex":1,"nf":35.9,"zl":1},{"d":"12-03","o":5.07,"h":5.15,"l":4.4,"c":4.46,"sw":[0,1,0,0,1,0],"kp":8.63,"en":0,"ex":1,"nf":-11.0,"zl":1},{"d":"12-04","o":4.55,"h":4.91,"l":4.55,"c":4.91,"sw":[1,0,0,0,1,0],"kp":11.59,"en":0,"ex":1,"nf":28.7,"zl":1},{"d":"12-07","o":5.06,"h":5.4,"l":4.88,"c":5.31,"sw":[0,1,0,1,1,1],"kp":16.64,"en":0,"ex":0,"nf":-13.4,"zl":1}],"003040":[{"d":"11-04","o":12.22,"h":12.78,"l":11.97,"c":12.75,"sw":[1,0,0,0,0,0],"kp":-9.75,"en":0,"ex":1,"nf":11.5,"zl":0},{"d":"11-05","o":12.51,"h":12.98,"l":12.44,"c":12.97,"sw":[0,0,0,0,0,0],"kp":-7.18,"en":0,"ex":1,"nf":-1.4,"zl":0},{"d":"11-06","o":12.45,"h":12.85,"l":12.45,"c":12.56,"sw":[0,0,0,0,0,0],"kp":-6.47,"en":0,"ex":1,"nf":-9.0,"zl":0},{"d":"11-09","o":12.68,"h":12.86,"l":12.48,"c":12.51,"sw":[0,0,0,0,0,0],"kp":-5.92,"en":0,"ex":1,"nf":-13.0,"zl":0},{"d":"11-10","o":12.7,"h":12.83,"l":12.63,"c":12.81,"sw":[0,0,0,0,0,1],"kp":-4.41,"en":0,"ex":1,"nf":-1.4,"zl":0},{"d":"11-11","o":12.8,"h":12.9,"l":12.63,"c":12.89,"sw":[0,0,0,0,0,1],"kp":-3.01,"en":0,"ex":1,"nf":-5.0,"zl":0},{"d":"11-12","o":12.91,"h":13.03,"l":12.51,"c":12.55,"sw":[0,0,0,0,0,1],"kp":-3.04,"en":0,"ex":1,"nf":-3.0,"zl":0},{"d":"11-13","o":12.6,"h":12.7,"l":12.1,"c":12.2,"sw":[0,0,0,0,0,1],"kp":-4.03,"en":0,"ex":1,"nf":-5.1,"zl":0},{"d":"11-16","o":12.11,"h":12.18,"l":11.69,"c":11.74,"sw":[0,0,0,0,0,0],"kp":-5.95,"en":0,"ex":1,"nf":-4.7,"zl":0},{"d":"11-17","o":11.6,"h":11.71,"l":11.27,"c":11.36,"sw":[0,0,0,0,0,0],"kp":-8.16,"en":1,"ex":1,"nf":-4.9,"zl":0},{"d":"11-18","o":11.5,"h":11.58,"l":11.13,"c":11.29,"sw":[0,0,0,0,0,0],"kp":-9.53,"en":1,"ex":1,"nf":-0.3,"zl":0},{"d":"11-19","o":11.22,"h":11.28,"l":10.69,"c":10.77,"sw":[0,0,0,0,0,0],"kp":-11.74,"en":1,"ex":1,"nf":-3.7,"zl":0},{"d":"11-20","o":10.5,"h":10.67,"l":10.09,"c":10.1,"sw":[0,0,0,0,0,0],"kp":-14.94,"en":1,"ex":1,"nf":-2.3,"zl":0},{"d":"11-23","o":9.99,"h":10.64,"l":9.75,"c":10.54,"sw":[1,0,0,0,0,0],"kp":-15.1,"en":1,"ex":1,"nf":2.6,"zl":0},{"d":"11-24","o":10.81,"h":11.0,"l":10.47,"c":10.56,"sw":[1,0,0,0,0,0],"kp":-14.62,"en":0,"ex":1,"nf":2.2,"zl":0},{"d":"11-25","o":10.37,"h":10.64,"l":10.06,"c":10.06,"sw":[0,0,0,0,0,0],"kp":-15.46,"en":0,"ex":1,"nf":-1.3,"zl":0},{"d":"11-26","o":10.14,"h":11.07,"l":10.0,"c":11.07,"sw":[1,0,0,0,0,0],"kp":-12.02,"en":0,"ex":1,"nf":39.8,"zl":0},{"d":"11-27","o":11.65,"h":12.18,"l":11.02,"c":12.18,"sw":[1,0,0,1,0,0],"kp":-5.43,"en":0,"ex":1,"nf":21.1,"zl":0},{"d":"11-30","o":13.11,"h":13.4,"l":12.66,"c":13.0,"sw":[1,0,0,1,0,1],"kp":1.96,"en":0,"ex":1,"nf":7.3,"zl":1},{"d":"12-01","o":12.73,"h":12.9,"l":11.98,"c":12.04,"sw":[null,0,0,0,0,1],"kp":3.27,"en":0,"ex":1,"nf":null,"zl":1},{"d":"12-02","o":12.29,"h":12.57,"l":12.17,"c":12.42,"sw":[1,0,0,1,0,1],"kp":5.29,"en":0,"ex":1,"nf":1.4,"zl":1},{"d":"12-03","o":12.28,"h":13.66,"l":12.11,"c":13.66,"sw":[1,0,0,1,0,1],"kp":10.63,"en":0,"ex":1,"nf":8.2,"zl":1},{"d":"12-04","o":14.27,"h":15.03,"l":14.03,"c":14.35,"sw":[0,0,0,1,1,1],"kp":15.86,"en":0,"ex":0,"nf":-5.3,"zl":1},{"d":"12-07","o":13.77,"h":15.78,"l":13.3,"c":15.22,"sw":[1,1,0,1,1,1],"kp":21.29,"en":0,"ex":0,"nf":3.4,"zl":1}],"600371":[{"d":"11-04","o":9.86,"h":10.85,"l":9.56,"c":10.85,"sw":[1,0,0,0,0,0],"kp":-14.52,"en":0,"ex":1,"nf":21.5,"zl":0},{"d":"11-05","o":10.6,"h":11.72,"l":10.54,"c":11.26,"sw":[1,0,0,1,0,0],"kp":-8.91,"en":0,"ex":1,"nf":2.9,"zl":0},{"d":"11-06","o":11.25,"h":12.39,"l":11.15,"c":12.39,"sw":[1,0,0,1,0,1],"kp":-0.77,"en":0,"ex":1,"nf":27.6,"zl":0},{"d":"11-09","o":12.29,"h":13.63,"l":11.57,"c":13.51,"sw":[0,0,0,1,0,1],"kp":8.6,"en":0,"ex":1,"nf":-4.8,"zl":1},{"d":"11-10","o":12.68,"h":13.69,"l":12.6,"c":13.21,"sw":[0,0,0,0,0,1],"kp":13.05,"en":0,"ex":1,"nf":-4.0,"zl":1},{"d":"11-11","o":12.8,"h":13.48,"l":12.24,"c":12.84,"sw":[0,0,0,0,0,1],"kp":13.9,"en":0,"ex":1,"nf":-3.8,"zl":1},{"d":"11-12","o":12.5,"h":13.08,"l":12.4,"c":12.5,"sw":[0,0,0,0,1,1],"kp":12.62,"en":0,"ex":1,"nf":-5.2,"zl":1},{"d":"11-13","o":12.15,"h":12.35,"l":11.36,"c":11.51,"sw":[0,0,0,0,1,1],"kp":7.84,"en":0,"ex":1,"nf":-7.2,"zl":1},{"d":"11-16","o":11.73,"h":11.74,"l":10.95,"c":11.04,"sw":[0,0,0,0,1,1],"kp":2.92,"en":0,"ex":1,"nf":-5.4,"zl":1},{"d":"11-17","o":11.0,"h":11.0,"l":10.55,"c":10.63,"sw":[0,0,0,0,0,1],"kp":-1.71,"en":0,"ex":1,"nf":-2.1,"zl":0},{"d":"11-18","o":10.67,"h":10.74,"l":10.02,"c":10.29,"sw":[0,0,0,0,0,0],"kp":-5.77,"en":0,"ex":1,"nf":-1.0,"zl":0},{"d":"11-19","o":10.08,"h":10.2,"l":9.67,"c":9.72,"sw":[0,0,0,0,0,0],"kp":-10.16,"en":0,"ex":1,"nf":-1.5,"zl":0},{"d":"11-20","o":9.43,"h":10.69,"l":9.2,"c":10.69,"sw":[1,0,0,0,0,0],"kp":-9.28,"en":0,"ex":1,"nf":24.1,"zl":0},{"d":"11-23","o":10.7,"h":11.66,"l":10.35,"c":11.5,"sw":[1,0,0,1,0,0],"kp":-5.51,"en":0,"ex":1,"nf":0.1,"zl":0},{"d":"11-24","o":11.12,"h":12.12,"l":11.09,"c":12.02,"sw":[1,0,0,1,0,0],"kp":-0.99,"en":0,"ex":1,"nf":2.4,"zl":0},{"d":"11-25","o":11.7,"h":12.39,"l":11.15,"c":11.16,"sw":[0,0,0,0,0,0],"kp":-1.09,"en":0,"ex":1,"nf":-4.7,"zl":0},{"d":"11-26","o":11.02,"h":12.01,"l":10.6,"c":11.57,"sw":[1,0,0,1,0,0],"kp":0.35,"en":0,"ex":1,"nf":2.6,"zl":1},{"d":"11-27","o":11.1,"h":11.5,"l":10.41,"c":11.16,"sw":[1,0,0,0,0,0],"kp":-0.2,"en":0,"ex":1,"nf":0.0,"zl":0},{"d":"11-30","o":11.12,"h":12.28,"l":10.98,"c":12.28,"sw":[1,0,0,1,0,1],"kp":3.43,"en":0,"ex":1,"nf":18.7,"zl":1},{"d":"12-01","o":12.7,"h":13.26,"l":12.28,"c":12.65,"sw":[null,0,0,1,0,1],"kp":6.9,"en":0,"ex":1,"nf":null,"zl":1},{"d":"12-02","o":12.38,"h":13.23,"l":12.34,"c":12.84,"sw":[0,0,0,0,0,1],"kp":9.46,"en":0,"ex":1,"nf":-1.2,"zl":1},{"d":"12-03","o":12.7,"h":12.73,"l":11.92,"c":12.1,"sw":[0,0,0,0,1,1],"kp":8.08,"en":0,"ex":1,"nf":-5.5,"zl":1},{"d":"12-04","o":12.32,"h":13.31,"l":12.03,"c":13.31,"sw":[1,0,0,0,1,1],"kp":11.05,"en":0,"ex":1,"nf":40.8,"zl":1},{"d":"12-07","o":12.98,"h":14.5,"l":12.41,"c":14.02,"sw":[0,0,0,1,1,1],"kp":14.83,"en":0,"ex":0,"nf":-1.7,"zl":1}]};
 
       function fmtPct(v, digits) {
         return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(digits == null ? 2 : digits) + "%";
@@ -1045,19 +1192,19 @@
       var PICKS = window.PICKS || [
         { cand: 0, note: "本期综合分并列第 1",
           scores: { six: 10, flow: 10, ma: 9, macd: 9, bbi: 9, lhb: 10, lu: 10 }, ma: 1, macd: 1, bbi: 1, lhb: 1, lu: 6,
-          why: "六剑亮红 <b>5 个</b>（主力资金、机构买入、量价、趋势、动量），主力资金净流向 <b>−43.2%</b>、上了龙虎榜、近 14 日涨停 6 次，均线、MACD、BBI <b>三多头</b>全齐；机构控盘度 46.53，股价近 24 日从 5.42 元涨到 10.12 元。模型概率 0.369，未达 0.55 达标线。" },
+          why: "六剑亮红 <b>5 个</b>（主力资金、机构买入、量价、趋势、动量），主力资金净流向 <b>+67.8%</b>、上了龙虎榜、近 14 日涨停 6 次，均线、MACD、BBI <b>三多头</b>全齐；机构控盘度 47.50，股价近 24 日从 5.52 元涨到 10.89 元。模型当日最高概率 0.518，未达 0.55 达标线，按指标综合分排。" },
         { cand: 1, note: "本期综合分并列第 1",
-          scores: { six: 10, flow: 10, ma: 9, macd: 9, bbi: 9, lhb: 10, lu: 10 }, ma: 1, macd: 1, bbi: 1, lhb: 1, lu: 7,
-          why: "六剑亮红 <b>4 个</b>（控盘、量价、趋势、动量），主力资金净流向 <b>+10.0%</b>、上了龙虎榜、近 14 日涨停 7 次，均线、MACD、BBI <b>三多头</b>全齐；机构控盘度 58.16，股价近 24 日从 10.74 元涨到 24.19 元。模型概率 0.368，未达 0.55 达标线。" },
-        { cand: 2, note: "本期综合分并列第 1",
           scores: { six: 10, flow: 10, ma: 9, macd: 9, bbi: 9, lhb: 10, lu: 10 }, ma: 1, macd: 1, bbi: 1, lhb: 1, lu: 3,
-          why: "六剑亮红 <b>4 个</b>（主力资金、量价、趋势、动量），主力资金净流向 <b>−26.8%</b>、上了龙虎榜、近 14 日涨停 3 次，均线、MACD、BBI <b>三多头</b>全齐；机构控盘度 25.74，股价近 24 日从 16.64 元涨到 21.88 元。模型概率 0.367，未达 0.55 达标线。" },
-        { cand: 3, note: "本期综合分并列第 1",
-          scores: { six: 10, flow: 10, ma: 9, macd: 9, bbi: 9, lhb: 10, lu: 10 }, ma: 1, macd: 1, bbi: 1, lhb: 1, lu: 7,
-          why: "六剑亮红 <b>5 个</b>（机构买入、控盘、量价、趋势、动量），主力资金净流向 <b>+31.0%</b>、上了龙虎榜、近 14 日涨停 7 次，均线、MACD、BBI <b>三多头</b>全齐；机构控盘度 53.63，股价近 24 日从 6.67 元涨到 13.77 元。模型概率 0.365，未达 0.55 达标线。" },
-        { cand: 4, note: "本期综合分并列第 1",
-          scores: { six: 10, flow: 10, ma: 9, macd: 9, bbi: 9, lhb: 10, lu: 10 }, ma: 1, macd: 1, bbi: 1, lhb: 1, lu: 3,
-          why: "六剑亮红 <b>5 个</b>（主力资金、控盘、量价、趋势、动量），主力资金净流向 <b>+17.4%</b>、上了龙虎榜、近 14 日涨停 3 次，均线、MACD、BBI <b>三多头</b>全齐；机构控盘度 21.04，股价近 24 日从 8.28 元涨到 10.48 元。模型概率 0.355，未达 0.55 达标线。" }
+          why: "六剑亮红 <b>4 个</b>（控盘、量价、趋势、动量），主力资金净流向 <b>+71.8%</b>、上了龙虎榜、近 14 日涨停 3 次，均线、MACD、BBI <b>三多头</b>全齐；机构控盘度 35.22，股价近 23 日从 3.95 元涨到 5.89 元。模型当日最高概率 0.518，未达 0.55 达标线，按指标综合分排。" },
+        { cand: 2, note: "本期综合分 9.4 分",
+          scores: { six: 10, flow: 9, ma: 9, macd: 9, bbi: 9, lhb: 10, lu: 10 }, ma: 1, macd: 1, bbi: 1, lhb: 1, lu: 5,
+          why: "六剑亮红 <b>4 个</b>（机构买入、量价、趋势、动量），主力资金净流向 <b>+8.9%</b>、上了龙虎榜、近 14 日涨停 5 次，均线、MACD、BBI <b>三多头</b>全齐；机构控盘度 16.64，股价近 24 日从 3.28 元涨到 5.31 元。模型当日最高概率 0.518，未达 0.55 达标线，按指标综合分排。" },
+        { cand: 3, note: "本期综合分 9.4 分",
+          scores: { six: 10, flow: 9, ma: 9, macd: 9, bbi: 9, lhb: 10, lu: 10 }, ma: 1, macd: 1, bbi: 1, lhb: 1, lu: 3,
+          why: "六剑亮红 <b>5 个</b>（主力资金、机构买入、量价、趋势、动量），主力资金净流向 <b>+9.4%</b>、上了龙虎榜、近 14 日涨停 3 次，均线、MACD、BBI <b>三多头</b>全齐；机构控盘度 21.29，股价近 24 日从 12.75 元涨到 15.22 元。模型当日最高概率 0.518，未达 0.55 达标线，按指标综合分排。" },
+        { cand: 4, note: "本期综合分 9.4 分",
+          scores: { six: 10, flow: 9, ma: 9, macd: 9, bbi: 9, lhb: 10, lu: 10 }, ma: 1, macd: 1, bbi: 1, lhb: 1, lu: 3,
+          why: "六剑亮红 <b>3 个</b>（量价、趋势、动量），主力资金净流向 <b>+2.5%</b>、上了龙虎榜、近 14 日涨停 3 次，均线、MACD、BBI <b>三多头</b>全齐；机构控盘度 14.83，股价近 24 日从 10.85 元涨到 14.02 元。模型当日最高概率 0.518，未达 0.55 达标线，按指标综合分排。" }
       ];
 
       function pickCand(pick) { return CANDIDATES[pick.cand]; }
@@ -1522,14 +1669,14 @@
       setInterval(function () { if (!document.hidden) mktRefresh(); }, 30000);
 
       /* ================= 持仓跟踪：价格随实时行情更新 + 日内大跌提醒 ================= */
-      // entry = 买入价（买入日收盘）；base = 12-04 收盘价，既是卡片价格的兜底值，也是日内涨跌幅的基准（昨天收盘价）。
+      // entry = 买入价（买入日收盘）；base = 12-07 收盘价，既是卡片价格的兜底值，也是日内涨跌幅的基准（昨天收盘价）。
       // 信号仍按每晚收盘后口径计算，这里只更新价格、累计涨幅与日内提醒，不动信号。
       var TRACK = window.TRACK || {
-        "000711": { entry: 4.86, base: 4.07 },
-        "002197": { entry: 9.39, base: 10.12 },
-        "000158": { entry: 24.19, base: 24.19 },
-        "003029": { entry: 21.88, base: 21.88 },
-        "002642": { entry: 13.77, base: 13.77 }
+        "000711": { entry: 4.86, base: 4.48 },
+        "002197": { entry: 9.39, base: 10.89 },
+        "000158": { entry: 24.19, base: 23.72 },
+        "003029": { entry: 21.88, base: 21.89 },
+        "600381": { entry: 5.89, base: 5.89 }
       };
 
       function trackRender(code, price) {
@@ -1551,7 +1698,7 @@
       }
 
       /* ================= 候选股实时股价：30 只自动刷新 ================= */
-      // 行情代码：6 开头沪市、其余深市；数据源与大盘一致（东方财富 → 新浪 → 腾讯），都取不到时保留内置的 12-04 收盘价。
+      // 行情代码：6 开头沪市、其余深市；数据源与大盘一致（东方财富 → 新浪 → 腾讯），都取不到时保留内置的 12-07 收盘价。
       var QUOTES = CANDIDATES.map(function (c) {
         var pre = c.code.charAt(0) === "6" ? "sh" : "sz";
         return { code: c.code, em: (pre === "sh" ? "1." : "0.") + c.code, sym: pre + c.code };
@@ -1648,6 +1795,622 @@
       quoteRefresh();
       setInterval(function () { if (!document.hidden) quoteRefresh(); }, 30000);
     </script>
+    <script>
+      /* ================= 实时K线：每个指数、每只个股各一张，就在它自己下面 =================
+         上证的在上证下面、深证的在深证下面、创业板的在创业板下面、沪深300的在沪深300下面，
+         个股同理；不共用一张图切换。每个指数、每只股票的K线默认都是收起的，
+         旁边有展开/收起按钮：需要看点一下打开，不需要看再点一下收起；点开哪只才加载哪只；
+         周期手动切换：分时 / 日K / 周K / 月K / 60分 / 更多(30·15·5分)。
+         数据源：东方财富（K线 push2his、分时 trends2）→ 腾讯（日/周/月/分时）→ 新浪（分钟/日K）兜底。
+         打开着的图在交易时段每 30 秒自动刷新当前周期；收盘后显示当日收盘数据。 */
+      (function () {
+        var PERIODS = [
+          { id: "trend", label: "分时" },
+          { id: "day", label: "日K", klt: 101, req: 180, show: 90, tx: "day", sina: 240 },
+          { id: "week", label: "周K", klt: 102, req: 180, show: 90, tx: "week" },
+          { id: "month", label: "月K", klt: 103, req: 150, show: 80, tx: "month" },
+          { id: "m60", label: "60分", klt: 60, req: 220, show: 100, sina: 60 }
+        ];
+        var MORE = [
+          { id: "m30", label: "30分", klt: 30, req: 260, show: 120, sina: 30 },
+          { id: "m15", label: "15分", klt: 15, req: 320, show: 140, sina: 15 },
+          { id: "m5", label: "5分", klt: 5, req: 380, show: 160, sina: 5 }
+        ];
+        var ALL = PERIODS.concat(MORE);
+        function periodById(id) { for (var i = 0; i < ALL.length; i++) if (ALL[i].id === id) return ALL[i]; return PERIODS[1]; }
+        var UP = "#f85149", DN = "#3fb950", GRID = "#152a3f", TXT = "#93a4b5";
+        var cache = {};   // secid|period -> {at, data}
+        var instances = [];
+
+        function secidOf(code) { return (code.charAt(0) === "6" ? "1." : "0.") + code; }
+        function symOf(code) { return (code.charAt(0) === "6" ? "sh" : "sz") + code; }
+        function stamp() {
+          var now = new Date(Date.now() + (8 * 60 + new Date().getTimezoneOffset()) * 60000);
+          function p(n) { return (n < 10 ? "0" : "") + n; }
+          return p(now.getHours()) + ":" + p(now.getMinutes()) + ":" + p(now.getSeconds());
+        }
+        function fetchJSON(url) {
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, 7000);
+          return fetch(url, { signal: ctrl.signal }).then(function (r) {
+            clearTimeout(timer);
+            if (!r.ok) throw new Error("http " + r.status);
+            return r.json();
+          }, function (e) { clearTimeout(timer); throw e; });
+        }
+        /* ---- 数据源 ---- */
+        function emKline(inst, per) {
+          var url = "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=" + inst.secid +
+            "&klt=" + per.klt + "&fqt=1&lmt=" + per.req + "&end=20500101" +
+            "&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&_=" + Date.now();
+          return fetchJSON(url).then(function (j) {
+            var ks = j && j.data && j.data.klines;
+            if (!ks || !ks.length) throw new Error("empty");
+            return { source: "东方财富", bars: ks.map(function (s) {
+              var f = s.split(",");
+              return { t: f[0], o: +f[1], c: +f[2], h: +f[3], l: +f[4], v: +f[5] };
+            }) };
+          });
+        }
+        function emTrend(inst) {
+          var url = "https://push2.eastmoney.com/api/qt/stock/trends2/get?secid=" + inst.secid +
+            "&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13" +
+            "&fields2=f51,f52,f53,f54,f55,f56,f57,f58&iscr=0&iscca=0&_=" + Date.now();
+          return fetchJSON(url).then(function (j) {
+            var d = j && j.data, ts = d && d.trends;
+            if (!ts || !ts.length) throw new Error("empty");
+            return { source: "东方财富", preClose: +d.preClose || null, bars: ts.map(function (s) {
+              var f = s.split(",");
+              return { t: f[0], o: +f[1], c: +f[2], h: +f[3], l: +f[4], v: +f[5], avg: +f[7] };
+            }) };
+          });
+        }
+        function txKline(inst, per) {
+          var url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=" +
+            inst.sym + "," + per.tx + ",,," + per.req + ",qfq&_=" + Date.now();
+          return fetchJSON(url).then(function (j) {
+            var node = j && j.data && j.data[inst.sym];
+            var rows = node && (node["qfq" + per.tx] || node[per.tx]);
+            if (!rows || !rows.length) throw new Error("empty");
+            return { source: "腾讯行情", bars: rows.map(function (f) {
+              return { t: f[0], o: +f[1], c: +f[2], h: +f[3], l: +f[4], v: +f[5] };
+            }) };
+          });
+        }
+        function txTrend(inst) {
+          var url = "https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=" + inst.sym + "&_=" + Date.now();
+          return fetchJSON(url).then(function (j) {
+            var node = j && j.data && j.data[inst.sym];
+            var rows = node && node.data && node.data.data;
+            if (!rows || !rows.length) throw new Error("empty");
+            var qt = node.qt && node.qt[inst.sym];
+            var prevVol = 0, cumPV = 0;
+            return { source: "腾讯行情", preClose: qt ? +qt[4] : null, bars: rows.map(function (s) {
+              var f = s.split(" ");
+              var cumV = +f[2], price = +f[1];
+              var dv = Math.max(0, cumV - prevVol);
+              cumPV += price * dv;   // 均价按分钟成交量加权（指数不能用成交额/成交量算）
+              prevVol = cumV;
+              return { t: f[0].slice(0, 2) + ":" + f[0].slice(2, 4), o: price, c: price, h: price, l: price,
+                v: dv, avg: cumV > 0 ? cumPV / cumV : price };
+            }) };
+          });
+        }
+        function sinaKline(inst, per) {
+          var url = "https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_MarketData.getKLineData?symbol=" +
+            inst.sym + "&scale=" + per.sina + "&ma=no&datalen=" + per.req + "&_=" + Date.now();
+          return fetchJSON(url).then(function (rows) {
+            if (!rows || !rows.length) throw new Error("empty");
+            return { source: "新浪行情", bars: rows.map(function (r) {
+              return { t: r.day.slice(0, 16), o: +r.open, c: +r.close, h: +r.high, l: +r.low, v: +r.volume / 100 };
+            }) };
+          });
+        }
+        function loadData(inst, per, force) {
+          var key = inst.secid + "|" + per.id;
+          var hit = cache[key];
+          var ttl = per.id === "trend" || per.klt < 101 ? 20000 : 60000;
+          if (!force && hit && Date.now() - hit.at < ttl) return Promise.resolve(hit.data);
+          var chain;
+          if (per.id === "trend") chain = emTrend(inst).catch(function () { return txTrend(inst); });
+          else {
+            chain = emKline(inst, per);
+            if (per.tx) chain = chain.catch(function () { return txKline(inst, per); });
+            if (per.sina) chain = chain.catch(function () { return sinaKline(inst, per); });
+          }
+          return chain.then(function (data) {
+            data.bars = data.bars.filter(function (b) { return isFinite(b.c) && b.c > 0; });
+            if (!data.bars.length) throw new Error("empty");
+            cache[key] = { at: Date.now(), data: data };
+            return data;
+          });
+        }
+        /* ---- 均线 ---- */
+        function ma(vals, n) {
+          var out = new Array(vals.length), sum = 0;
+          for (var i = 0; i < vals.length; i++) {
+            sum += vals[i];
+            if (i >= n) sum -= vals[i - n];
+            out[i] = i >= n - 1 ? sum / n : null;
+          }
+          return out;
+        }
+        function fmtVol(v) {  // v 单位：手
+          if (v >= 100000000) return (v / 100000000).toFixed(2) + "亿手";
+          if (v >= 10000) return (v / 10000).toFixed(2) + "万手";
+          return Math.round(v) + "手";
+        }
+        function xLabel(per, t) {
+          if (per.id === "trend") return t.length > 5 ? t.slice(11, 16) : t;
+          if (per.id === "month") return t.slice(0, 7);
+          if (per.klt && per.klt < 101) return t.slice(5, 16);        // MM-DD HH:mm
+          return t.slice(5, 10);                                       // MM-DD
+        }
+        /* ---- 绘图 ---- */
+        function draw(inst) {
+          var data = inst.data, per = inst.period;
+          if (!data) return;
+          var canvas = inst.canvas, ctx = canvas.getContext("2d");
+          var W = canvas.clientWidth, H = canvas.clientHeight;
+          if (!W || !H) return;
+          var dpr = window.devicePixelRatio || 1;
+          if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+            canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = "#040b13"; ctx.fillRect(0, 0, W, H);
+          var all = data.bars;
+          var showN = per.id === "trend" ? all.length : Math.min(per.show, all.length);
+          var bars = all.slice(all.length - showN);
+          var off = all.length - showN;
+          var closes = all.map(function (b) { return b.c; });
+          var vols = all.map(function (b) { return b.v || 0; });
+          var ma5 = ma(closes, 5), ma10 = ma(closes, 10), ma20 = ma(closes, 20);
+          var vma5 = ma(vols, 5), vma10 = ma(vols, 10);
+          inst.view = { bars: bars, off: off, ma5: ma5, ma10: ma10, ma20: ma20 };
+
+          var PL = 54, PR = 8, PT = 8, iw = W - PL - PR;
+          var priceH = Math.round((H - 20) * 0.66), volTop = PT + priceH + 20, volH = H - 20 - volTop;
+          var slots = per.id === "trend" ? 241 : bars.length;
+          var step = iw / slots;
+          function X(i) { return PL + step * (i + 0.5); }
+          inst.geom = { PL: PL, iw: iw, step: step, slots: slots, n: bars.length };
+
+          var hi = -Infinity, lo = Infinity, vmax = 0;
+          bars.forEach(function (b) {
+            hi = Math.max(hi, b.h); lo = Math.min(lo, b.l); vmax = Math.max(vmax, b.v || 0);
+            if (per.id === "trend" && b.avg) { hi = Math.max(hi, b.avg); lo = Math.min(lo, b.avg); }
+          });
+          if (per.id === "trend" && data.preClose) { hi = Math.max(hi, data.preClose); lo = Math.min(lo, data.preClose); }
+          if (!(hi > lo)) { hi += 0.01; lo -= 0.01; }
+          var pad = (hi - lo) * 0.07; hi += pad; lo -= pad;
+          function Y(v) { return PT + (hi - v) / (hi - lo) * priceH; }
+          function VY(v) { return volTop + volH - (vmax > 0 ? v / vmax * volH : 0); }
+
+          ctx.font = "11.5px system-ui, sans-serif";
+          // 价格网格 + 左侧刻度（照第二张图）
+          for (var g = 0; g <= 3; g++) {
+            var val = lo + (hi - lo) * g / 3, y = Y(val);
+            ctx.strokeStyle = GRID; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(PL, y); ctx.lineTo(W - PR, y); ctx.stroke();
+            ctx.fillStyle = "#35c759";
+            ctx.textAlign = "right"; ctx.textBaseline = "middle";
+            ctx.fillText(val.toFixed(2), PL - 6, y);
+          }
+          // 成交量区上沿线 + VOL 图例
+          ctx.strokeStyle = GRID;
+          ctx.beginPath(); ctx.moveTo(PL, volTop - 14); ctx.lineTo(W - PR, volTop - 14); ctx.stroke();
+          var cur = inst.hover != null ? inst.hover : bars.length - 1;
+          var cb = bars[cur];
+          ctx.textAlign = "left"; ctx.textBaseline = "middle";
+          ctx.fillStyle = "#e8eef4";
+          ctx.fillText("VOL(5,10)", PL + 2, volTop - 6);
+          var vx = PL + 64;
+          function volTxt(txt, col) {
+            if (vx + ctx.measureText(txt).width > W - PR) return;
+            ctx.fillStyle = col;
+            ctx.fillText(txt, vx, volTop - 6);
+            vx += ctx.measureText(txt).width + 14;
+          }
+          volTxt("VOL: " + fmtVol(cb.v || 0), "#e8eef4");
+          if (vma5[off + cur] != null) volTxt("MA5: " + fmtVol(vma5[off + cur]), "#2fbf5a");
+          if (vma10[off + cur] != null) volTxt("MA10: " + fmtVol(vma10[off + cur]), "#e8eef4");
+
+          if (per.id === "trend") {
+            // 昨收虚线
+            if (data.preClose) {
+              ctx.strokeStyle = "#6e7681"; ctx.setLineDash([4, 4]);
+              ctx.beginPath(); ctx.moveTo(PL, Y(data.preClose)); ctx.lineTo(W - PR, Y(data.preClose)); ctx.stroke();
+              ctx.setLineDash([]);
+            }
+            // 均价线（黄）+ 价格线（蓝白）
+            ctx.lineWidth = 1.2; ctx.strokeStyle = "#e3c341"; ctx.beginPath();
+            bars.forEach(function (b, i) { if (b.avg) i === 0 ? ctx.moveTo(X(i), Y(b.avg)) : ctx.lineTo(X(i), Y(b.avg)); });
+            ctx.stroke();
+            ctx.lineWidth = 1.6; ctx.strokeStyle = "#58a6ff"; ctx.beginPath();
+            bars.forEach(function (b, i) { i === 0 ? ctx.moveTo(X(i), Y(b.c)) : ctx.lineTo(X(i), Y(b.c)); });
+            ctx.stroke();
+          } else {
+            var bw = Math.max(1.5, Math.min(9, step * 0.62));
+            bars.forEach(function (b, i) {
+              var col = b.c >= b.o ? UP : DN, x = X(i);
+              ctx.strokeStyle = col; ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(x, Y(b.h)); ctx.lineTo(x, Y(b.l)); ctx.stroke();
+              var y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c));
+              ctx.fillStyle = col;
+              ctx.fillRect(x - bw / 2, y1, bw, Math.max(1.2, y2 - y1));
+            });
+            [[ma5, "#2fbf5a"], [ma10, "#3a8dde"], [ma20, "#e0447c"]].forEach(function (pair) {
+              ctx.strokeStyle = pair[1]; ctx.lineWidth = 1.2; ctx.beginPath();
+              var started = false;
+              bars.forEach(function (b, i) {
+                var v = pair[0][off + i];
+                if (v == null) return;
+                if (!started) { ctx.moveTo(X(i), Y(v)); started = true; } else ctx.lineTo(X(i), Y(v));
+              });
+              ctx.stroke();
+            });
+            // 最高 / 最低标注
+            var hiI = 0, loI = 0;
+            bars.forEach(function (b, i) { if (b.h > bars[hiI].h) hiI = i; if (b.l < bars[loI].l) loI = i; });
+            ctx.fillStyle = "#e8eef4"; ctx.textBaseline = "bottom";
+            ctx.textAlign = X(hiI) > W - 90 ? "right" : "left";
+            ctx.fillText("— " + bars[hiI].h.toFixed(2), X(hiI) + (X(hiI) > W - 90 ? -4 : 4), Y(bars[hiI].h) - 2);
+            ctx.textBaseline = "top";
+            ctx.textAlign = X(loI) > W - 90 ? "right" : "left";
+            ctx.fillText("— " + bars[loI].l.toFixed(2), X(loI) + (X(loI) > W - 90 ? -4 : 4), Y(bars[loI].l) + 2);
+          }
+          // 成交量柱 + 量均线
+          var vbw = Math.max(1.2, Math.min(9, step * 0.62));
+          bars.forEach(function (b, i) {
+            var upBar = per.id === "trend"
+              ? (i === 0 ? b.c >= (data.preClose || b.c) : b.c >= bars[i - 1].c)
+              : b.c >= b.o;
+            ctx.fillStyle = upBar ? UP : DN;
+            var y = VY(b.v || 0);
+            ctx.fillRect(X(i) - vbw / 2, y, vbw, Math.max(1, volTop + volH - y));
+          });
+          [[vma5, "#e3c341"], [vma10, "#3a8dde"]].forEach(function (pair) {
+            ctx.strokeStyle = pair[1]; ctx.lineWidth = 1; ctx.beginPath();
+            var started = false;
+            bars.forEach(function (b, i) {
+              var v = pair[0][off + i];
+              if (v == null) return;
+              if (!started) { ctx.moveTo(X(i), VY(v)); started = true; } else ctx.lineTo(X(i), VY(v));
+            });
+            ctx.stroke();
+          });
+          // 横轴日期
+          ctx.fillStyle = "#c7d2dd"; ctx.textBaseline = "top";
+          if (per.id === "trend") {
+            [["09:30", 0], ["10:30", 60], ["11:30", 120], ["14:00", 180], ["15:00", 240]].forEach(function (tk) {
+              ctx.textAlign = tk[1] === 0 ? "left" : tk[1] === 240 ? "right" : "center";
+              ctx.fillText(tk[0], X(tk[1]), H - 16);
+            });
+          } else {
+            var ticks = 5;
+            for (var ti = 0; ti < ticks; ti++) {
+              var idx = Math.round((bars.length - 1) * ti / (ticks - 1));
+              ctx.textAlign = ti === 0 ? "left" : ti === ticks - 1 ? "right" : "center";
+              ctx.fillText(xLabel(per, bars[idx].t), X(idx), H - 16);
+            }
+          }
+          // 十字线
+          if (inst.hover != null && bars[inst.hover]) {
+            var hx = X(inst.hover);
+            ctx.strokeStyle = "rgba(230,237,243,.45)"; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(hx, PT); ctx.lineTo(hx, volTop + volH); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          updateLegend(inst);
+        }
+        function updateLegend(inst) {
+          var view = inst.view, per = inst.period;
+          if (!view) return;
+          var i = inst.hover != null ? inst.hover : view.bars.length - 1;
+          var b = view.bars[i], gi = view.off + i;
+          function dirCls(v, base) { return v > base ? "chg-up" : v < base ? "chg-down" : ""; }
+          if (per.id === "trend") {
+            var pre = inst.data.preClose;
+            var pct = pre ? (b.c - pre) / pre * 100 : 0;
+            inst.legendEl.innerHTML =
+              '<span class="kl-info"><b>' + xLabel(per, b.t) + '</b> 现价 <span class="num ' + dirCls(b.c, pre || b.c) + '">' + b.c.toFixed(2) +
+              (pre ? " " + (pct > 0 ? "+" : "") + pct.toFixed(2) + "%" : "") + '</span></span>' +
+              (b.avg ? '<span class="num" style="color:#e3c341">均价 ' + b.avg.toFixed(2) + "</span>" : "") +
+              (pre ? '<span class="kl-info">昨收 <span class="num">' + pre.toFixed(2) + "</span></span>" : "");
+          } else {
+            function maTxt(cls, label, arr) {
+              return arr[gi] == null ? "" : '<span class="num ' + cls + '">' + label + ": " + arr[gi].toFixed(2) + "</span>";
+            }
+            inst.legendEl.innerHTML =
+              '<span class="kl-info"><b>' + xLabel(per, b.t) + '</b> 开 <span class="num">' + b.o.toFixed(2) +
+              '</span> 高 <span class="num">' + b.h.toFixed(2) + '</span> 低 <span class="num">' + b.l.toFixed(2) +
+              '</span> 收 <span class="num ' + dirCls(b.c, b.o) + '">' + b.c.toFixed(2) + "</span></span>" +
+              maTxt("kl-ma5", "MA5", view.ma5) + maTxt("kl-ma10", "MA10", view.ma10) + maTxt("kl-ma20", "MA20", view.ma20);
+          }
+        }
+        /* ---- 组件 ---- */
+        function createKline(name, code, secid, sym) {
+          var inst = { name: name, code: code, secid: secid || secidOf(code), sym: sym || symOf(code),
+            period: periodById("day"), data: null, hover: null, open: false, busy: false };
+          var el = document.createElement("div");
+          el.className = "kl-wrap";
+          el.innerHTML =
+            '<div class="kl-head"><span class="kl-title">' + name + ' <span class="dim num">' + code + '</span></span>' +
+            '<span class="kl-status"></span></div>' +
+            '<div class="kl-tabs" role="group" aria-label="' + name + ' K线周期"></div>' +
+            '<div class="kl-legend"></div>' +
+            '<canvas class="kl-canvas" role="img" aria-label="' + name + ' 实时K线图"></canvas>' +
+            '<div class="kl-msg" hidden></div>';
+          inst.el = el;
+          inst.statusEl = el.querySelector(".kl-status");
+          inst.legendEl = el.querySelector(".kl-legend");
+          inst.canvas = el.querySelector(".kl-canvas");
+          inst.msgEl = el.querySelector(".kl-msg");
+          var tabsEl = el.querySelector(".kl-tabs");
+          function makeTab(per, parent) {
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "kl-tab"; b.textContent = per.label;
+            b.setAttribute("data-period", per.id);
+            b.setAttribute("aria-pressed", String(inst.period.id === per.id));
+            b.addEventListener("click", function () { select(per.id); });
+            parent.appendChild(b);
+            return b;
+          }
+          PERIODS.forEach(function (per) { makeTab(per, tabsEl); });
+          var moreBtn = document.createElement("button");
+          moreBtn.type = "button"; moreBtn.className = "kl-tab"; moreBtn.textContent = "更多 ▾";
+          moreBtn.setAttribute("data-period", "more"); moreBtn.setAttribute("aria-pressed", "false");
+          tabsEl.appendChild(moreBtn);
+          var menu = document.createElement("div");
+          menu.className = "kl-more-menu";
+          MORE.forEach(function (per) { makeTab(per, menu); });
+          tabsEl.appendChild(menu);
+          moreBtn.addEventListener("click", function (e) { e.stopPropagation(); menu.classList.toggle("show"); });
+          document.addEventListener("click", function () { menu.classList.remove("show"); });
+          function syncTabs() {
+            el.querySelectorAll(".kl-tab[data-period]").forEach(function (b) {
+              var pid = b.getAttribute("data-period");
+              if (pid === "more") {
+                var inMore = MORE.some(function (p) { return p.id === inst.period.id; });
+                b.setAttribute("aria-pressed", String(inMore));
+                b.textContent = inMore ? inst.period.label + " ▾" : "更多 ▾";
+              } else b.setAttribute("aria-pressed", String(pid === inst.period.id));
+            });
+          }
+          function select(pid) {
+            menu.classList.remove("show");
+            inst.period = periodById(pid);
+            inst.hover = null;
+            syncTabs();
+            refresh(false);
+          }
+          function refresh(force) {
+            if (inst.busy) return;
+            inst.busy = true;
+            if (!inst.data || force === false && inst.loadedPeriod !== inst.period.id) {
+              inst.statusEl.textContent = "加载中…";
+            }
+            var per = inst.period;
+            loadData(inst, per, force).then(function (data) {
+              inst.busy = false;
+              if (inst.period !== per) { refresh(false); return; }
+              inst.data = data; inst.loadedPeriod = per.id;
+              inst.msgEl.hidden = true; inst.canvas.style.display = "";
+              inst.statusEl.textContent = per.label + " · " + data.source + " · 更新于 " + stamp();
+              draw(inst);
+            }, function () {
+              inst.busy = false;
+              if (inst.period !== per) { refresh(false); return; }
+              inst.statusEl.textContent = "行情取不到";
+              inst.canvas.style.display = "none";
+              inst.msgEl.hidden = false;
+              inst.msgEl.innerHTML = "K线数据暂时取不到（东财/腾讯/新浪都没回来）。" +
+                '<button type="button">重试</button>';
+              inst.msgEl.querySelector("button").addEventListener("click", function () { refresh(true); });
+            });
+          }
+          inst.refresh = refresh;
+          inst.setOpen = function (open) {
+            inst.open = open;
+            if (open) { inst.hover = null; refresh(false); requestAnimationFrame(function () { draw(inst); }); }
+          };
+          // 十字线：手指/鼠标划过看每根K线
+          function pointerIndex(e) {
+            if (!inst.geom || !inst.view) return null;
+            var rect = inst.canvas.getBoundingClientRect();
+            var x = e.clientX - rect.left;
+            var i = Math.floor((x - inst.geom.PL) / inst.geom.step);
+            return Math.max(0, Math.min(inst.view.bars.length - 1, i));
+          }
+          inst.canvas.addEventListener("pointermove", function (e) {
+            var i = pointerIndex(e);
+            if (i != null && i !== inst.hover) { inst.hover = i; draw(inst); }
+          });
+          inst.canvas.addEventListener("pointerdown", function (e) {
+            var i = pointerIndex(e);
+            if (i != null) { inst.hover = i; draw(inst); }
+          });
+          inst.canvas.addEventListener("pointerleave", function () {
+            if (inst.hover != null) { inst.hover = null; draw(inst); }
+          });
+          instances.push(inst);
+          return inst;
+        }
+        /* 展开/收起按钮 + 面板：就装在它自己那张卡里面、紧贴在点位/股价下面，
+           按钮上写明是谁的K线。默认收起：需要看点一下「展开」打开，
+           不需要看再点一下「收起」收起；每张图独立开关、独立选周期，互不影响 */
+        function attachToggle(hostEl, name, code, insertBeforeEl, opts) {
+          opts = opts || {};
+          var btn = document.createElement("button");
+          btn.type = "button"; btn.className = "kl-toggle"; btn.setAttribute("aria-expanded", "false");
+          btn.setAttribute("aria-label", name + " 实时K线，展开或收起");
+          btn.innerHTML = '<span>' + name + ' · 实时K线</span><span class="kl-periods">分时 · 日K · 周K · 月K · 60分</span><span class="kl-arrow">展开 ▾</span>';
+          var slot = document.createElement("div");
+          slot.className = "kl-slot";
+          var inst = createKline(name, code, opts.secid, opts.sym);
+          slot.appendChild(inst.el);
+          if (insertBeforeEl) { hostEl.insertBefore(btn, insertBeforeEl); hostEl.insertBefore(slot, insertBeforeEl); }
+          else { hostEl.appendChild(btn); hostEl.appendChild(slot); }
+          btn.addEventListener("click", function () {
+            var open = slot.classList.toggle("open");
+            btn.setAttribute("aria-expanded", String(open));
+            btn.querySelector(".kl-arrow").textContent = open ? "收起 ▴" : "展开 ▾";
+            inst.setOpen(open);
+          });
+          return inst;
+        }
+
+        /* ---- 大盘四指数：每个指数一张卡，它自己的K线就在它自己卡里、点位正下方 ----
+           上证指数下面是上证的、深证成指下面是深证的、创业板指下面是创业板的、
+           沪深300下面是沪深300的；四张图默认全部收起，各自点自己下面的展开/收起按钮
+           打开或收起，各自手动选周期，可以同时打开。 */
+        var INDEXES = [
+          { name: "上证指数", code: "000001", secid: "1.000001", sym: "sh000001" },
+          { name: "深证成指", code: "399001", secid: "0.399001", sym: "sz399001" },
+          { name: "创业板指", code: "399006", secid: "0.399006", sym: "sz399006" },
+          { name: "沪深300", code: "000300", secid: "1.000300", sym: "sh000300" }
+        ];
+        var mktGrid = document.getElementById("mkt-grid");
+        if (mktGrid) {
+          mktGrid.querySelectorAll(".mkt-card").forEach(function (card, i) {
+            var ix = INDEXES[i];
+            if (!ix) return;
+            attachToggle(card, ix.name, ix.code, null,
+              { secid: ix.secid, sym: ix.sym });
+          });
+        }
+
+        /* ---- 候选股 30 只：每只股旁边一个 K线展开/收起按钮，默认收起，
+               点一下图就展开在它自己那一行正下方，再点一下收起 ---- */
+        document.querySelectorAll("#cand-body tr").forEach(function (tr) {
+          var stockCell = tr.querySelector(".c-stock");
+          if (!stockCell) return;
+          var m = stockCell.textContent.match(/(\d{6})/);
+          if (!m) return;
+          var code = m[1];
+          var name = stockCell.textContent.replace(code, "").trim();
+          var btn = document.createElement("button");
+          btn.type = "button"; btn.className = "kl-btn"; btn.textContent = "K线 展开 ▾";
+          btn.setAttribute("aria-expanded", "false");
+          btn.setAttribute("aria-label", name + " K线，展开或收起");
+          stockCell.appendChild(btn);
+          var detail = document.createElement("tr");
+          detail.className = "kl-row"; detail.style.display = "none";
+          var td = document.createElement("td");
+          td.colSpan = 7;
+          var inst = createKline(name, code);
+          td.appendChild(inst.el);
+          detail.appendChild(td);
+          tr.parentNode.insertBefore(detail, tr.nextSibling);
+          btn.addEventListener("click", function () {
+            var open = detail.style.display === "none";
+            detail.style.display = open ? "" : "none";
+            btn.setAttribute("aria-expanded", String(open));
+            btn.textContent = open ? "K线 收起 ▴" : "K线 展开 ▾";
+            inst.setOpen(open);
+          });
+        });
+
+        /* ---- 优选推荐前 5：每只股的K线就在它自己卡里、股价正下方（打圈位置） ----
+           默认全部收起，点它自己下面的展开/收起按钮打开或收起，各自独立选周期 */
+        document.querySelectorAll(".pick").forEach(function (card) {
+          var codeEl = card.querySelector(".pick-code");
+          var nameEl = card.querySelector(".pick-name");
+          if (!codeEl || !nameEl) return;
+          var code = codeEl.textContent.trim();
+          var name = nameEl.textContent.replace(code, "").trim();
+          attachToggle(card, name, code, card.querySelector(".pick-body"));
+        });
+
+        /* ---- 持仓跟踪（含已卖出）：每只股的K线就在它自己卡的底部 ---- */
+        document.querySelectorAll(".track-card").forEach(function (card) {
+          var codeEl = card.querySelector(".track-code");
+          var nameEl = card.querySelector(".track-name");
+          if (!codeEl || !nameEl) return;
+          var code = codeEl.textContent.trim();
+          var name = nameEl.textContent.replace(code, "").trim();
+          attachToggle(card, name, code, null);
+        });
+
+        /* ---- 人工模拟：跑完在结果下面放这只股的K线展开/收起按钮，默认收起 ---- */
+        var simForm = document.getElementById("sim-form");
+        var simResult = document.getElementById("sim-result");
+        if (simForm && simResult) {
+          var simSlot = document.createElement("div");
+          simSlot.className = "sim-kl";
+          simSlot.style.marginTop = "14px";
+          simResult.appendChild(simSlot);
+          var simInst = null;
+          simForm.addEventListener("submit", function () {
+            setTimeout(function () {
+              if (!simResult.classList.contains("show")) return;
+              var verdict = document.getElementById("sim-verdict").textContent;
+              var m = verdict.match(/(\d{6})/);
+              if (!m) return;
+              var code = m[1];
+              var name = verdict.replace(/^.*·\s*/, "").replace(code, "").trim();
+              if (simInst) { simInst.open = false; instances.splice(instances.indexOf(simInst), 1); }
+              simSlot.innerHTML = "";
+              simInst = attachToggle(simSlot, name, code, null);
+            }, 0);
+          });
+        }
+
+        /* ---- 切板块后，把新露出来的、已展开的图重画一遍（隐藏时量不到宽度） ---- */
+        document.querySelectorAll("nav.boards button").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            requestAnimationFrame(function () {
+              instances.forEach(function (inst) {
+                if (inst.open && inst.el.offsetParent !== null) { inst.refresh(false); draw(inst); }
+              });
+            });
+          });
+        });
+
+        /* ---- 打开着的图每 30 秒刷新（与大盘/股价同一节奏）；窗口尺寸变化重画 ---- */
+        setInterval(function () {
+          if (document.hidden) return;
+          instances.forEach(function (inst) {
+            if (inst.open && inst.el.offsetParent !== null) inst.refresh(true);
+          });
+        }, 30000);
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            instances.forEach(function (inst) { if (inst.open && inst.data) draw(inst); });
+          }, 150);
+        });
+      })();
+    </script>
+    <script>
+      /* 介绍日期更新器：介绍段落里的两个日期不写死在正文里，按页面数据日期渲染。
+         数据日期优先取 window.APP_DATA（若以后接入 data/app-data.js 且其日期新于内嵌快照），
+         否则用内嵌快照日期（meta app-embedded-date）。数据更新到哪一天，这里就显示哪一天：
+         总体汇报「最新一期是 …」用全日期，持仓跟踪「下面是 … 的信号」用月日。 */
+      (function () {
+        var emb = document.querySelector('meta[name="app-embedded-date"]');
+        var embDate = emb ? emb.getAttribute("content") : "";
+        var src = embDate, zh = null, md = null;
+        var d = window.APP_DATA;
+        if (d && d.date) {
+          var live = d.date.slice(0, 4) + "-" + d.date.slice(4, 6) + "-" + d.date.slice(6, 8);
+          if (!embDate || live > embDate) {
+            src = live;
+            if (d.date_zh && d.date_md) { zh = d.date_zh; md = d.date_md; }
+          }
+        }
+        if (!src) return;
+        if (!zh || !md) {
+          var p = src.split("-");
+          zh = p[0] + " 年 " + Number(p[1]) + " 月 " + Number(p[2]) + " 日";
+          md = Number(p[1]) + " 月 " + Number(p[2]) + " 日";
+        }
+        Array.prototype.forEach.call(document.querySelectorAll("[data-date-zh]"), function (el) { el.textContent = zh; });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-date-md]"), function (el) { el.textContent = md; });
+      })();
+    </script>
   <script>
 /* APP 数据更新器：data/app-data.js 的日期新于内嵌快照时，刷新写死在 HTML 里的静态部分。
    JS 渲染的部分（候选表、优选推荐、六剑图形）已由 window.X || 内嵌 守卫直接用新数据渲染，
@@ -1691,9 +2454,6 @@
   if (st && d.model_status) st.textContent = d.model_status;
   var hd = $('[data-hold-date]');
   if (hd && d.date_zh) hd.textContent = '信号更新于 ' + d.date_zh + '收盘后';
-  /* 介绍段落里的日期：总体汇报“最新一期是 …”、持仓跟踪“下面是 … 的信号” */
-  if (d.date_zh) Array.prototype.forEach.call(document.querySelectorAll('[data-date-zh]'), function (el) { el.textContent = d.date_zh; });
-  if (d.date_md) Array.prototype.forEach.call(document.querySelectorAll('[data-date-md]'), function (el) { el.textContent = d.date_md; });
   var ts = document.getElementById('track-status');
   if (ts && d.date_md) ts.textContent = '收盘价 · ' + d.date_md;
   /* 持仓汇总 pills */
