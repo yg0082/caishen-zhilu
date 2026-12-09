@@ -1,0 +1,270 @@
+{
+  "date": "2026-12-09",
+  "rule": "项目从 2026-12-01 正式开始, 12月1号为第一天; 5 个席位, 卖出即退出, 空位从当日候选池按综合分最高补进; 信号每晚收盘后更新; 观望的票一旦信号变好转持有或变坏转卖出, 当晚第一时间显示, 该买进就买进、该抛就抛; 已卖出只留最近 10 支, 第 11 支卖出时剔除卖出日期最早的一支, 被剔除的股数据起来了仍可再进选池、进前五、再买",
+  "active": [
+    {
+      "code": "000158",
+      "name": "常山北明",
+      "entry_date": "20261204",
+      "entry_close": 24.190000534057617,
+      "close": 25.25,
+      "cum_ret_pct": 4.38,
+      "days_held": 4,
+      "signal": "观望",
+      "strong": false,
+      "prob_raw": 0.638,
+      "reasons": [
+        "主力资金转流出",
+        "撤退预警：今日主力净流出 7.35亿，昨日净流入 2.88亿。"
+      ],
+      "change": "持有→观望",
+      "change_note": "信号转弱, 密切留意"
+    },
+    {
+      "code": "003029",
+      "name": "吉大正元",
+      "entry_date": "20261204",
+      "entry_close": 21.8799991607666,
+      "close": 25.540000915527344,
+      "cum_ret_pct": 16.73,
+      "days_held": 4,
+      "signal": "持有",
+      "strong": false,
+      "prob_raw": 0.593,
+      "reasons": [
+        "模型与指标都未变坏"
+      ],
+      "change": null,
+      "change_note": null
+    },
+    {
+      "code": "600381",
+      "name": "青海春天",
+      "entry_date": "20261207",
+      "entry_close": 5.889999866485596,
+      "close": 5.260000228881836,
+      "cum_ret_pct": -10.7,
+      "days_held": 3,
+      "signal": "观望",
+      "strong": false,
+      "prob_raw": 0.6,
+      "reasons": [
+        "收盘跌破5日线"
+      ],
+      "change": null,
+      "change_note": null
+    },
+    {
+      "code": "600255",
+      "name": "鑫科材料",
+      "entry_date": "20261209",
+      "entry_close": 3.119999885559082,
+      "close": 3.119999885559082,
+      "cum_ret_pct": 0.0,
+      "days_held": 1,
+      "signal": "持有",
+      "strong": true,
+      "prob_raw": 0.604,
+      "reasons": [
+        "模型与指标都未变坏"
+      ],
+      "change": null,
+      "change_note": "今晚从候选池补进"
+    },
+    {
+      "code": "603232",
+      "name": "格尔软件",
+      "entry_date": "20261209",
+      "entry_close": 23.100000381469727,
+      "close": 23.100000381469727,
+      "cum_ret_pct": 0.0,
+      "days_held": 1,
+      "signal": "持有",
+      "strong": true,
+      "prob_raw": 0.604,
+      "reasons": [
+        "模型与指标都未变坏"
+      ],
+      "change": null,
+      "change_note": "今晚从候选池补进"
+    }
+  ],
+  "exited": [
+    {
+      "code": "002261",
+      "name": "拓维信息",
+      "entry_date": "20261201",
+      "entry_close": 27.90999984741211,
+      "exit_date": "20261203",
+      "exit_close": 30.8799991607666,
+      "exit_ret_pct": 10.64,
+      "days_held": 2,
+      "exit_reasons": [
+        "模型明日概率低(0.36)",
+        "六剑掉2红(6→4)",
+        "主力资金转流出"
+      ],
+      "change": "持有→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "002579",
+      "name": "中京电子",
+      "entry_date": "20261201",
+      "entry_close": 20.700000762939453,
+      "exit_date": "20261203",
+      "exit_close": 20.1299991607666,
+      "exit_ret_pct": -2.75,
+      "days_held": 2,
+      "exit_reasons": [
+        "收盘跌破5日线",
+        "主力资金转流出"
+      ],
+      "change": "持有→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "603960",
+      "name": "克来机电",
+      "entry_date": "20261202",
+      "entry_close": 22.649999618530273,
+      "exit_date": "20261203",
+      "exit_close": 20.389999389648438,
+      "exit_ret_pct": -9.98,
+      "days_held": 2,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "收盘跌破5日线",
+        "主力资金转流出"
+      ],
+      "change": "持有→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "600227",
+      "name": "赤天化",
+      "entry_date": "20261203",
+      "entry_close": 3.690000057220459,
+      "exit_date": "20261204",
+      "exit_close": 3.319999933242798,
+      "exit_ret_pct": -10.03,
+      "days_held": 2,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "收盘跌破5日线",
+        "主力资金转流出"
+      ],
+      "change": "持有→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "603373",
+      "name": "安邦护卫",
+      "entry_date": "20261203",
+      "entry_close": 47.630001068115234,
+      "exit_date": "20261204",
+      "exit_close": 42.869998931884766,
+      "exit_ret_pct": -9.99,
+      "days_held": 2,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "收盘跌破5日线",
+        "主力资金转流出"
+      ],
+      "change": "观望→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "605378",
+      "name": "野马电池",
+      "entry_date": "20261203",
+      "entry_close": 16.68000030517578,
+      "exit_date": "20261204",
+      "exit_close": 15.800000190734863,
+      "exit_ret_pct": -5.28,
+      "days_held": 2,
+      "exit_reasons": [
+        "收盘跌破5日线",
+        "主力资金转流出"
+      ],
+      "change": "观望→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "002642",
+      "name": "荣联科技",
+      "entry_date": "20261204",
+      "entry_close": 13.770000457763672,
+      "exit_date": "20261207",
+      "exit_close": 13.449999809265137,
+      "exit_ret_pct": -2.32,
+      "days_held": 2,
+      "exit_reasons": [
+        "六剑掉2红(5→3)",
+        "主力资金转流出"
+      ],
+      "change": "持有→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "000711",
+      "name": "京蓝科技",
+      "entry_date": "20261201",
+      "entry_close": 4.860000133514404,
+      "exit_date": "20261208",
+      "exit_close": 4.489999771118164,
+      "exit_ret_pct": -7.61,
+      "days_held": 5,
+      "exit_reasons": [
+        "六剑掉2红(3→1)",
+        "均线多头转空",
+        "主力资金转流出"
+      ],
+      "change": "观望→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "002197",
+      "name": "证通电子",
+      "entry_date": "20261201",
+      "entry_close": 9.390000343322754,
+      "exit_date": "20261209",
+      "exit_close": 11.0,
+      "exit_ret_pct": 17.15,
+      "days_held": 6,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "主力资金转流出",
+        "撤退预警：龙虎榜机构专用席位合计净卖出 0.17亿。",
+        "撤退预警：今日主力净流出 0.95亿，昨日净流入 0.48亿。"
+      ],
+      "change": "观望→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "600410",
+      "name": "华胜天成",
+      "entry_date": "20261208",
+      "entry_close": 29.770000457763672,
+      "exit_date": "20261209",
+      "exit_close": 28.510000228881836,
+      "exit_ret_pct": -4.23,
+      "days_held": 2,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "主力资金转流出",
+        "撤退预警：今日主力净流出 11.08亿，昨日净流入 1.81亿。"
+      ],
+      "change": "持有→卖出",
+      "change_note": "信号转坏, 立即抛"
+    }
+  ],
+  "signal_settlement": {
+    "n": 14,
+    "n_right": 5,
+    "sell_n": 1,
+    "sell_right": 0,
+    "hold_n": 13,
+    "hold_right": 5
+  }
+}

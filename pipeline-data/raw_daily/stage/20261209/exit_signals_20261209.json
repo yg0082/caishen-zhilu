@@ -1,0 +1,47 @@
+{
+ "date": "20261209",
+ "fetched_at": "2026-12-09T23:49:34",
+ "holdings": [
+  "002197",
+  "000158",
+  "003029",
+  "600381",
+  "600410"
+ ],
+ "zt_pool": {
+  "003029": {
+   "seal_funds_yi": 0.69001877,
+   "first_seal": "132948",
+   "last_seal": "133542",
+   "break_times": 1,
+   "boards": 1,
+   "industry": "软件开发"
+  }
+ },
+ "zbgc_pool": {},
+ "minute": {},
+ "board": {},
+ "missing": {
+  "002197": [
+   "minute",
+   "board"
+  ],
+  "000158": [
+   "minute",
+   "board"
+  ],
+  "003029": [
+   "minute",
+   "board"
+  ],
+  "600381": [
+   "minute",
+   "board"
+  ],
+  "600410": [
+   "minute",
+   "board"
+  ]
+ },
+ "errors": []
+}
