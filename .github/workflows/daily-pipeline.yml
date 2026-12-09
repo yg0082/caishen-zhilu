@@ -1,0 +1,89 @@
+# 财神指路每日管线 · GitHub Actions 版
+# 每天 17:51 北京时间（09:51 UTC）自动跑：拉数据 → 算特征 → 打分 → 出榜单
+# → 撤退信号 → 分析 → 持仓跟踪 → 图表 → 空间 JSON → APP 数据，并 commit 回仓库。
+# 训练不在这里（Altare 23:00/03:00 训，模型推到仓库 models/live/，本流程只取用）。
+# 空间刷新不在这里：空间是 Muse 里的 artifact，GitHub 上改不了；本流程只产出
+# pipeline-data/space_update_<日期>.json 并 commit，空间由助手侧刷。
+# 注意：本文件不要由细粒度 PAT 直接 push（没有 workflow 权限，会 403）；
+# 上线时由主代理在 GitHub 网页上新建 .github/workflows/daily-pipeline.yml 粘贴进去。
+name: daily-pipeline
+
+on:
+  schedule:
+    # 17:51 北京时间 = 09:51 UTC，周一至周五（A 股交易日；非交易日脚本自己静默退出）
+    - cron: '51 9 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: '日期 YYYYMMDD（留空=今天，北京时间）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-pipeline
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Shanghai
+  CAISHEN_DATA_DIR: ${{ github.workspace }}/pipeline-data
+  CAISHEN_HOME: ${{ github.workspace }}
+  GH_APP_DIR: ${{ github.workspace }}/github-app
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r pipeline/requirements.txt
+
+      - name: Reassemble features.parquet from parts
+        run: |
+          if [ ! -f pipeline-data/features.parquet ]; then
+            cat pipeline-data/features.parquet.part-* > pipeline-data/features.parquet
+          fi
+          ls -la pipeline-data/features.parquet
+
+      - name: Fetch model from repo (models/live -> pipeline-data/live_model)
+        run: |
+          mkdir -p pipeline-data/live_model
+          cp models/live/model_alpha158.txt pipeline-data/live_model/model.txt
+          cp models/live/meta_alpha158.json pipeline-data/live_model/meta.json
+          cp models/live/calibrator_alpha158.pkl pipeline-data/live_model/calibrator.pkl
+          ls -la pipeline-data/live_model/
+          test -s pipeline-data/live_model/model.txt
+
+      - name: Run daily pipeline
+        run: |
+          DATE="${{ inputs.date }}"
+          if [ -z "$DATE" ]; then DATE=$(date +%Y%m%d); fi
+          echo "DATE=$DATE" >> "$GITHUB_ENV"
+          python pipeline/run_gh_daily.py "$DATE"
+
+      - name: Commit pipeline data + APP data back
+        if: always()
+        run: |
+          git config user.name "caishen-bot"
+          git config user.email "caishen-bot@users.noreply.github.com"
+          git add pipeline-data github-app/data
+          git status --porcelain | head -30
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+          else
+            git commit -m "daily pipeline ${DATE:-$(date +%Y%m%d)}"
+            git push
+          fi
