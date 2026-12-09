@@ -16,7 +16,7 @@
 用法：python pipeline/run_gh_daily.py [YYYYMMDD]
 环境变量：CAISHEN_DATA_DIR（数据目录），CAISHEN_HOME（仓库根），
   GH_SKIP_MARGIN_WAIT=1（跳过等两融，验证用；生产不要设），
-  GH_APP_DIR（github-app 目录，默认 ../github-app）。
+  GH_APP_DIR（APP 数据目录，默认仓库根；仓库是扁平布局，没有 github-app 子目录）。
 时区：workflow 里统一设 TZ=Asia/Shanghai，日期按北京时间。
 只做模拟，绝不投真钱、不接券商。
 """
@@ -30,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))          # pipeline/
 ROOT = os.path.dirname(HERE)                                # 仓库根
 PIPE = HERE
 DATA = os.environ.get("CAISHEN_DATA_DIR") or os.path.join(ROOT, "pipeline-data")
-APP_DIR = os.environ.get("GH_APP_DIR") or os.path.join(ROOT, "github-app")
+APP_DIR = os.environ.get("GH_APP_DIR") or ROOT  # 仓库根即 APP 目录（扁平布局，无 github-app 子目录）
 PY = sys.executable
 T0 = time.time()
 LOGF = os.path.join(DATA, "run_gh_daily.log")
@@ -175,7 +175,7 @@ def main():
         log("ABORT app-data: space_update not produced")
         log(f"RESULTS {results} total {time.time() - T0:.0f}s")
         return 1
-    # APP 数据（网页版/APP 用；只写 github-app/data 三个文件）
+    # APP 数据（网页版/APP 用；只写 data/ 三个文件）
     app_data_script = os.path.join(APP_DIR, "tools", "build_app_data.py")
     cmd = [PY, app_data_script, "--date", day, "--out", APP_DIR]
     log(f"STEP app_data: {' '.join(cmd)}")
