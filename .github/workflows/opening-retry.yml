@@ -1,0 +1,79 @@
+# 财神指路开盘量重试 · GitHub Actions 版
+# 每天 11:00–16:30 北京时间（03:00–08:30 UTC）每 30 分钟一趟：续补首轮失败的 code。
+# 每趟用 timeout 25 分钟框住 retry_opening.py（它内部会一直循环到抓完或 17:00
+# 截止；每轮结束都原子合并写盘，中途被杀也不丢已找回的行，下一趟接着补）。
+# 重试规矩（用户 2026-12-08 定）：整轮一支都没回来就停 5 分钟再试；10:30 后
+# 东财还没补全就用腾讯 1 分钟线（09:30 那根就是集合竞价量）补抓，腾讯还
+# 没有的再用新浪算术法 + 1 线程磨东财；17:00 截止，完不成的忽略当天。
+# 注意：本文件不要由细粒度 PAT 直接 push（没有 workflow 权限，会 403）；
+# 上线时由主代理在 GitHub 网页上新建 .github/workflows/opening-retry.yml 粘贴进去。
+name: opening-retry
+
+on:
+  schedule:
+    # 11:00–16:30 北京时间 = 03:00–08:30 UTC，每 30 分钟，周一至周五
+    - cron: '*/30 3-8 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: '日期 YYYYMMDD（留空=今天，北京时间）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: opening-retry
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Shanghai
+  CAISHEN_DATA_DIR: ${{ github.workspace }}/pipeline-data
+  CAISHEN_HOME: ${{ github.workspace }}
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r pipeline/requirements.txt
+
+      - name: Retry failed opening codes (bounded 25 min)
+        run: |
+          DATE="${{ inputs.date }}"
+          if [ -z "$DATE" ]; then DATE=$(date +%Y%m%d); fi
+          echo "DATE=$DATE" >> "$GITHUB_ENV"
+          # retry_opening.py 接受可选日期参数；timeout 124 = 25 分钟内被杀也算“正常结束”；
+          # 脚本每轮原子写盘，下一趟接着补
+          timeout 25m python pipeline/retry_opening.py "$DATE" || [ $? -eq 124 ]
+
+      - name: Commit opening files back
+        if: always()
+        run: |
+          git config user.name "caishen-bot"
+          git config user.email "caishen-bot@users.noreply.github.com"
+          # 注意：不要用 git add pipeline-data/opening_*.failed.txt 这类 glob——
+          # failed.txt 在全部找回后会被删除、非交易日则根本不产生，pathspec 匹配不到
+          # 任何文件时 git add 直接 exit 128。整个目录 add 最稳妥：本 job 只写
+          # opening 文件（+ code_list.csv、日志是 gitignored 的），不会多带东西。
+          git add -A pipeline-data
+          git status --porcelain | head -30
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+          else
+            git commit -m "opening retry ${DATE:-$(date +%Y%m%d)}"
+            git push
+          fi
