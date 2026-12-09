@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "date": "20261208",
+      "drive_id": "1EKSEQ3wYwaxiKKFdG5-pA43AEiGMOc8C",
+      "zip_name": "raw_20261208.zip",
+      "zip_sha256": "94e3ae4da8901e886cc81a3c414f8d97e33ad1261cd4d4d16cf089b132f1780c",
+      "bytes": 535822,
+      "files": [
+        {
+          "name": "opening_20261208.csv",
+          "rows": 5562,
+          "sha256": "2414329e5ddacbd0841dff6c117cbb3445d0a345f4003523fdb59e57fa5e9104"
+        },
+        {
+          "name": "opening_20261208.first_pass.csv",
+          "rows": 2332,
+          "sha256": "e0012da4c220239507bea2f39bc4b2f398245d15ac5e0d6060a3d6d3841af6d6"
+        },
+        {
+          "name": "daily_bars_20261208.parquet",
+          "rows": 5223,
+          "sha256": "1131b4c9356a43b0df90ba493f2f3d5275be54a192813236971398befb2ceb26"
+        },
+        {
+          "name": "fundflow_20261208.parquet",
+          "rows": 3052,
+          "sha256": "deec67e88830daa2dd665e7d6daa899e8dcc88c4c3c098be3dfa31235f714f88"
+        },
+        {
+          "name": "lhb_seats_20261208.parquet",
+          "rows": 740,
+          "sha256": "eab234c2c7bb8639533cde47a447527dfd60cf7e1824ff2ae41bbea045fdc62b"
+        },
+        {
+          "name": "margin_summary_sse_live.parquet",
+          "rows": null,
+          "sha256": "9ad719a637c9123953c5bc98458b13cdc5452c1012b48f3354235c9785f935c5"
+        },
+        {
+          "name": "hold_tracking_20261208.json",
+          "rows": null,
+          "sha256": "70a575cb699440426d8b72051a1e46cc35fa1caeac178065720ca877ede94c89"
+        }
+      ],
+      "missing": [
+        "exit_signals_20261208.json"
+      ],
+      "uploaded_at": "2026-12-09 12:13:08"
+    }
+  ]
+}
