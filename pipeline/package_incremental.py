@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""本地增量打包 (package_incremental.py)。
+
+每日管线跑完 (打分之后) 调一次, 把新标注的 live 日打包成增量文件,
+供 ssbox 下次重训用。纯本地 I/O, 不碰网络、不弹批准卡。
+输出: data/incremental/inc_<YYYYMMDD>.parquet, 列 =
+  code, date, next_open, next_close, next_ret + 375 列特征 (v3 顺序)。
+记录: data/incremental/local_manifest.json (已打包日期、行数、sha256)。
+
+只打包同时满足的日子:
+  - 日期晚于冻结集最大日 (features.parquet 的最大日期, 现为 2026-11-30);
+  - features_live.parquet 里该日已标注比例 >= 99%
+    (next_open/next_close 非空; 最近日总有一天还没标注, 因为次日行情未到);
+  - alpha158_live.parquet 里有该日, 行数 >= features 该日行数的 99%;
+  - 当日尚未打包过 (幂等, 重跑跳过)。
+缺数据的日子只记日志 (如 12-04 次日行情未到、标不了)，不报错、不中断管线。
+及时性改进（2026-12-06）：已标注但缺 Alpha158 的日子，打包前先自动回填
+（调 build_alpha158_daily.py --dates），回填完立即打包，不再等人工来补。
+退出 0 = 正常 (即使当天无新可打包的日子)。
+"""
+import hashlib
+import json
+import os
+import sys
+import time
+
+import pandas as pd
+import pyarrow.parquet as pq
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.environ.get("CAISHEN_DATA_DIR") or os.path.join(BASE, "data")
+INC_DIR = os.path.join(DATA, "incremental")
+MANIFEST_PATH = os.path.join(INC_DIR, "local_manifest.json")
+T0 = time.time()
+
+
+def log(*a):
+    print(f"[{time.time() - T0:7.1f}s] [package_inc]", *a, flush=True)
+
+
+def sha256_file(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        while True:
+            b = f.read(1024 * 1024)
+            if not b:
+                break
+            h.update(b)
+    return h.hexdigest()
+
+
+def main():
+    os.makedirs(INC_DIR, exist_ok=True)
+    feats_list = json.load(open(os.path.join(DATA, "model_feature_list_v3.json"),
+                                encoding="utf-8"))
+    v2_list = json.load(open(os.path.join(DATA, "model_feature_list_v2.json"),
+                             encoding="utf-8"))
+    a158_list = [c for c in feats_list if c not in set(v2_list)]
+    assert len(feats_list) == 375 and len(v2_list) == 39 and len(a158_list) == 336
+    meta_cols = ["code", "date", "next_open", "next_close", "next_ret"]
+
+    manifest = {"version": 1, "packaged": {}}
+    if os.path.exists(MANIFEST_PATH):
+        try:
+            manifest = json.load(open(MANIFEST_PATH, encoding="utf-8"))
+        except Exception as e:
+            log(f"manifest parse error ({e}); rebuilding (already-packaged files stay)")
+            manifest = {"version": 1, "packaged": {}}
+
+    # 冻结集最大日 (只读 date 列, 1.36GB 文件也不怕)。
+    frozen_max = pd.to_datetime(
+        pq.read_table(os.path.join(DATA, "features.parquet"),
+                      columns=["date"]).column("date").to_pandas()).max()
+    frozen_max_s = frozen_max.strftime("%Y-%m-%d")
+    log(f"frozen max date: {frozen_max_s}")
+
+    live_path = os.path.join(DATA, "features_live.parquet")
+    a158_path = os.path.join(DATA, "alpha158_live.parquet")
+    if not os.path.exists(live_path) or not os.path.exists(a158_path):
+        log("features_live.parquet or alpha158_live.parquet missing; nothing to package")
+        return 0
+    live = pq.read_table(live_path, columns=meta_cols + v2_list).to_pandas()
+    live["date"] = pd.to_datetime(live["date"])
+    a158 = pq.read_table(a158_path, columns=["code", "date"] + a158_list).to_pandas()
+    a158["date"] = pd.to_datetime(a158["date"])
+    log(f"features_live: {len(live)} rows {live['date'].min().date()}~{live['date'].max().date()}; "
+        f"alpha158_live: {len(a158)} rows {a158['date'].min().date()}~{a158['date'].max().date()}")
+
+    # 及时性改进（2026-12-06）：已标注但缺 Alpha158 的日子，先自动回填再打包，
+    # 不再等人工来补。回填失败只记日志、不中断打包。
+    import subprocess
+    manifest_pre = manifest
+    for day in sorted(live["date"].unique()):
+        day_s = pd.Timestamp(day).strftime("%Y-%m-%d")
+        if day_s <= frozen_max_s:
+            continue
+        if day_s in manifest_pre["packaged"]:
+            continue
+        d_live = live[live["date"] == day]
+        labeled = d_live["next_open"].notna() & d_live["next_close"].notna()
+        lab_frac = float(labeled.mean()) if len(d_live) else 0.0
+        if lab_frac < 0.99:
+            continue
+        d_a = a158[a158["date"] == day]
+        if len(d_a) >= 0.99 * len(d_live):
+            continue
+        ymd = pd.Timestamp(day).strftime("%Y%m%d")
+        log(f"backfill Alpha158 for {day_s} (missing {len(d_a)}/{len(d_live)} rows)")
+        r = subprocess.run(
+            [sys.executable, os.path.join(BASE, "build_alpha158_daily.py"),
+             "--dates", ymd],
+            capture_output=True, text=True, timeout=900)
+        if r.returncode == 0:
+            log(f"backfilled Alpha158 {day_s}")
+        else:
+            log(f"backfill Alpha158 {day_s} FAILED: {(r.stderr or r.stdout or '')[-300:]}")
+    # 回填后重读 alpha158_live（可能多了新日子）。
+    a158 = pq.read_table(a158_path, columns=["code", "date"] + a158_list).to_pandas()
+    a158["date"] = pd.to_datetime(a158["date"])
+    log(f"alpha158_live after backfill: {len(a158)} rows "
+        f"{a158['date'].min().date()}~{a158['date'].max().date()}")
+
+    packaged = 0
+    for day in sorted(live["date"].unique()):
+        day_s = pd.Timestamp(day).strftime("%Y-%m-%d")
+        if day_s <= frozen_max_s:
+            continue
+        if day_s in manifest["packaged"]:
+            continue
+        d_live = live[live["date"] == day]
+        labeled = d_live["next_open"].notna() & d_live["next_close"].notna()
+        lab_frac = float(labeled.mean()) if len(d_live) else 0.0
+        if lab_frac < 0.99:
+            log(f"skip {day_s}: labeled {lab_frac:.1%} < 99% "
+                f"({int(labeled.sum())}/{len(d_live)}; next-day prices not in yet)")
+            continue
+        d_a = a158[a158["date"] == day]
+        if len(d_a) == 0:
+            log(f"skip {day_s}: no Alpha158 rows (gap; backfill with "
+                f"build_alpha158_daily.py --dates {pd.Timestamp(day).strftime('%Y%m%d')})")
+            continue
+        if len(d_a) < 0.99 * len(d_live):
+            log(f"skip {day_s}: Alpha158 rows {len(d_a)} < 99% of features rows {len(d_live)}")
+            continue
+        merged = d_live.merge(d_a, on=["code", "date"], how="inner")
+        if len(merged) < 0.99 * len(d_live):
+            log(f"skip {day_s}: merged rows {len(merged)} < 99% of {len(d_live)}")
+            continue
+        out = merged[meta_cols + feats_list].sort_values(["date", "code"]).reset_index(drop=True)
+        fname = f"inc_{pd.Timestamp(day).strftime('%Y%m%d')}.parquet"
+        fpath = os.path.join(INC_DIR, fname)
+        out.to_parquet(fpath, index=False, compression="zstd")
+        manifest["packaged"][day_s] = {
+            "file": fname,
+            "rows": int(len(out)),
+            "sha256": sha256_file(fpath),
+            "packaged_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "uploaded_drive_id": None,
+            "uploaded_at": None,
+        }
+        log(f"packaged {day_s}: {len(out)} rows -> {fname} "
+            f"({os.path.getsize(fpath) / 1e6:.1f} MB)")
+        packaged += 1
+    with open(MANIFEST_PATH, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False)
+    log(f"DONE packaged {packaged} new day(s); total packaged: {len(manifest['packaged'])}")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as e:
+        log(f"ERROR: {e}")
+        sys.exit(1)
