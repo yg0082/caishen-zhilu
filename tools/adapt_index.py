@@ -7,7 +7,7 @@
 输出：github-app/index.html
 
 改造内容（只做这几处，不改页面样式与逻辑）：
-  1. 加 <meta name="app-embedded-date"> 记录内嵌快照日期（2026-12-04）。
+  1. 加 <meta name="app-embedded-date"> 记录内嵌快照日期（2026-12-08）。
   2. 在主脚本前插入 <script src="data/app-data.js">，每日生成的新数据由此进入页面。
   3. 六个数据变量改成 window.X || <内嵌> 守卫：app-data.js 存在时用新数据，
      不存在（或加载失败）时回退到内嵌的 2026-12-04 快照。
@@ -29,7 +29,7 @@ DEFAULT_EXPORT = os.path.expanduser(
     "agu-jue-ce-da-mo-xing-ke-shi-hua.html"
 )
 DEFAULT_OUT = os.path.join(APP_ROOT, "index.html")
-EMBEDDED_DATE = "2026-12-07"
+EMBEDDED_DATE = "2026-12-08"
 
 UPDATER = r"""
 <script>
@@ -170,10 +170,10 @@ def main():
         html = replace_once(html, "var %s = " % name, "var %s = window.%s || " % (name, name), "var %s" % name)
 
     # 4. 静态内容钩子
-    html = replace_once(html, '<div class="n num">3,008 只</div>',
-                        '<div class="n num" data-count="universe">3,008 只</div>', "universe count")
-    html = replace_once(html, '<div class="n num">30 只</div><div class="l">候选股</div>',
-                        '<div class="n num" data-count="candidates">30 只</div><div class="l">候选股</div>', "candidates count")
+    html = replace_once(html, '<div class="n num">2,958&nbsp;只</div>',
+                        '<div class="n num" data-count="universe">2,958&nbsp;只</div>', "universe count")
+    html = replace_once(html, '<div class="n num">30&nbsp;只</div><div class="l">候选股</div>',
+                        '<div class="n num" data-count="candidates">30&nbsp;只</div><div class="l">候选股</div>', "candidates count")
     html = replace_once(html, '<div class="n red num">37.89%</div>',
                         '<div class="n red num" data-acc="oc">37.89%</div>', "accuracy main")
     html = replace_once(html, '<li><b>准确率口径：</b>',
