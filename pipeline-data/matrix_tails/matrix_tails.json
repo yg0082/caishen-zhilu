@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "tails": [
+    {
+      "name": "X_v5_alpha158.f32.tail-20261209.bin",
+      "drive_id": "1cFXLQkSGMxc9XJDnunBC9Obdm9vu-Zb1",
+      "from_offset": 6327324000,
+      "to_offset": 6331905000,
+      "bytes": 4581000,
+      "sha256": "155d7bbac31c92a7398d0047595c9afdaf4c15cd490e1972db47d28551548db3",
+      "uploaded_at": "2026-12-09 13:55:36"
+    }
+  ]
+}
