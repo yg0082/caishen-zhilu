@@ -389,13 +389,13 @@
       }
 
 
-      /* ---------- 资金撤退预警（持仓跟踪内，在跟 5 只卡片下方） ---------- */
-      .exit-block { margin-top: 22px; min-width: 0; }
-      .exit-title { font-size: 16px; font-weight: 800; margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-      .exit-title .sub { font-size: 13px; font-weight: 400; color: var(--ink-3); }
-      .exit-lead { font-size: 14px; color: var(--ink-2); margin: 0 0 12px; }
+      /* ---------- 资金撤退预警（每只在跟股票的预警紧跟在它自己的持仓跟踪卡下面） ---------- */
+      /* 一只股票一组：组内跟踪卡与预警卡挨紧（8px），组与组之间拉开（22px），一眼看出哪张预警是哪只票的 */
+      .track-pair { display: grid; gap: 8px; min-width: 0; align-content: start; }
+      .track-pair + .track-pair { margin-top: 22px; }
+      .exit-intro { margin: 18px 0 14px; min-width: 0; }
+      .exit-lead { font-size: 14px; color: var(--ink-2); margin: 0; }
       .exit-lead b { color: var(--ink); }
-      .exit-grid { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
       .exit-stock {
         background: var(--surface); border: 1px solid var(--line);
         border-radius: var(--radius); padding: 14px 16px; min-width: 0;
@@ -412,10 +412,11 @@
       .exit-signals .an-exit-row { padding: 8px 11px; }
       .exit-signals .an-exit-name { font-size: 13.5px; }
       .exit-signals .an-exit-detail { font-size: 12.5px; margin-top: 3px; }
-      .exit-foot { font-size: 13px; color: var(--ink-3); margin: 12px 2px 0; }
+      .exit-foot { font-size: 13px; color: var(--ink-3); margin: 14px 2px 0; }
       @media (min-width: 1024px) {
-        #board4 > .exit-block { grid-column: 1 / -1; margin-top: 10px; }
-        .exit-grid { grid-template-columns: 1fr 1fr; }
+        /* 电脑上每组（跟踪+预警）占一列、两组并排，组内仍是预警在跟踪下面 */
+        #board4 > .exit-intro, #board4 > .exit-foot { grid-column: 1 / -1; margin: 0; }
+        .track-pair + .track-pair { margin-top: 0; }
       }
       @media (max-width: 480px) {
         .exit-stock { padding: 12px 12px; }
@@ -1135,105 +1136,31 @@
         <p class="lead">信号结算：持有 <b class="num">3/10</b>；卖出信号暂无有效结算。</p>
         <p class="cand-status"><span class="mkt-dot" id="track-dot"></span><span id="track-status">收盘价 · 12 月 8 日</span></p>
 
-        <div class="track-card">
-          <div class="track-head">
-            <div>
-              <div class="track-name">证通电子 <span class="track-code num">002197</span></div>
-              <div class="track-meta">入场日 12 月 1 日 · 已跟 5 天</div>
-            </div>
-            <span class="sig sig-watch">观望</span>
-          </div>
-          <div class="drop-alert num" data-track-badge="002197" hidden></div>
-          <div class="track-grid">
-            <div class="track-cell"><div class="l">买入价（12-01 收盘）</div><div class="v num">9.39</div></div>
-            <div class="track-cell"><div class="l" data-track-plabel="002197">收盘价</div><div class="v num" data-track-price="002197">11.36</div></div>
-            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num up" data-track-cum="002197">+20.98%</div></div>
-            <div class="track-cell"><div class="l">12 月 8 日信号</div><div class="v" style="color:var(--warn);">观望</div></div>
-          </div>
-          <div class="track-change"><span class="l">信号变化</span><span class="chg-badge chg-bad">持有 → 观望 · 信号转弱 · 密切留意</span></div>
-          <p class="track-reason"><b>信号原因：</b>撤退预警：龙虎榜机构专用席位合计净卖出 0.37亿。模型原始概率 <b class="num">0.645</b>。</p>
-        </div>
-        <div class="track-card">
-          <div class="track-head">
-            <div>
-              <div class="track-name">常山北明 <span class="track-code num">000158</span></div>
-              <div class="track-meta">入场日 12 月 4 日 · 已跟 3 天</div>
-            </div>
-            <span class="sig sig-hold">持有·强</span>
-          </div>
-          <div class="drop-alert num" data-track-badge="000158" hidden></div>
-          <div class="track-grid">
-            <div class="track-cell"><div class="l">买入价（12-04 收盘）</div><div class="v num">24.19</div></div>
-            <div class="track-cell"><div class="l" data-track-plabel="000158">收盘价</div><div class="v num" data-track-price="000158">25.00</div></div>
-            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num up" data-track-cum="000158">+3.35%</div></div>
-            <div class="track-cell"><div class="l">12 月 8 日信号</div><div class="v" style="color:var(--down);">持有·强</div></div>
-          </div>
-          <div class="track-change"><span class="l">信号变化</span><span class="chg-badge chg-good">观望 → 持有·强 · 信号转好 · 可继续持有</span></div>
-          <p class="track-reason"><b>信号原因：</b>模型与指标都未变坏。模型原始概率 <b class="num">0.640</b>。</p>
-        </div>
-        <div class="track-card">
-          <div class="track-head">
-            <div>
-              <div class="track-name">吉大正元 <span class="track-code num">003029</span></div>
-              <div class="track-meta">入场日 12 月 4 日 · 已跟 3 天</div>
-            </div>
-            <span class="sig sig-hold">持有·强</span>
-          </div>
-          <div class="drop-alert num" data-track-badge="003029" hidden></div>
-          <div class="track-grid">
-            <div class="track-cell"><div class="l">买入价（12-04 收盘）</div><div class="v num">21.88</div></div>
-            <div class="track-cell"><div class="l" data-track-plabel="003029">收盘价</div><div class="v num" data-track-price="003029">23.22</div></div>
-            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num up" data-track-cum="003029">+6.12%</div></div>
-            <div class="track-cell"><div class="l">12 月 8 日信号</div><div class="v" style="color:var(--down);">持有·强</div></div>
-          </div>
-          <div class="track-change"><span class="l">信号变化</span><span class="none">—</span></div>
-          <p class="track-reason"><b>信号原因：</b>模型与指标都未变坏。模型原始概率 <b class="num">0.603</b>。</p>
-        </div>
-        <div class="track-card">
-          <div class="track-head">
-            <div>
-              <div class="track-name">青海春天 <span class="track-code num">600381</span></div>
-              <div class="track-meta">入场日 12 月 7 日 · 已跟 2 天</div>
-            </div>
-            <span class="sig sig-watch">观望</span>
-          </div>
-          <div class="drop-alert num" data-track-badge="600381" hidden></div>
-          <div class="track-grid">
-            <div class="track-cell"><div class="l">买入价（12-07 收盘）</div><div class="v num">5.89</div></div>
-            <div class="track-cell"><div class="l" data-track-plabel="600381">收盘价</div><div class="v num" data-track-price="600381">5.84</div></div>
-            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num down" data-track-cum="600381">−0.85%</div></div>
-            <div class="track-cell"><div class="l">12 月 8 日信号</div><div class="v" style="color:var(--warn);">观望</div></div>
-          </div>
-          <div class="track-change"><span class="l">信号变化</span><span class="chg-badge chg-bad">持有 → 观望 · 信号转弱 · 密切留意</span></div>
-          <p class="track-reason"><b>信号原因：</b>主力资金转流出。模型原始概率 <b class="num">0.613</b>。</p>
-        </div>
-        <div class="track-card">
-          <div class="track-head">
-            <div>
-              <div class="track-name">华胜天成 <span class="track-code num">600410</span></div>
-              <div class="track-meta">入场日 12 月 8 日 · 已跟 1 天 · 12 月 8 日补进</div>
-            </div>
-            <span class="sig sig-hold">持有·强</span>
-          </div>
-          <div class="drop-alert num" data-track-badge="600410" hidden></div>
-          <div class="track-grid">
-            <div class="track-cell"><div class="l">买入价（12-08 收盘）</div><div class="v num">29.77</div></div>
-            <div class="track-cell"><div class="l" data-track-plabel="600410">收盘价</div><div class="v num" data-track-price="600410">29.77</div></div>
-            <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num flat" data-track-cum="600410">0.00%</div></div>
-            <div class="track-cell"><div class="l">12 月 8 日信号</div><div class="v" style="color:var(--down);">持有·强</div></div>
-          </div>
-          <div class="track-change"><span class="l">信号变化</span><span style="color:var(--ink);font-weight:700;">12 月 8 日新补进</span></div>
-          <p class="track-reason"><b>信号原因：</b>模型与指标都未变坏。模型原始概率 <b class="num">0.637</b>。</p>
-        </div>
+        <!-- 资金撤退预警：每只在跟股票的预警就放在它自己的持仓跟踪卡下面，挨在一起（已卖出的不加）；数据为 2026-12-08 analysis 的 exit 字段 -->
+        <p class="exit-lead exit-intro"><b>资金撤退预警</b>（2026 年 12 月 8 日 · 在跟 5&nbsp;只）：每只股票的预警就放在它自己的持仓跟踪卡下面，不用往下找；撤退总评级与持仓信号已联动，纪律以持仓信号为准。点预警卡的标题行，打开它的个股分析详情页。</p>
 
-        <!-- 资金撤退预警：嵌在持仓跟踪内，在跟 5 只卡片下方（已卖出的不加）；数据为 2026-12-08 analysis 的 exit 字段 -->
-        <div class="exit-block" aria-label="资金撤退预警">
-          <h3 class="exit-title">资金撤退预警 <span class="sub">2026 年 12 月 8 日 · 在跟 5&nbsp;只</span></h3>
-          <p class="exit-lead">撤退总评级与持仓信号已联动：每只票在撤退总评级旁边同时显示联动后的持仓信号，纪律以持仓信号为准。点每只股票的预警行，打开它的个股分析详情页。</p>
-          <div class="exit-grid">
+        <div class="track-pair">
+          <div class="track-card">
+            <div class="track-head">
+              <div>
+                <div class="track-name">证通电子 <span class="track-code num">002197</span></div>
+                <div class="track-meta">入场日 12 月 1 日 · 已跟 5 天</div>
+              </div>
+              <span class="sig sig-watch">观望</span>
+            </div>
+            <div class="drop-alert num" data-track-badge="002197" hidden></div>
+            <div class="track-grid">
+              <div class="track-cell"><div class="l">买入价（12-01 收盘）</div><div class="v num">9.39</div></div>
+              <div class="track-cell"><div class="l" data-track-plabel="002197">收盘价</div><div class="v num" data-track-price="002197">11.36</div></div>
+              <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num up" data-track-cum="002197">+20.98%</div></div>
+              <div class="track-cell"><div class="l">12 月 8 日信号</div><div class="v" style="color:var(--warn);">观望</div></div>
+            </div>
+            <div class="track-change"><span class="l">信号变化</span><span class="chg-badge chg-bad">持有 → 观望 · 信号转弱 · 密切留意</span></div>
+            <p class="track-reason"><b>信号原因：</b>撤退预警：龙虎榜机构专用席位合计净卖出 0.37亿。模型原始概率 <b class="num">0.645</b>。</p>
+          </div>
           <div class="exit-stock">
             <button type="button" class="exit-stock-head stock-open" data-analysis-code="002197" title="打开证通电子深度分析">
-              <span class="exit-stock-name">证通电子 <span class="track-code num">002197</span></span>
+              <span class="exit-stock-name">证通电子 <span class="track-code num">002197</span> · 资金撤退预警</span>
               <span class="an-level lv-red">撤退总评级：提前离场</span>
               <span class="an-level lv-warn">持仓信号：观望</span>
             </button>
@@ -1273,9 +1200,30 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="track-pair">
+          <div class="track-card">
+            <div class="track-head">
+              <div>
+                <div class="track-name">常山北明 <span class="track-code num">000158</span></div>
+                <div class="track-meta">入场日 12 月 4 日 · 已跟 3 天</div>
+              </div>
+              <span class="sig sig-hold">持有·强</span>
+            </div>
+            <div class="drop-alert num" data-track-badge="000158" hidden></div>
+            <div class="track-grid">
+              <div class="track-cell"><div class="l">买入价（12-04 收盘）</div><div class="v num">24.19</div></div>
+              <div class="track-cell"><div class="l" data-track-plabel="000158">收盘价</div><div class="v num" data-track-price="000158">25.00</div></div>
+              <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num up" data-track-cum="000158">+3.35%</div></div>
+              <div class="track-cell"><div class="l">12 月 8 日信号</div><div class="v" style="color:var(--down);">持有·强</div></div>
+            </div>
+            <div class="track-change"><span class="l">信号变化</span><span class="chg-badge chg-good">观望 → 持有·强 · 信号转好 · 可继续持有</span></div>
+            <p class="track-reason"><b>信号原因：</b>模型与指标都未变坏。模型原始概率 <b class="num">0.640</b>。</p>
+          </div>
           <div class="exit-stock">
             <button type="button" class="exit-stock-head stock-open" data-analysis-code="000158" title="打开常山北明深度分析">
-              <span class="exit-stock-name">常山北明 <span class="track-code num">000158</span></span>
+              <span class="exit-stock-name">常山北明 <span class="track-code num">000158</span> · 资金撤退预警</span>
               <span class="an-level lv-warn">撤退总评级：警惕</span>
               <span class="an-level lv-safe">持仓信号：持有·强</span>
             </button>
@@ -1315,9 +1263,30 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="track-pair">
+          <div class="track-card">
+            <div class="track-head">
+              <div>
+                <div class="track-name">吉大正元 <span class="track-code num">003029</span></div>
+                <div class="track-meta">入场日 12 月 4 日 · 已跟 3 天</div>
+              </div>
+              <span class="sig sig-hold">持有·强</span>
+            </div>
+            <div class="drop-alert num" data-track-badge="003029" hidden></div>
+            <div class="track-grid">
+              <div class="track-cell"><div class="l">买入价（12-04 收盘）</div><div class="v num">21.88</div></div>
+              <div class="track-cell"><div class="l" data-track-plabel="003029">收盘价</div><div class="v num" data-track-price="003029">23.22</div></div>
+              <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num up" data-track-cum="003029">+6.12%</div></div>
+              <div class="track-cell"><div class="l">12 月 8 日信号</div><div class="v" style="color:var(--down);">持有·强</div></div>
+            </div>
+            <div class="track-change"><span class="l">信号变化</span><span class="none">—</span></div>
+            <p class="track-reason"><b>信号原因：</b>模型与指标都未变坏。模型原始概率 <b class="num">0.603</b>。</p>
+          </div>
           <div class="exit-stock">
             <button type="button" class="exit-stock-head stock-open" data-analysis-code="003029" title="打开吉大正元深度分析">
-              <span class="exit-stock-name">吉大正元 <span class="track-code num">003029</span></span>
+              <span class="exit-stock-name">吉大正元 <span class="track-code num">003029</span> · 资金撤退预警</span>
               <span class="an-level lv-safe">撤退总评级：安全</span>
               <span class="an-level lv-safe">持仓信号：持有·强</span>
             </button>
@@ -1357,9 +1326,30 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="track-pair">
+          <div class="track-card">
+            <div class="track-head">
+              <div>
+                <div class="track-name">青海春天 <span class="track-code num">600381</span></div>
+                <div class="track-meta">入场日 12 月 7 日 · 已跟 2 天</div>
+              </div>
+              <span class="sig sig-watch">观望</span>
+            </div>
+            <div class="drop-alert num" data-track-badge="600381" hidden></div>
+            <div class="track-grid">
+              <div class="track-cell"><div class="l">买入价（12-07 收盘）</div><div class="v num">5.89</div></div>
+              <div class="track-cell"><div class="l" data-track-plabel="600381">收盘价</div><div class="v num" data-track-price="600381">5.84</div></div>
+              <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num down" data-track-cum="600381">−0.85%</div></div>
+              <div class="track-cell"><div class="l">12 月 8 日信号</div><div class="v" style="color:var(--warn);">观望</div></div>
+            </div>
+            <div class="track-change"><span class="l">信号变化</span><span class="chg-badge chg-bad">持有 → 观望 · 信号转弱 · 密切留意</span></div>
+            <p class="track-reason"><b>信号原因：</b>主力资金转流出。模型原始概率 <b class="num">0.613</b>。</p>
+          </div>
           <div class="exit-stock">
             <button type="button" class="exit-stock-head stock-open" data-analysis-code="600381" title="打开青海春天深度分析">
-              <span class="exit-stock-name">青海春天 <span class="track-code num">600381</span></span>
+              <span class="exit-stock-name">青海春天 <span class="track-code num">600381</span> · 资金撤退预警</span>
               <span class="an-level lv-safe">撤退总评级：安全</span>
               <span class="an-level lv-warn">持仓信号：观望</span>
             </button>
@@ -1399,9 +1389,30 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="track-pair">
+          <div class="track-card">
+            <div class="track-head">
+              <div>
+                <div class="track-name">华胜天成 <span class="track-code num">600410</span></div>
+                <div class="track-meta">入场日 12 月 8 日 · 已跟 1 天 · 12 月 8 日补进</div>
+              </div>
+              <span class="sig sig-hold">持有·强</span>
+            </div>
+            <div class="drop-alert num" data-track-badge="600410" hidden></div>
+            <div class="track-grid">
+              <div class="track-cell"><div class="l">买入价（12-08 收盘）</div><div class="v num">29.77</div></div>
+              <div class="track-cell"><div class="l" data-track-plabel="600410">收盘价</div><div class="v num" data-track-price="600410">29.77</div></div>
+              <div class="track-cell"><div class="l">累计涨幅（自入场日）</div><div class="v num flat" data-track-cum="600410">0.00%</div></div>
+              <div class="track-cell"><div class="l">12 月 8 日信号</div><div class="v" style="color:var(--down);">持有·强</div></div>
+            </div>
+            <div class="track-change"><span class="l">信号变化</span><span style="color:var(--ink);font-weight:700;">12 月 8 日新补进</span></div>
+            <p class="track-reason"><b>信号原因：</b>模型与指标都未变坏。模型原始概率 <b class="num">0.637</b>。</p>
+          </div>
           <div class="exit-stock">
             <button type="button" class="exit-stock-head stock-open" data-analysis-code="600410" title="打开华胜天成深度分析">
-              <span class="exit-stock-name">华胜天成 <span class="track-code num">600410</span></span>
+              <span class="exit-stock-name">华胜天成 <span class="track-code num">600410</span> · 资金撤退预警</span>
               <span class="an-level lv-safe">撤退总评级：安全</span>
               <span class="an-level lv-safe">持仓信号：持有·强</span>
             </button>
@@ -1441,9 +1452,9 @@
               </div>
             </div>
           </div>
-          </div>
-          <p class="exit-foot num">8 个信号里可算 5 个，待接入 3 个（5 封单/炸板、6 分时冲高回落破均价线、7 板块龙头先走弱，暂无数据源）。</p>
         </div>
+
+        <p class="exit-foot num">8 个信号里可算 5 个，待接入 3 个（5 封单/炸板、6 分时冲高回落破均价线、7 板块龙头先走弱，暂无数据源）。</p>
 
         <h3 class="track-sold-h">已卖出</h3>
         <div class="track-card">
@@ -4756,9 +4767,13 @@
       '<span class="track-pill watch">观望 <b class="num">' + hs.watch + '</b> 只</span>' +
       '<span class="track-pill sell">卖出 <b class="num">' + hs.sell + '</b> 只 · 已退出</span>';
   }
-  /* 持仓卡片：在跟的放撤退预警前面（与空间顺序一致：卡片 → 撤退预警 → 已卖出），
-     已卖出的放“已卖出”标题后。之前是统一插到“已卖出”标题前，等于把在跟的 5 只
-     挪到了撤退预警下面，顶部就看不到带持有/观望的卡片了。 */
+  /* 持仓卡片（2026-12-09 配对版式）：空间改成每只在跟股票一个 .track-pair，里面
+     是它的持仓跟踪卡 + 它自己的撤退预警（.exit-stock）。更新器换卡时也要保持配对：
+     先把现有撤退预警按代码（data-analysis-code）收起来，再按新卡片的顺序，把每只
+     的预警挪回它卡片下面、包进同一个 .track-pair；新进的票没有旧预警，就只有卡片
+     （等下次网页同步才有预警块）。撤退预警内容本身是快照里的——app-data.js 没有
+     撤退信号数据，所以预警文案仍是旧一期的，只保证配对和顺序不错（旧版式下预警整
+     块也是快照的，同样滞后一天）。已卖出的放“已卖出”标题后。 */
   var b4 = document.getElementById('board4');
   if (b4 && (d.hold_active_html || d.hold_exited_html)) {
     var h3 = null;
@@ -4771,13 +4786,32 @@
       h3.textContent = '已卖出';
       b4.appendChild(h3);
     }
+    var exitByCode = {};
+    Array.prototype.forEach.call(b4.querySelectorAll('.exit-stock'), function (el) {
+      var head = el.querySelector('[data-analysis-code]');
+      if (head) exitByCode[head.getAttribute('data-analysis-code')] = el;
+    });
+    /* 拆掉旧配对和所有持仓卡片。撤退预警节点已收进 exitByCode，拆下来只是脱离
+       文档，节点本身还在，稍后按新卡片重新配对插回；已卖出的票不再是在跟，不配。 */
+    Array.prototype.forEach.call(b4.querySelectorAll('.track-pair'), function (p) { p.remove(); });
     Array.prototype.forEach.call(b4.querySelectorAll('.track-card'), function (c) { c.remove(); });
     var tmp = document.createElement('div');
-    var exitBlock = b4.querySelector('.exit-block');
-    var activeRef = exitBlock || h3;
     if (d.hold_active_html) {
       tmp.innerHTML = d.hold_active_html;
-      while (tmp.firstChild) h3.parentNode.insertBefore(tmp.firstChild, activeRef);
+      var cards = [];
+      while (tmp.firstChild) {
+        var n = tmp.removeChild(tmp.firstChild);
+        if (n.nodeType === 1) cards.push(n);
+      }
+      cards.forEach(function (card) {
+        var badge = card.querySelector ? card.querySelector('[data-track-badge]') : null;
+        var code = badge ? badge.getAttribute('data-track-badge') : null;
+        var pair = document.createElement('div');
+        pair.className = 'track-pair';
+        pair.appendChild(card);
+        if (code && exitByCode[code]) pair.appendChild(exitByCode[code]);
+        h3.parentNode.insertBefore(pair, h3);
+      });
     }
     if (d.hold_exited_html) {
       tmp.innerHTML = d.hold_exited_html;
