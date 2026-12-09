@@ -30,7 +30,7 @@ env:
   TZ: Asia/Shanghai
   CAISHEN_DATA_DIR: ${{ github.workspace }}/pipeline-data
   CAISHEN_HOME: ${{ github.workspace }}
-  GH_APP_DIR: ${{ github.workspace }}/github-app
+  GH_APP_DIR: ${{ github.workspace }}
   PYTHONUNBUFFERED: '1'
 
 jobs:
@@ -79,7 +79,7 @@ jobs:
         run: |
           git config user.name "caishen-bot"
           git config user.email "caishen-bot@users.noreply.github.com"
-          git add pipeline-data github-app/data
+          git add pipeline-data data
           git status --porcelain | head -30
           if git diff --cached --quiet; then
             echo "no changes to commit"
