@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "name": "inc_batch_20261201_20261202.parquet",
+      "drive_id": "1w4ANELcP6g_CuHHWvlz-uA5WDC5gP4Wk",
+      "dates": [
+        "2026-12-01",
+        "2026-12-02"
+      ],
+      "rows": 6108,
+      "sha256": "d53791d882c55464a99a1dae853029705462d0e4fdff50dfd86967bd233aeae5",
+      "uploaded_at": "2026-12-04 13:48:26"
+    },
+    {
+      "name": "inc_batch_20261203_20261203.parquet",
+      "drive_id": "1FgGzUjDvMw7CEqM0jvUN0h6AT59qde3J",
+      "dates": [
+        "2026-12-03"
+      ],
+      "rows": 3053,
+      "sha256": "384b3d2d08aed0a94b025ca5b35c0ab17a118cd21df02c7264aaba9c96f000ba",
+      "uploaded_at": "2026-12-06 22:12:38"
+    },
+    {
+      "name": "inc_batch_20261204_20261207.parquet",
+      "drive_id": "1z-lriOQabo_ZZJuMkWEH2XglBIn6AWjc",
+      "dates": [
+        "2026-12-04",
+        "2026-12-07"
+      ],
+      "rows": 6108,
+      "sha256": "e7f06bc3817fb069aceb552acbf04ce81b7cd2a7163cf5eaf8f5e23aa6d19e1c",
+      "uploaded_at": "2026-12-08 13:55:24"
+    }
+  ]
+}
