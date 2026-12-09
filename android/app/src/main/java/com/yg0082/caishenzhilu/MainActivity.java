@@ -3,6 +3,7 @@ package com.yg0082.caishenzhilu;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -15,25 +16,65 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
-// 财神指路 2.0：WebView 套壳，只打开 GitHub Pages 上的网页版 APP。
+// 财神指路 1.5：WebView 套壳，只打开 GitHub Pages 上的网页版 APP。
 // 数据每天由管线自动更新，壳本身不用为数据发新版。
 // 纯 Java + 系统框架，不依赖 AndroidX，便于手动编译（见 README）。
 // 2026-12-08 加固：WebView 建不出来不再闪退，改显示原因；
 // 网页打不开也不再白屏，显示错误和重试按钮。
+// 2026-12-09 启动提速：点开 APP 先立刻显示加载页（标题 + 转圈），不再对着
+// 白屏等 3 秒——慢的那 3 秒是网页本身在下载（GitHub Pages 在国内慢，加上
+// 网页 2.0 同步后变大到约 620KB，1.0 时只有约 166KB），壳里没有任何人为
+// 延时；加载页一出现就是“已打开”，网页画出第一帧就马上切过去，不等全部
+// 资源都下完（onPageCommitVisible）。WebView 底色改成跟网页一致的深色，
+// 切过去不再闪一下白屏。
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://yg0082.github.io/caishen-zhilu/";
+    // 网页底色（跟空间/网页版一致），加载页和 WebView 都用它，不闪白屏
+    private static final int BG_DARK = 0xFF0D1117;
 
     private WebView webView;
+    private LinearLayout splashView;
     private LinearLayout errorView;
     private TextView errorText;
     private boolean pageFailed = false;
+    private boolean contentShown = false;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 加载页：点开立刻就能看见，不用对着白屏等网页下载
+        splashView = new LinearLayout(this);
+        splashView.setOrientation(LinearLayout.VERTICAL);
+        splashView.setGravity(Gravity.CENTER);
+        splashView.setBackgroundColor(BG_DARK);
+        splashView.setPadding(48, 48, 48, 48);
+        TextView title = new TextView(this);
+        title.setText("财神指路");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(28);
+        title.setGravity(Gravity.CENTER);
+        ProgressBar spinner = new ProgressBar(this);
+        spinner.getIndeterminateDrawable().setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+        TextView loading = new TextView(this);
+        loading.setText("正在加载…");
+        loading.setTextColor(0xFF9AA4B2);
+        loading.setTextSize(15);
+        loading.setGravity(Gravity.CENTER);
+        splashView.addView(title, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sp.topMargin = 36;
+        sp.bottomMargin = 24;
+        splashView.addView(spinner, sp);
+        splashView.addView(loading, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        setContentView(splashView);
 
         // 错误页：WebView 建不出来或网页打不开时显示，不闪退
         errorView = new LinearLayout(this);
@@ -51,8 +92,9 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 pageFailed = false;
+                contentShown = false;
                 if (webView != null) {
-                    setContentView(webView);
+                    setContentView(splashView);
                     webView.loadUrl(HOME_URL);
                 }
             }
@@ -69,7 +111,7 @@ public class MainActivity extends Activity {
             showError("系统 WebView 不可用，应用无法显示网页。\n请检查系统 WebView 是否被禁用或正在更新，更新完再打开本应用。");
             return;
         }
-        setContentView(webView);
+        webView.setBackgroundColor(BG_DARK);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -87,10 +129,14 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                // 网页画出第一帧就切过去，不等全部资源下完
+                showContent();
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
-                if (!pageFailed) {
-                    setContentView(webView);
-                }
+                showContent();
             }
 
             @Override
@@ -115,6 +161,15 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient());
         if (savedInstanceState == null) {
             webView.loadUrl(HOME_URL);
+        } else {
+            showContent();
+        }
+    }
+
+    private void showContent() {
+        if (!pageFailed && !contentShown && webView != null) {
+            contentShown = true;
+            setContentView(webView);
         }
     }
 
