@@ -41,7 +41,7 @@ from datetime import datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP_ROOT = os.path.dirname(HERE)            # github-app/（仓库根）
 PROJECT = os.path.dirname(APP_ROOT)         # ~/workspace/a-share-model（管线工程）
-DATA_DIR = os.path.join(PROJECT, "data")
+DATA_DIR = os.environ.get("CAISHEN_DATA_DIR") or os.path.join(PROJECT, "data")
 DEFAULT_OUT = APP_ROOT
 
 SWORD_ROWS = ["主力资金", "机构买入", "控盘", "量价", "趋势", "动量"]
