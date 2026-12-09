@@ -1,4 +1,45 @@
 {
   "version": 1,
-  "packaged": {}
+  "packaged": {
+    "2026-12-01": {
+      "file": "inc_20261201.parquet",
+      "rows": 3054,
+      "sha256": "1fd9bc36006189f48879728cf4f4b07084b0961e901553eb0ec68ee38f17ae99",
+      "packaged_at": "2026-12-04 13:46:58",
+      "uploaded_drive_id": "1w4ANELcP6g_CuHHWvlz-uA5WDC5gP4Wk",
+      "uploaded_at": "2026-12-04 13:48:41"
+    },
+    "2026-12-02": {
+      "file": "inc_20261202.parquet",
+      "rows": 3054,
+      "sha256": "1b9052fdf5a23e20beeeb60ec0ca367c4d1bcefa91469076284cfd26c9eb2cd2",
+      "packaged_at": "2026-12-04 13:46:58",
+      "uploaded_drive_id": "1w4ANELcP6g_CuHHWvlz-uA5WDC5gP4Wk",
+      "uploaded_at": "2026-12-04 13:48:41"
+    },
+    "2026-12-03": {
+      "file": "inc_20261203.parquet",
+      "rows": 3053,
+      "sha256": "384b3d2d08aed0a94b025ca5b35c0ab17a118cd21df02c7264aaba9c96f000ba",
+      "packaged_at": "2026-12-06 22:12:24",
+      "uploaded_drive_id": "1FgGzUjDvMw7CEqM0jvUN0h6AT59qde3J",
+      "uploaded_at": "2026-12-06 22:12:42"
+    },
+    "2026-12-04": {
+      "file": "inc_20261204.parquet",
+      "rows": 3054,
+      "sha256": "eb6d02bdf7d8198d0c9c6aa00e592ece9c0259fc5048f18259ead82cca9af359",
+      "packaged_at": "2026-12-08 11:27:07",
+      "uploaded_drive_id": "1z-lriOQabo_ZZJuMkWEH2XglBIn6AWjc",
+      "uploaded_at": "2026-12-08 13:55:28"
+    },
+    "2026-12-07": {
+      "file": "inc_20261207.parquet",
+      "rows": 3054,
+      "sha256": "e66f5fa8ae662c48a561c666d5e97bdaf0d338c521f84e2bbdcb37ec498a7fb2",
+      "packaged_at": "2026-12-08 11:27:07",
+      "uploaded_drive_id": "1z-lriOQabo_ZZJuMkWEH2XglBIn6AWjc",
+      "uploaded_at": "2026-12-08 13:55:28"
+    }
+  }
 }
