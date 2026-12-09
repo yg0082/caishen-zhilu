@@ -42,7 +42,11 @@ UPDATER = r"""
   var emb = document.querySelector('meta[name="app-embedded-date"]');
   var embDate = emb ? emb.getAttribute('content') : '';
   var d = window.APP_DATA;
-  if (!d.date || !embDate || d.date <= embDate) return;  /* 同日或更旧不刷新 */
+  /* 日期格式要先归一：d.date 是 20261208（无横线），meta 是 2026-12-08（有横线），
+     直接字符串比会把同日误判成更新、每次加载都重排持仓卡片（2026-12-09 网页版
+     持仓卡片被挪到撤退预警下面、用户说顶部持有/观望不见了，就是这个 bug）。 */
+  var embNorm = embDate.replace(/-/g, '');
+  if (!d.date || !embNorm || d.date <= embNorm) return;  /* 同日或更旧不刷新 */
   var $ = function (s) { return document.querySelector(s); };
   var pct = function (v) { return (v * 100).toFixed(2) + '%'; };
   var fmtDate = function (yyyymmdd) {
@@ -88,7 +92,9 @@ UPDATER = r"""
       '<span class="track-pill watch">观望 <b class="num">' + hs.watch + '</b> 只</span>' +
       '<span class="track-pill sell">卖出 <b class="num">' + hs.sell + '</b> 只 · 已退出</span>';
   }
-  /* 持仓卡片：在跟的放“已卖出”标题前，已卖出的放标题后 */
+  /* 持仓卡片：在跟的放撤退预警前面（与空间顺序一致：卡片 → 撤退预警 → 已卖出），
+     已卖出的放“已卖出”标题后。之前是统一插到“已卖出”标题前，等于把在跟的 5 只
+     挪到了撤退预警下面，顶部就看不到带持有/观望的卡片了。 */
   var b4 = document.getElementById('board4');
   if (b4 && (d.hold_active_html || d.hold_exited_html)) {
     var h3 = null;
@@ -103,9 +109,11 @@ UPDATER = r"""
     }
     Array.prototype.forEach.call(b4.querySelectorAll('.track-card'), function (c) { c.remove(); });
     var tmp = document.createElement('div');
+    var exitBlock = b4.querySelector('.exit-block');
+    var activeRef = exitBlock || h3;
     if (d.hold_active_html) {
       tmp.innerHTML = d.hold_active_html;
-      while (tmp.firstChild) h3.parentNode.insertBefore(tmp.firstChild, h3);
+      while (tmp.firstChild) h3.parentNode.insertBefore(tmp.firstChild, activeRef);
     }
     if (d.hold_exited_html) {
       tmp.innerHTML = d.hold_exited_html;
