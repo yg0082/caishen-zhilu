@@ -92,9 +92,13 @@ UPDATER = r"""
       '<span class="track-pill watch">观望 <b class="num">' + hs.watch + '</b> 只</span>' +
       '<span class="track-pill sell">卖出 <b class="num">' + hs.sell + '</b> 只 · 已退出</span>';
   }
-  /* 持仓卡片：在跟的放撤退预警前面（与空间顺序一致：卡片 → 撤退预警 → 已卖出），
-     已卖出的放“已卖出”标题后。之前是统一插到“已卖出”标题前，等于把在跟的 5 只
-     挪到了撤退预警下面，顶部就看不到带持有/观望的卡片了。 */
+  /* 持仓卡片（2026-12-09 配对版式）：空间改成每只在跟股票一个 .track-pair，里面
+     是它的持仓跟踪卡 + 它自己的撤退预警（.exit-stock）。更新器换卡时也要保持配对：
+     先把现有撤退预警按代码（data-analysis-code）收起来，再按新卡片的顺序，把每只
+     的预警挪回它卡片下面、包进同一个 .track-pair；新进的票没有旧预警，就只有卡片
+     （等下次网页同步才有预警块）。撤退预警内容本身是快照里的——app-data.js 没有
+     撤退信号数据，所以预警文案仍是旧一期的，只保证配对和顺序不错（旧版式下预警整
+     块也是快照的，同样滞后一天）。已卖出的放“已卖出”标题后。 */
   var b4 = document.getElementById('board4');
   if (b4 && (d.hold_active_html || d.hold_exited_html)) {
     var h3 = null;
@@ -107,13 +111,32 @@ UPDATER = r"""
       h3.textContent = '已卖出';
       b4.appendChild(h3);
     }
+    var exitByCode = {};
+    Array.prototype.forEach.call(b4.querySelectorAll('.exit-stock'), function (el) {
+      var head = el.querySelector('[data-analysis-code]');
+      if (head) exitByCode[head.getAttribute('data-analysis-code')] = el;
+    });
+    /* 拆掉旧配对和所有持仓卡片。撤退预警节点已收进 exitByCode，拆下来只是脱离
+       文档，节点本身还在，稍后按新卡片重新配对插回；已卖出的票不再是在跟，不配。 */
+    Array.prototype.forEach.call(b4.querySelectorAll('.track-pair'), function (p) { p.remove(); });
     Array.prototype.forEach.call(b4.querySelectorAll('.track-card'), function (c) { c.remove(); });
     var tmp = document.createElement('div');
-    var exitBlock = b4.querySelector('.exit-block');
-    var activeRef = exitBlock || h3;
     if (d.hold_active_html) {
       tmp.innerHTML = d.hold_active_html;
-      while (tmp.firstChild) h3.parentNode.insertBefore(tmp.firstChild, activeRef);
+      var cards = [];
+      while (tmp.firstChild) {
+        var n = tmp.removeChild(tmp.firstChild);
+        if (n.nodeType === 1) cards.push(n);
+      }
+      cards.forEach(function (card) {
+        var badge = card.querySelector ? card.querySelector('[data-track-badge]') : null;
+        var code = badge ? badge.getAttribute('data-track-badge') : null;
+        var pair = document.createElement('div');
+        pair.className = 'track-pair';
+        pair.appendChild(card);
+        if (code && exitByCode[code]) pair.appendChild(exitByCode[code]);
+        h3.parentNode.insertBefore(pair, h3);
+      });
     }
     if (d.hold_exited_html) {
       tmp.innerHTML = d.hold_exited_html;
