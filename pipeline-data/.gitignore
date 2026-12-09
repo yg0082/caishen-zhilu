@@ -1,0 +1,9 @@
+# 派生文件，不 commit（每次跑都由 workflow 重新生成或从仓库取）
+features.parquet
+*.log
+features_stage1_live.parquet
+live_model/
+.collect_daily_live.lock
+.extend_training_table.lock
+.exit_signals_ratelimited
+__pycache__/
