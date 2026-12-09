@@ -1,82 +1,6 @@
 {
   "active": [
     {
-      "code": "002197",
-      "name": "证通电子",
-      "entry_date": "20261201",
-      "entry_close": 9.390000343322754,
-      "history": [
-        {
-          "date": "20261202",
-          "signal": "观望",
-          "strong": false,
-          "close": 10.329999923706055,
-          "cum_ret": 0.1001,
-          "prob_raw": 0.381,
-          "reasons": [
-            "模型明日概率低(0.38)"
-          ],
-          "change": null,
-          "change_note": null
-        },
-        {
-          "date": "20261203",
-          "signal": "观望",
-          "strong": false,
-          "close": 9.729999542236328,
-          "cum_ret": 0.0362,
-          "prob_raw": 0.494,
-          "reasons": [
-            "主力资金转流出"
-          ],
-          "change": null,
-          "change_note": null
-        },
-        {
-          "date": "20261204",
-          "signal": "持有",
-          "strong": false,
-          "close": 10.119999885559082,
-          "cum_ret": 0.0777,
-          "prob_raw": 0.508,
-          "reasons": [
-            "模型与指标都未变坏"
-          ],
-          "change": null,
-          "change_note": null
-        },
-        {
-          "date": "20261207",
-          "signal": "持有",
-          "strong": false,
-          "close": 10.890000343322754,
-          "cum_ret": 0.1597,
-          "prob_raw": null,
-          "reasons": [
-            "模型与指标都未变坏"
-          ],
-          "change": null,
-          "change_note": null
-        },
-        {
-          "date": "20261208",
-          "signal": "观望",
-          "strong": false,
-          "close": 11.359999656677246,
-          "cum_ret": 0.2098,
-          "prob_raw": 0.645,
-          "reasons": [
-            "撤退预警：龙虎榜机构专用席位合计净卖出 0.37亿。"
-          ],
-          "change": "持有→观望",
-          "change_note": "信号转弱, 密切留意"
-        }
-      ],
-      "last_signal": "观望",
-      "last_close": 11.359999656677246,
-      "last_cum_ret": 0.2098
-    },
-    {
       "code": "000158",
       "name": "常山北明",
       "entry_date": "20261204",
@@ -120,11 +44,25 @@
           ],
           "change": "观望→持有",
           "change_note": "信号转好, 可继续持有"
+        },
+        {
+          "date": "20261209",
+          "signal": "观望",
+          "strong": false,
+          "close": 25.25,
+          "cum_ret": 0.0438,
+          "prob_raw": 0.638,
+          "reasons": [
+            "主力资金转流出",
+            "撤退预警：今日主力净流出 7.35亿，昨日净流入 2.88亿。"
+          ],
+          "change": "持有→观望",
+          "change_note": "信号转弱, 密切留意"
         }
       ],
-      "last_signal": "持有",
-      "last_close": 25.0,
-      "last_cum_ret": 0.0335
+      "last_signal": "观望",
+      "last_close": 25.25,
+      "last_cum_ret": 0.0438
     },
     {
       "code": "003029",
@@ -170,11 +108,24 @@
           ],
           "change": null,
           "change_note": null
+        },
+        {
+          "date": "20261209",
+          "signal": "持有",
+          "strong": false,
+          "close": 25.540000915527344,
+          "cum_ret": 0.1673,
+          "prob_raw": 0.593,
+          "reasons": [
+            "模型与指标都未变坏"
+          ],
+          "change": null,
+          "change_note": null
         }
       ],
       "last_signal": "持有",
-      "last_close": 23.219999313354492,
-      "last_cum_ret": 0.0612
+      "last_close": 25.540000915527344,
+      "last_cum_ret": 0.1673
     },
     {
       "code": "600381",
@@ -207,25 +158,38 @@
           ],
           "change": "持有→观望",
           "change_note": "信号转弱, 密切留意"
+        },
+        {
+          "date": "20261209",
+          "signal": "观望",
+          "strong": false,
+          "close": 5.260000228881836,
+          "cum_ret": -0.107,
+          "prob_raw": 0.6,
+          "reasons": [
+            "收盘跌破5日线"
+          ],
+          "change": null,
+          "change_note": null
         }
       ],
       "last_signal": "观望",
-      "last_close": 5.840000152587891,
-      "last_cum_ret": -0.0085
+      "last_close": 5.260000228881836,
+      "last_cum_ret": -0.107
     },
     {
-      "code": "600410",
-      "name": "华胜天成",
-      "entry_date": "20261208",
-      "entry_close": 29.770000457763672,
+      "code": "600255",
+      "name": "鑫科材料",
+      "entry_date": "20261209",
+      "entry_close": 3.119999885559082,
       "history": [
         {
-          "date": "20261208",
+          "date": "20261209",
           "signal": "持有",
           "strong": true,
-          "close": 29.770000457763672,
+          "close": 3.119999885559082,
           "cum_ret": 0.0,
-          "prob_raw": 0.637,
+          "prob_raw": 0.604,
           "reasons": [
             "模型与指标都未变坏"
           ],
@@ -234,41 +198,35 @@
         }
       ],
       "last_signal": "持有",
-      "last_close": 29.770000457763672,
+      "last_close": 3.119999885559082,
+      "last_cum_ret": 0.0
+    },
+    {
+      "code": "603232",
+      "name": "格尔软件",
+      "entry_date": "20261209",
+      "entry_close": 23.100000381469727,
+      "history": [
+        {
+          "date": "20261209",
+          "signal": "持有",
+          "strong": true,
+          "close": 23.100000381469727,
+          "cum_ret": 0.0,
+          "prob_raw": 0.604,
+          "reasons": [
+            "模型与指标都未变坏"
+          ],
+          "change": null,
+          "change_note": "今晚从候选池补进"
+        }
+      ],
+      "last_signal": "持有",
+      "last_close": 23.100000381469727,
       "last_cum_ret": 0.0
     }
   ],
   "exited": [
-    {
-      "code": "000823",
-      "name": "超声电子",
-      "entry_date": "20261201",
-      "entry_close": 24.239999771118164,
-      "history": [
-        {
-          "date": "20261202",
-          "signal": "卖出",
-          "strong": false,
-          "close": 24.149999618530273,
-          "cum_ret": -0.0037,
-          "prob_raw": 0.494,
-          "reasons": [
-            "六剑掉2红(4→2)",
-            "主力资金转流出"
-          ]
-        }
-      ],
-      "last_signal": "卖出",
-      "last_close": 24.149999618530273,
-      "last_cum_ret": -0.0037,
-      "exit_date": "20261202",
-      "exit_close": 24.149999618530273,
-      "exit_ret": -0.0037,
-      "exit_reasons": [
-        "六剑掉2红(4→2)",
-        "主力资金转流出"
-      ]
-    },
     {
       "code": "002261",
       "name": "拓维信息",
@@ -677,45 +635,199 @@
         "均线多头转空",
         "主力资金转流出"
       ]
+    },
+    {
+      "code": "002197",
+      "name": "证通电子",
+      "entry_date": "20261201",
+      "entry_close": 9.390000343322754,
+      "history": [
+        {
+          "date": "20261202",
+          "signal": "观望",
+          "strong": false,
+          "close": 10.329999923706055,
+          "cum_ret": 0.1001,
+          "prob_raw": 0.381,
+          "reasons": [
+            "模型明日概率低(0.38)"
+          ],
+          "change": null,
+          "change_note": null
+        },
+        {
+          "date": "20261203",
+          "signal": "观望",
+          "strong": false,
+          "close": 9.729999542236328,
+          "cum_ret": 0.0362,
+          "prob_raw": 0.494,
+          "reasons": [
+            "主力资金转流出"
+          ],
+          "change": null,
+          "change_note": null
+        },
+        {
+          "date": "20261204",
+          "signal": "持有",
+          "strong": false,
+          "close": 10.119999885559082,
+          "cum_ret": 0.0777,
+          "prob_raw": 0.508,
+          "reasons": [
+            "模型与指标都未变坏"
+          ],
+          "change": null,
+          "change_note": null
+        },
+        {
+          "date": "20261207",
+          "signal": "持有",
+          "strong": false,
+          "close": 10.890000343322754,
+          "cum_ret": 0.1597,
+          "prob_raw": null,
+          "reasons": [
+            "模型与指标都未变坏"
+          ],
+          "change": null,
+          "change_note": null
+        },
+        {
+          "date": "20261208",
+          "signal": "观望",
+          "strong": false,
+          "close": 11.359999656677246,
+          "cum_ret": 0.2098,
+          "prob_raw": 0.645,
+          "reasons": [
+            "撤退预警：龙虎榜机构专用席位合计净卖出 0.37亿。"
+          ],
+          "change": "持有→观望",
+          "change_note": "信号转弱, 密切留意"
+        },
+        {
+          "date": "20261209",
+          "signal": "卖出",
+          "strong": false,
+          "close": 11.0,
+          "cum_ret": 0.1715,
+          "prob_raw": 0.637,
+          "reasons": [
+            "六剑掉2红(4→2)",
+            "主力资金转流出",
+            "撤退预警：龙虎榜机构专用席位合计净卖出 0.17亿。",
+            "撤退预警：今日主力净流出 0.95亿，昨日净流入 0.48亿。"
+          ],
+          "change": "观望→卖出",
+          "change_note": "信号转坏, 立即抛"
+        }
+      ],
+      "last_signal": "卖出",
+      "last_close": 11.0,
+      "last_cum_ret": 0.1715,
+      "exit_date": "20261209",
+      "exit_close": 11.0,
+      "exit_ret": 0.1715,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "主力资金转流出",
+        "撤退预警：龙虎榜机构专用席位合计净卖出 0.17亿。",
+        "撤退预警：今日主力净流出 0.95亿，昨日净流入 0.48亿。"
+      ]
+    },
+    {
+      "code": "600410",
+      "name": "华胜天成",
+      "entry_date": "20261208",
+      "entry_close": 29.770000457763672,
+      "history": [
+        {
+          "date": "20261208",
+          "signal": "持有",
+          "strong": true,
+          "close": 29.770000457763672,
+          "cum_ret": 0.0,
+          "prob_raw": 0.637,
+          "reasons": [
+            "模型与指标都未变坏"
+          ],
+          "change": null,
+          "change_note": "今晚从候选池补进"
+        },
+        {
+          "date": "20261209",
+          "signal": "卖出",
+          "strong": false,
+          "close": 28.510000228881836,
+          "cum_ret": -0.0423,
+          "prob_raw": 0.624,
+          "reasons": [
+            "六剑掉2红(4→2)",
+            "主力资金转流出",
+            "撤退预警：今日主力净流出 11.08亿，昨日净流入 1.81亿。"
+          ],
+          "change": "持有→卖出",
+          "change_note": "信号转坏, 立即抛"
+        }
+      ],
+      "last_signal": "卖出",
+      "last_close": 28.510000228881836,
+      "last_cum_ret": -0.0423,
+      "exit_date": "20261209",
+      "exit_close": 28.510000228881836,
+      "exit_ret": -0.0423,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "主力资金转流出",
+        "撤退预警：今日主力净流出 11.08亿，昨日净流入 1.81亿。"
+      ]
     }
   ],
   "pending_settle": [
     {
-      "code": "000711",
-      "signal_date": "20261208",
-      "signal": "卖出",
-      "close_signal_day": 4.489999771118164
-    },
-    {
       "code": "002197",
-      "signal_date": "20261208",
-      "signal": "观望",
-      "close_signal_day": 11.359999656677246
+      "signal_date": "20261209",
+      "signal": "卖出",
+      "close_signal_day": 11.0
     },
     {
       "code": "000158",
-      "signal_date": "20261208",
-      "signal": "持有",
-      "close_signal_day": 25.0
+      "signal_date": "20261209",
+      "signal": "观望",
+      "close_signal_day": 25.25
     },
     {
       "code": "003029",
-      "signal_date": "20261208",
+      "signal_date": "20261209",
       "signal": "持有",
-      "close_signal_day": 23.219999313354492
+      "close_signal_day": 25.540000915527344
     },
     {
       "code": "600381",
-      "signal_date": "20261208",
+      "signal_date": "20261209",
       "signal": "观望",
-      "close_signal_day": 5.840000152587891
+      "close_signal_day": 5.260000228881836
     },
     {
       "code": "600410",
-      "signal_date": "20261208",
+      "signal_date": "20261209",
+      "signal": "卖出",
+      "close_signal_day": 28.510000228881836
+    },
+    {
+      "code": "600255",
+      "signal_date": "20261209",
       "signal": "持有",
-      "close_signal_day": 29.770000457763672
+      "close_signal_day": 3.119999885559082
+    },
+    {
+      "code": "603232",
+      "signal_date": "20261209",
+      "signal": "持有",
+      "close_signal_day": 23.100000381469727
     }
   ],
-  "updated": "20261208"
+  "updated": "20261209"
 }
