@@ -1,0 +1,217 @@
+{
+  "date": "2026-12-04",
+  "rule": "项目从 2026-12-01 正式开始, 12月1号为第一天; 5 个席位, 卖出即退出, 空位从当日候选池按综合分最高补进; 信号每晚收盘后更新; 观望的票一旦信号变好转持有或变坏转卖出, 当晚第一时间显示, 该买进就买进、该抛就抛",
+  "active": [
+    {
+      "code": "000711",
+      "name": "京蓝科技",
+      "entry_date": "20261201",
+      "entry_close": 4.860000133514404,
+      "close": 4.070000171661377,
+      "cum_ret_pct": -16.26,
+      "days_held": 6,
+      "signal": "观望",
+      "strong": false,
+      "prob_raw": null,
+      "reasons": [
+        "收盘跌破5日线"
+      ],
+      "change": null,
+      "change_note": null
+    },
+    {
+      "code": "002197",
+      "name": "证通电子",
+      "entry_date": "20261201",
+      "entry_close": 9.390000343322754,
+      "close": 10.119999885559082,
+      "cum_ret_pct": 7.77,
+      "days_held": 6,
+      "signal": "持有",
+      "strong": false,
+      "prob_raw": null,
+      "reasons": [
+        "模型与指标都未变坏"
+      ],
+      "change": null,
+      "change_note": null
+    },
+    {
+      "code": "000158",
+      "name": "常山北明",
+      "entry_date": "20261204",
+      "entry_close": 24.190000534057617,
+      "close": 24.190000534057617,
+      "cum_ret_pct": 0.0,
+      "days_held": 2,
+      "signal": "持有",
+      "strong": false,
+      "prob_raw": null,
+      "reasons": [
+        "模型与指标都未变坏"
+      ],
+      "change": null,
+      "change_note": null
+    },
+    {
+      "code": "003029",
+      "name": "吉大正元",
+      "entry_date": "20261204",
+      "entry_close": 21.8799991607666,
+      "close": 21.8799991607666,
+      "cum_ret_pct": 0.0,
+      "days_held": 2,
+      "signal": "观望",
+      "strong": false,
+      "prob_raw": null,
+      "reasons": [
+        "主力资金转流出"
+      ],
+      "change": null,
+      "change_note": null
+    },
+    {
+      "code": "002642",
+      "name": "荣联科技",
+      "entry_date": "20261204",
+      "entry_close": 13.770000457763672,
+      "close": 13.770000457763672,
+      "cum_ret_pct": 0.0,
+      "days_held": 2,
+      "signal": "持有",
+      "strong": false,
+      "prob_raw": null,
+      "reasons": [
+        "模型与指标都未变坏"
+      ],
+      "change": null,
+      "change_note": null
+    }
+  ],
+  "exited": [
+    {
+      "code": "000823",
+      "name": "超声电子",
+      "entry_date": "20261201",
+      "entry_close": 24.239999771118164,
+      "exit_date": "20261202",
+      "exit_close": 24.149999618530273,
+      "exit_ret_pct": -0.37,
+      "days_held": 1,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "主力资金转流出"
+      ],
+      "change": null,
+      "change_note": null
+    },
+    {
+      "code": "002579",
+      "name": "中京电子",
+      "entry_date": "20261201",
+      "entry_close": 20.700000762939453,
+      "exit_date": "20261203",
+      "exit_close": 20.1299991607666,
+      "exit_ret_pct": -2.75,
+      "days_held": 3,
+      "exit_reasons": [
+        "收盘跌破5日线",
+        "主力资金转流出"
+      ],
+      "change": "持有→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "002261",
+      "name": "拓维信息",
+      "entry_date": "20261201",
+      "entry_close": 27.90999984741211,
+      "exit_date": "20261203",
+      "exit_close": 30.8799991607666,
+      "exit_ret_pct": 10.64,
+      "days_held": 3,
+      "exit_reasons": [
+        "模型明日概率低(0.36)",
+        "六剑掉2红(6→4)",
+        "主力资金转流出"
+      ],
+      "change": "持有→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "603960",
+      "name": "克来机电",
+      "entry_date": "20261202",
+      "entry_close": 22.649999618530273,
+      "exit_date": "20261203",
+      "exit_close": 20.389999389648438,
+      "exit_ret_pct": -9.98,
+      "days_held": 3,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "收盘跌破5日线",
+        "主力资金转流出"
+      ],
+      "change": "持有→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "600227",
+      "name": "赤天化",
+      "entry_date": "20261203",
+      "entry_close": 3.690000057220459,
+      "exit_date": "20261204",
+      "exit_close": 3.319999933242798,
+      "exit_ret_pct": -10.03,
+      "days_held": 3,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "收盘跌破5日线",
+        "主力资金转流出"
+      ],
+      "change": "持有→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "603373",
+      "name": "安邦护卫",
+      "entry_date": "20261203",
+      "entry_close": 47.630001068115234,
+      "exit_date": "20261204",
+      "exit_close": 42.869998931884766,
+      "exit_ret_pct": -9.99,
+      "days_held": 3,
+      "exit_reasons": [
+        "六剑掉2红(4→2)",
+        "收盘跌破5日线",
+        "主力资金转流出"
+      ],
+      "change": "观望→卖出",
+      "change_note": "信号转坏, 立即抛"
+    },
+    {
+      "code": "605378",
+      "name": "野马电池",
+      "entry_date": "20261203",
+      "entry_close": 16.68000030517578,
+      "exit_date": "20261204",
+      "exit_close": 15.800000190734863,
+      "exit_ret_pct": -5.28,
+      "days_held": 3,
+      "exit_reasons": [
+        "收盘跌破5日线",
+        "主力资金转流出"
+      ],
+      "change": "观望→卖出",
+      "change_note": "信号转坏, 立即抛"
+    }
+  ],
+  "signal_settlement": {
+    "n": 20,
+    "n_right": 0,
+    "sell_n": 7,
+    "sell_right": 0,
+    "hold_n": 13,
+    "hold_right": 0
+  }
+}
