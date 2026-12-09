@@ -19,7 +19,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-// 财神指路 1.5：WebView 套壳，只打开 GitHub Pages 上的网页版 APP。
+// 财神指路 2.5：WebView 套壳，只打开 GitHub Pages 上的网页版 APP。
 // 数据每天由管线自动更新，壳本身不用为数据发新版。
 // 纯 Java + 系统框架，不依赖 AndroidX，便于手动编译（见 README）。
 // 2026-12-08 加固：WebView 建不出来不再闪退，改显示原因；
