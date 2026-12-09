@@ -20,7 +20,7 @@ build_app_data.py — 把每日管线产物转成财神指路 APP 的数据文�
   PRICES0    <- {code: [close, 当日涨跌幅%]}；涨跌幅取自 charts 收盘价 c[-1]/c[-2]-1，
                  不在 charts 里（非前 5）的为 null
   INST0      <- {code: raw.on_lhb}（机构席位 0/1）
-  CHARTS     <- space_update.charts 原样透传
+  CHARTS     <- top5_charts 行式 days 转行（每只自带真实日期；某只缺某日时不崩不串位）
   PICKS      <- space_update.top5 + why 模板（见 why_text()）
   TRACK      <- hold_tracking.active: {code: {entry: entry_close, base: close}}
   持仓卡片 HTML <- hold_tracking.active/exited（与空间卡片同一套 markup）
@@ -60,26 +60,61 @@ def num(v, dp=None):
     return int(v) if float(v) == int(v) else v
 
 
-def charts_rows(charts):
-    """空间内嵌 CHARTS 是行式：{code: [{d,o,h,l,c,sw,kp,en,ex,nf,zl}, ...]}。
-    由管线柱状 charts 转来（已用 2026-12-04 全 24 天核对）：
+SW_KEYS = ["sw1_main_inflow", "sw2_inst_buy", "sw3_ctrl",
+           "sw4_volprice", "sw5_ma_bull", "sw6_mom_macd"]
+
+
+def charts_rows(charts_row):
+    """行式 CHARTS：{code: [{d,o,h,l,c,sw,kp,en,ex,nf,zl}, ...]}。
+    由 top5_charts_<date>.json 的行式 days 直接转来（每只自带真实日期）：
       d  = 日期 MM-DD；o/h/l/c 保留 2 位；kp = kongpan 保留 2 位；
-      nf = mnet*100 保留 1 位（None 透传）；zl = 1 当且仅当 kp > 0（24/24 天吻合）。"""
+      nf = main_net_ratio*100 保留 1 位（None 透传）；zl = 1 当且仅当 kp > 0；
+      sw 六项 None 按 0 计，en/ex 的 None 按 0 计（与柱状版输出一致）。
+    不用 space_update 的柱状 charts：某只缺某交易日时（如 600381 青海春天
+    2026-12-07 缺 2026-11-27，全 24 天里只有 23 天），柱状数组比 dates 短
+    一位，按下标取会 IndexError（2026-12-08 07:43 实发）；行式自带日期，
+    缺哪天就少哪天的行，不会错位、不会崩。"""
     out = {}
-    for code, ch in charts["codes"].items():
+    for code, ch in charts_row["codes"].items():
         days = []
-        for i, d in enumerate(charts["dates"]):
+        for d in ch["days"]:
+            kp = num(d.get("kongpan"), 2)
+            mnet = d.get("main_net_ratio")
+            days.append({
+                "d": fmt_mmdd(d["date"]),
+                "o": num(d.get("open"), 2), "h": num(d.get("high"), 2),
+                "l": num(d.get("low"), 2), "c": num(d.get("close"), 2),
+                "sw": [0 if d.get(k) is None else d.get(k) for k in SW_KEYS],
+                "kp": kp,
+                "en": 0 if d.get("main_entry_flag") is None else d.get("main_entry_flag"),
+                "ex": 0 if d.get("main_exit_flag") is None else d.get("main_exit_flag"),
+                "nf": num(mnet * 100, 1) if mnet is not None else None,
+                "zl": 1 if (kp is not None and kp > 0) else 0,
+            })
+        out[code] = days
+    return out
+
+
+def charts_rows_columnar(charts):
+    """兜底：top5_charts 文件缺失时，用 space_update 的柱状 charts 转行式。
+    只取各数组与 dates 的公共长度，短数组的只出短的行，永不 IndexError。"""
+    out = {}
+    dates = charts["dates"]
+    for code, ch in charts["codes"].items():
+        n = min(len(dates), len(ch["kongpan"]), len(ch["o"]), len(ch["c"]))
+        days = []
+        for i in range(n):
             kp = num(ch["kongpan"][i], 2)
             mnet = ch["mnet"][i]
             days.append({
-                "d": fmt_mmdd(d),
+                "d": fmt_mmdd(dates[i]),
                 "o": num(ch["o"][i], 2), "h": num(ch["h"][i], 2),
                 "l": num(ch["l"][i], 2), "c": num(ch["c"][i], 2),
                 "sw": ch["sw"][i],
                 "kp": kp,
                 "en": ch["entry"][i], "ex": ch["exit"][i],
                 "nf": num(mnet * 100, 1) if mnet is not None else None,
-                "zl": 1 if kp > 0 else 0,
+                "zl": 1 if (kp is not None and kp > 0) else 0,
             })
         out[code] = days
     return out
@@ -304,12 +339,19 @@ def build(date):
     su = load_json(os.path.join(DATA_DIR, "space_update_%s.json" % date))
     ht = load_json(os.path.join(DATA_DIR, "hold_tracking_%s.json" % date))
     charts = su["charts"]
+    charts_row_path = os.path.join(DATA_DIR, "top5_charts_%s.json" % date)
+    charts_row = load_json(charts_row_path) if os.path.exists(charts_row_path) else None
     top30 = su["top30"]
     top5 = su["top5"]
 
     candidates = [
         {
             "name": t["name"], "code": t["code"], "comp": t["composite"],
+            # prob 必须带：网页版板块一渲染调 c.prob.toFixed(3)，缺了会抛错、
+            # 整个主脚本停在候选表、后面的优选卡片/漏斗/持仓全都不渲染
+            # （空间内嵌 CANDIDATES 的字段就是 name/code/comp/prob/six/flow/ret，
+            #  这里要跟它保持一致；2026-12-09 网页版空白就是缺 prob 闹的）。
+            "prob": num(t.get("prob"), 3),
             "six": t["raw"]["six_cnt6"],
             "flow": num(t["raw"]["netflow_ratio"] * 100, 1),
             "ret": t.get("ret_oc_pct"),
@@ -377,7 +419,7 @@ def build(date):
         "candidates": candidates,
         "prices0": prices0,
         "inst0": inst0,
-        "charts": charts_rows(charts),
+        "charts": charts_rows(charts_row) if charts_row else charts_rows_columnar(charts),
         "max_prob": model_max if model_max is not None else (max((t.get("prob_raw") or t.get("prob") or 0) for t in top30) if top30 else None),
         "picks": picks,
         "track": track,
