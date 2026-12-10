@@ -3416,11 +3416,14 @@
           return r.json();
         }).then(function (j) {
           var diff = j && j.data && j.data.diff;
+          if (diff && !Array.isArray(diff)) diff = Object.keys(diff).map(function (k) { return diff[k]; });
           if (!diff || !diff.length) throw new Error("empty");
           var got = 0;
           diff.forEach(function (row) {
             MKT.forEach(function (m) {
-              if (m.em.split(".")[1] === String(row.f12)) { mktRender(m.key, row.f2, row.f4, row.f3); got++; }
+              if (m.em.split(".")[1] === String(row.f12) && +row.f2 > 0) {
+                mktRender(m.key, +row.f2, +row.f4, +row.f3); got++;
+              }
             });
           });
           if (!got) throw new Error("nomatch");
@@ -3452,11 +3455,33 @@
           if (!got) throw new Error("empty");
         });
       }
+      function mktTryTencentFetch() {
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, 6000);
+        var url = "https://qt.gtimg.cn/q=" + MKT.map(function (m) { return m.qq; }).join(",") + "&_=" + Date.now();
+        return fetch(url, { signal: ctrl.signal }).then(function (r) {
+          clearTimeout(timer);
+          if (!r.ok) throw new Error("http");
+          return r.text();
+        }).then(function (txt) {
+          var got = 0;
+          MKT.forEach(function (m) {
+            var hit = txt.match(new RegExp('v_' + m.qq + '="([^"]*)"'));
+            if (!hit) return;
+            var f = hit[1].split("~");
+            // 腾讯简要行情：市场~名称~代码~点位~涨跌点~涨跌幅%~…
+            if (f.length >= 6 && +f[3] > 0) { mktRender(m.key, +f[3], +f[4], +f[5]); got++; }
+          });
+          if (!got) throw new Error("empty");
+        });
+      }
+
       var mktBusy = false;
       function mktRefresh() {
         if (mktBusy) return;
         mktBusy = true;
-        mktTryEastmoney()
+        mktTryTencentFetch()
+          .catch(mktTryEastmoney)
           .catch(mktTrySina)
           .catch(mktTryTencent)
           .then(function () { mktDone(true); }, function () { mktDone(false); })
@@ -3545,6 +3570,7 @@
           return r.json();
         }).then(function (j) {
           var diff = j && j.data && j.data.diff;
+          if (diff && !Array.isArray(diff)) diff = Object.keys(diff).map(function (k) { return diff[k]; });
           if (!diff || !diff.length) throw new Error("empty");
           var got = 0;
           diff.forEach(function (row) {
@@ -3579,11 +3605,33 @@
           if (!got) throw new Error("empty");
         });
       }
+      function quoteTryTencentFetch() {
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, 6000);
+        var url = "https://qt.gtimg.cn/q=" + QUOTES.map(function (q) { return "s_" + q.sym; }).join(",") + "&_=" + Date.now();
+        return fetch(url, { signal: ctrl.signal }).then(function (r) {
+          clearTimeout(timer);
+          if (!r.ok) throw new Error("http");
+          return r.text();
+        }).then(function (txt) {
+          var got = 0;
+          QUOTES.forEach(function (q) {
+            var hit = txt.match(new RegExp('v_s_' + q.sym + '="([^"]*)"'));
+            if (!hit) return;
+            var f = hit[1].split("~");
+            // 腾讯简要行情：市场~名称~代码~收盘价~涨跌点~涨跌幅%~…
+            if (f.length >= 6 && +f[3] > 0) { quoteRender(q.code, +f[3], +f[5]); got++; }
+          });
+          if (!got) throw new Error("empty");
+        });
+      }
+
       var quoteBusy = false;
       function quoteRefresh() {
         if (quoteBusy) return;
         quoteBusy = true;
-        quoteTryEastmoney()
+        quoteTryTencentFetch()
+          .catch(quoteTryEastmoney)
           .catch(quoteTrySina)
           .catch(quoteTryTencent)
           .then(function () { quoteDone(true); }, function () { quoteDone(false); })
