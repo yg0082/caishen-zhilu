@@ -8,7 +8,11 @@
 记录: data/incremental/local_manifest.json (已打包日期、行数、sha256)。
 
 只打包同时满足的日子:
-  - 日期晚于冻结集最大日 (features.parquet 的最大日期, 现为 2026-11-30);
+  - 日期晚于冻结集截止日 2026-11-30 (固定值, 不是 features.parquet 的
+    最大日期: extend_training_table.py 自 2026-12-08 起会把未标注日也
+    追加进训练表, 它的最大日每天往前走; 2026-12-09 查实旧判断 (最大日
+    已走到 12-09) 把已标注的 12-08 静默挡在门外, 致使增量断供、Altare
+    12-09 23:00 增量与 12-10 03:00 全量都被跳过);
   - features_live.parquet 里该日已标注比例 >= 99%
     (next_open/next_close 非空; 最近日总有一天还没标注, 因为次日行情未到);
   - alpha158_live.parquet 里有该日, 行数 >= features 该日行数的 99%;
@@ -67,12 +71,15 @@ def main():
             log(f"manifest parse error ({e}); rebuilding (already-packaged files stay)")
             manifest = {"version": 1, "packaged": {}}
 
-    # 冻结集最大日 (只读 date 列, 1.36GB 文件也不怕)。
-    frozen_max = pd.to_datetime(
-        pq.read_table(os.path.join(DATA, "features.parquet"),
-                      columns=["date"]).column("date").to_pandas()).max()
-    frozen_max_s = frozen_max.strftime("%Y-%m-%d")
-    log(f"frozen max date: {frozen_max_s}")
+    # 冻结集截止日: 固定 2026-11-30 (原始冻结快照的最后一天)。
+    # 不能再用 features.parquet 的最大日期当门槛:
+    # extend_training_table.py 自 2026-12-08 起会把未标注日也追加进训练
+    # 表, 最大日每天往前走; 用它当门槛会把已标注、未打包的日子 (如 12-08)
+    # 永久挡在门外 (2026-12-09 查实: frozen max 已走到 12-09, 12-08
+    # 被静默跳过, 增量断供)。是否打包只由三件事定: live 里已标注、
+    # Alpha158 齐全、清单里未打包。
+    FROZEN_CUTOFF = "2026-11-30"
+    log(f"frozen cutoff: {FROZEN_CUTOFF} (fixed; see docstring)")
 
     live_path = os.path.join(DATA, "features_live.parquet")
     a158_path = os.path.join(DATA, "alpha158_live.parquet")
@@ -92,7 +99,7 @@ def main():
     manifest_pre = manifest
     for day in sorted(live["date"].unique()):
         day_s = pd.Timestamp(day).strftime("%Y-%m-%d")
-        if day_s <= frozen_max_s:
+        if day_s <= FROZEN_CUTOFF:
             continue
         if day_s in manifest_pre["packaged"]:
             continue
@@ -123,7 +130,7 @@ def main():
     packaged = 0
     for day in sorted(live["date"].unique()):
         day_s = pd.Timestamp(day).strftime("%Y-%m-%d")
-        if day_s <= frozen_max_s:
+        if day_s <= FROZEN_CUTOFF:
             continue
         if day_s in manifest["packaged"]:
             continue
