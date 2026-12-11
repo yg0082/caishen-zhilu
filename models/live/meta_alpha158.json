@@ -1,17 +1,8 @@
 {
   "version": "v5_alpha158",
-  "mode": "incremental",
+  "mode": "full",
   "managed_by": "altare-trial",
-  "cutoff": "2026-12-08",
-  "base_cutoff": "2026-12-07",
-  "continued_from": "own(full)",
-  "continued_from_model": "/home/container/data/live_model_altare/model.txt",
-  "base_model_sha256": "b3010830d8eb127d48957b6652255794d2cf7b34fd3e56ba8827c211efa9e1cb",
-  "base_trained_at": "2026-12-09 03:22:26",
-  "incremental_dates": [
-    "2026-12-08"
-  ],
-  "incremental_rows": 3054,
+  "cutoff": "2026-12-09",
   "label": "label_oc (next open->close >= 1%)",
   "threshold": 0.01,
   "report_thresholds": [
@@ -398,22 +389,21 @@
     "lu_vol5_csr"
   ],
   "n_features": 375,
-  "n_train_new": 3054,
-  "n_groups": 1,
-  "base_rate_oc_new": 0.11984282907662082,
-  "auc_on_new_rows_insample_ref_only": {
-    "base": 0.661618933775696,
-    "updated": 0.7630259156258131
-  },
+  "n_train": 4218215,
+  "n_train_rows_total": 4224324,
+  "n_groups": 1439,
+  "base_rate_oc": 0.29841556203275554,
+  "base_rate_old": 0.29428609020640245,
+  "train_auc_insample_ref_only": 0.629139371565599,
   "calibration": {
     "method": "platt_on_raw_score",
     "source": "oos_predictions_v5_rank_xendcg_alpha158 fold15",
     "n": 112865,
     "auc_oc": 0.5550947685583622,
-    "a": 1.0832970761754313,
+    "a": 1.0832970761754315,
     "b": -0.790492274540462,
     "threshold": 0.01,
-    "note": "carried over from base model unchanged: OOS fold15 belongs to the base model; incremental update does not refit Platt"
+    "note": "fit on raw ranker score; score_daily applies sigmoid(score) before calibrator"
   },
   "params": {
     "objective": "rank_xendcg",
@@ -434,8 +424,7 @@
     "verbose": -1,
     "seed": 42
   },
-  "num_boost_round_added": 100,
-  "base_num_boost_round": 400,
-  "trained_at": "2026-12-10 16:11:22",
-  "note": "Altare trial incremental update (init_model continued training on new labeled days only); NOT delivered to GitHub; validate next-day hit rate vs ssbox full retrain before any production use."
+  "num_boost_round": 400,
+  "trained_at": "2026-12-11 04:15:00",
+  "note": "Altare trial full retrain from scratch; NOT delivered to GitHub; ssbox remains the production delivery path."
 }
