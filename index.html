@@ -2242,6 +2242,45 @@
       <button type="button" data-page="settings" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2.1-1.63-2-3.46-2.48 1a7 7 0 0 0-2.42-1.4L13.66 2.6h-3.32L9.94 5.1a7 7 0 0 0-2.42 1.4l-2.48-1-2 3.46L5.14 10.6A7 7 0 0 0 5 12c0 .48.05.94.14 1.4L3.04 15l2 3.46 2.48-1a7 7 0 0 0 2.42 1.4l.4 2.5h3.32l.4-2.5a7 7 0 0 0 2.42-1.4l2.48 1 2-3.46-2.1-1.62c.09-.46.14-.92.14-1.38z"/></svg>设置</button>
     </nav>
 
+    <script src="data/app-data.js"></script>
+    <script>
+      /* 底部四栏目切换：紧跟导航 HTML 立即绑定，不依赖后面的大脚本和任何网络请求。
+         无代理、行情接口挂起、后面脚本报错时，四栏目照样能切；各栏目自己的渲染
+         （自选列表、战绩账本）由后面大脚本登记的 __csPageExtra 补上，登记前点
+         过去也先把页面切好，大脚本初始化时会接住当前栏目补渲染。 */
+      (function () {
+        var PAGES = { home: null, watch: "page-watch", record: "page-record", settings: "page-settings" };
+        window.__csCurrentPage = "home";
+        window.__csShowPage = function (page) {
+          if (!Object.prototype.hasOwnProperty.call(PAGES, page)) page = "home";
+          window.__csCurrentPage = page;
+          try {
+            var main = document.querySelector("main");
+            if (main) main.hidden = page !== "home";
+            Object.keys(PAGES).forEach(function (k) {
+              if (!PAGES[k]) return;
+              var el = document.getElementById(PAGES[k]);
+              if (el) el.hidden = k !== page;
+            });
+            var btns = document.querySelectorAll(".tabbar button");
+            for (var i = 0; i < btns.length; i++) {
+              btns[i].setAttribute("aria-selected", String(btns[i].getAttribute("data-page") === page));
+            }
+            window.scrollTo(0, 0);
+          } catch (e) { /* 显隐切换出错也不挡住下面的栏目渲染 */ }
+          if (typeof window.__csPageExtra === "function") {
+            try { window.__csPageExtra(page); } catch (e) { /* 栏目渲染出错不影响切换 */ }
+          }
+        };
+        var btns = document.querySelectorAll(".tabbar button");
+        for (var i = 0; i < btns.length; i++) {
+          (function (b) {
+            b.addEventListener("click", function () { window.__csShowPage(b.getAttribute("data-page")); });
+          })(btns[i]);
+        }
+      })();
+    </script>
+
     <!-- 自选个股页：同花顺式报价头 + 分时/五档 + 分时量 + 本模型独有内容 -->
     <div class="an-overlay wd-overlay" id="wd-overlay" hidden>
       <div class="an-panel" role="dialog" aria-modal="true" aria-labelledby="wd-title">
@@ -2291,7 +2330,6 @@
     </div>
 
 
-    <script src="data/app-data.js"></script>
     <script>
       /* ---- 断词保护（固定步骤）：管线每天新生成的文案也自动防断词，不靠逐处手改。
          数字与量词之间换不换行空格；易劈开的词包 .nb；placeholder 只换字符。 ---- */
@@ -4437,7 +4475,6 @@
         var url = "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=" +
           MKT.map(function (m) { return m.em; }).join(",") + "&fields=f12,f2,f3,f4&_=" + Date.now();
         return fetch(url, { signal: ctrl.signal }).then(function (r) {
-          clearTimeout(timer);
           if (!r.ok) throw new Error("http");
           return r.json();
         }).then(function (j) {
@@ -4488,7 +4525,6 @@
         var timer = setTimeout(function () { ctrl.abort(); }, 6000);
         var url = "https://qt.gtimg.cn/q=" + MKT.map(function (m) { return m.qq; }).join(",") + "&_=" + Date.now();
         return fetch(url, { signal: ctrl.signal }).then(function (r) {
-          clearTimeout(timer);
           if (!r.ok) throw new Error("http");
           return gbkText(r);   // 腾讯行情 GBK 解码，中文名不乱码
         }).then(function (txt) {
@@ -4588,7 +4624,6 @@
         var url = "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=" +
           QUOTES.map(function (q) { return q.em; }).join(",") + "&fields=f12,f2,f3&_=" + Date.now();
         return fetch(url, { signal: ctrl.signal }).then(function (r) {
-          clearTimeout(timer);
           if (!r.ok) throw new Error("http");
           return r.json();
         }).then(function (j) {
@@ -4634,7 +4669,6 @@
         var timer = setTimeout(function () { ctrl.abort(); }, 6000);
         var url = "https://qt.gtimg.cn/q=" + QUOTES.map(function (q) { return "s_" + q.sym; }).join(",") + "&_=" + Date.now();
         return fetch(url, { signal: ctrl.signal }).then(function (r) {
-          clearTimeout(timer);
           if (!r.ok) throw new Error("http");
           return gbkText(r);   // 腾讯行情 GBK 解码，中文名不乱码
         }).then(function (txt) {
@@ -4698,10 +4732,10 @@
           return p(now.getHours()) + ":" + p(now.getMinutes()) + ":" + p(now.getSeconds());
         }
         function fetchJSON(url) {
+          /* 超时覆盖响应体读取：不在响应头到达时清 timer，body 挂起也能 abort 走兜底 */
           var ctrl = new AbortController();
           var timer = setTimeout(function () { ctrl.abort(); }, 7000);
           return fetch(url, { signal: ctrl.signal }).then(function (r) {
-            clearTimeout(timer);
             if (!r.ok) throw new Error("http " + r.status);
             return r.json();
           }, function (e) { clearTimeout(timer); throw e; });
@@ -5761,10 +5795,10 @@
           return null;
         }
         function fetchDailyJSON(url) {
+          /* 超时覆盖响应体读取：不在响应头到达时清 timer，body 挂起也能 abort 走兜底 */
           var ctrl = new AbortController();
           var timer = setTimeout(function () { ctrl.abort(); }, 7000);
           return fetch(url, { signal: ctrl.signal }).then(function (r) {
-            clearTimeout(timer);
             if (!r.ok) throw new Error("http " + r.status);
             return r.json();
           }, function (e) { clearTimeout(timer); throw e; });
@@ -6153,24 +6187,15 @@
         applySettings();
 
         /* ---------- 栏目切换 ---------- */
-        var PAGES = { home: null, watch: "page-watch", record: "page-record", settings: "page-settings" };
-        var currentPage = "home", recordRendered = false;
-        function showPage(page) {
+        /* 点击绑定与显隐切换在导航后紧跟的小脚本里（__csShowPage），不依赖本脚本
+           和任何网络请求；这里只登记各栏目自己的渲染。currentPage 先接住小脚本
+           已经切到的栏目，初始化末尾再补渲染（见文末）。 */
+        var currentPage = window.__csCurrentPage || "home", recordRendered = false;
+        window.__csPageExtra = function (page) {
           currentPage = page;
-          document.querySelector("main").hidden = page !== "home";
-          Object.keys(PAGES).forEach(function (k) {
-            if (PAGES[k]) $(PAGES[k]).hidden = k !== page;
-          });
-          document.querySelectorAll(".tabbar button").forEach(function (b) {
-            b.setAttribute("aria-selected", String(b.getAttribute("data-page") === page));
-          });
-          window.scrollTo(0, 0);
           if (page === "watch") { renderWatch(); refreshWatchQuotes(); }
           if (page === "record" && !recordRendered) { renderRecords(); recordRendered = true; }
-        }
-        document.querySelectorAll(".tabbar button").forEach(function (b) {
-          b.addEventListener("click", function () { showPage(b.getAttribute("data-page")); });
-        });
+        };
 
         /* ---------- 自选数据：12 月 11 日分析快照的独有字段（撤退评级/六剑/三条线/持仓信号） ---------- */
         var WD_DATA = {"600658":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","强红"],["均线多头","强红"],["动量MACD","强红"]],"lines":{"p":[4.0,0.0],"c":[3.46,15.47],"s":[2.89,38.41]},"vr":4.28,"hold":["持有",0.0]},"000905":{"exit":"安全","sixSum":"六剑 4 红 2 绿：红：机构席位、量价配合、均线多头、动量MACD；绿：主力资金、控盘度。","six":[["主力资金","弱绿"],["机构席位","强红"],["控盘度","强绿"],["量价配合","强红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[9.29,0.22],"c":[8.36,10.83],"s":[6.6,40.45]},"vr":3.15,"hold":["持有",0.0]},"600933":{"exit":"安全","sixSum":"六剑 4 红 2 绿：红：机构席位、量价配合、均线多头、动量MACD；绿：主力资金、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱红"],["控盘度","强绿"],["量价配合","强红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[16.64,1.28],"c":[14.69,11.86],"s":[11.71,40.31]},"vr":2.65,"hold":["持有",0.0]},"002708":{"exit":"提前离场","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","弱红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[32.12,5.52],"c":[29.09,4.63],"s":[18.77,62.17]},"vr":1.2},"603040":{"exit":"减仓","sixSum":"六剑 4 红 2 绿：红：机构席位、量价配合、均线多头、动量MACD；绿：主力资金、控盘度。","six":[["主力资金","弱绿"],["机构席位","强红"],["控盘度","强绿"],["量价配合","强红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[51.85,5.82],"c":[45.59,7.48],"s":[29.15,68.1]},"vr":2.02,"hold":["持有",0.0]},"002723":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱绿"],["量价配合","弱红"],["均线多头","强红"],["动量MACD","强红"]],"lines":{"p":[7.42,1.64],"c":[6.7,8.92],"s":[4.99,46.29]},"vr":1.27},"600838":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","弱红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[12.0,23.71],"c":[9.08,6.83],"s":[7.38,31.44]},"vr":1.53},"603303":{"exit":"安全","sixSum":"六剑 2 红 4 绿：红：均线多头、动量MACD；绿：主力资金、机构席位、控盘度、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱绿"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[25.55,2.98],"c":[24.33,1.96],"s":[19.26,28.82]},"vr":0.89},"002472":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：控盘度、均线多头、动量MACD；绿：主力资金、机构席位、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强红"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[43.5,2.98],"c":[41.16,2.61],"s":[34.52,22.36]},"vr":0.96},"600738":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","弱红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[4.05,0.0],"c":[3.93,3.11],"s":[3.35,20.9]},"vr":1.21},"002642":{"exit":"安全","sixSum":"六剑 4 红 2 绿：红：机构席位、量价配合、均线多头、动量MACD；绿：主力资金、控盘度。","six":[["主力资金","弱绿"],["机构席位","强红"],["控盘度","弱绿"],["量价配合","强红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[15.2,6.89],"c":[13.34,6.56],"s":[6.55,117.1]},"vr":2.18},"002685":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","弱红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[10.29,5.54],"c":[8.83,10.42],"s":[5.6,74.11]},"vr":1.68},"002889":{"exit":"安全","sixSum":"六剑 2 红 4 绿：红：均线多头、动量MACD；绿：主力资金、机构席位、控盘度、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[16.28,5.71],"c":[15.14,1.7],"s":[11.55,33.33]},"vr":0.83},"001233":{"exit":"安全","sixSum":"六剑 2 红 4 绿：红：均线多头、动量MACD；绿：主力资金、机构席位、控盘度、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[55.99,20.72],"c":[44.97,3.14],"s":[36.9,25.69]},"vr":0.66},"603662":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱绿"],["量价配合","强红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[63.35,0.91],"c":[56.39,11.32],"s":[43.31,44.95]},"vr":2.07},"603270":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱绿"],["量价配合","弱红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[33.0,2.9],"c":[30.11,6.52],"s":[20.72,54.78]},"vr":1.66},"603025":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","强红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[14.52,0.48],"c":[13.23,9.19],"s":[10.82,33.55]},"vr":3.18},"002692":{"exit":"安全","sixSum":"六剑 4 红 2 绿：红：控盘度、量价配合、均线多头、动量MACD；绿：主力资金、机构席位。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱红"],["量价配合","强红"],["均线多头","强红"],["动量MACD","强红"]],"lines":{"p":[4.06,1.25],"c":[3.77,6.25],"s":[3.09,29.77]},"vr":2.64},"002825":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：控盘度、均线多头、动量MACD；绿：主力资金、机构席位、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强红"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[9.81,1.76],"c":[9.38,2.82],"s":[8.0,20.5]},"vr":0.82},"000526":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱绿"],["量价配合","弱红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[33.9,0.53],"c":[31.78,6.11],"s":[25.42,32.65]},"vr":1.75},"002968":{"exit":"安全","sixSum":"六剑 2 红 4 绿：红：均线多头、动量MACD；绿：主力资金、机构席位、控盘度、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[8.53,1.79],"c":[8.14,3.0],"s":[6.83,22.69]},"vr":0.62},"603009":{"exit":"安全","sixSum":"六剑 4 红 2 绿：红：控盘度、量价配合、均线多头、动量MACD；绿：主力资金、机构席位。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱红"],["量价配合","弱红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[73.4,2.02],"c":[68.1,5.66],"s":[39.93,80.19]},"vr":1.37},"600895":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：量价配合、均线多头、动量MACD；绿：主力资金、机构席位、控盘度。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱绿"],["量价配合","弱红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[31.42,3.8],"c":[29.18,3.75],"s":[22.3,35.74]},"vr":1.34},"603956":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：控盘度、均线多头、动量MACD；绿：主力资金、机构席位、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱红"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[8.14,1.12],"c":[7.61,5.73],"s":[5.18,55.41]},"vr":1.09},"002870":{"exit":"安全","sixSum":"六剑 2 红 4 绿：红：均线多头、动量MACD；绿：主力资金、机构席位、控盘度、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[37.57,2.15],"c":[35.26,4.32],"s":[28.5,29.05]},"vr":0.94},"003010":{"exit":"安全","sixSum":"六剑 4 红 2 绿：红：控盘度、量价配合、均线多头、动量MACD；绿：主力资金、机构席位。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱红"],["量价配合","强红"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[34.55,0.49],"c":[31.61,8.75],"s":[25.58,34.4]},"vr":2.01},"600130":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：控盘度、均线多头、动量MACD；绿：主力资金、机构席位、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱红"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","强红"]],"lines":{"p":[4.36,6.34],"c":[4.05,1.23],"s":[3.21,27.73]},"vr":0.72},"603001":{"exit":"安全","sixSum":"六剑 2 红 4 绿：红：均线多头、动量MACD；绿：主力资金、机构席位、控盘度、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[10.18,0.1],"c":[9.45,7.64],"s":[6.83,48.9]},"vr":0.95},"002687":{"exit":"安全","sixSum":"六剑 3 红 3 绿：红：控盘度、均线多头、动量MACD；绿：主力资金、机构席位、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","弱红"],["量价配合","弱绿"],["均线多头","强红"],["动量MACD","弱红"]],"lines":{"p":[7.05,2.32],"c":[6.79,1.47],"s":[4.94,39.47]},"vr":0.74},"000788":{"exit":"安全","sixSum":"六剑 4 红 2 绿：红：控盘度、量价配合、均线多头、动量MACD；绿：主力资金、机构席位。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强红"],["量价配合","弱红"],["均线多头","强红"],["动量MACD","强红"]],"lines":{"p":[5.83,4.48],"c":[5.51,1.31],"s":[4.41,26.53]},"vr":1.22},"000158":{"exit":"减仓","sixSum":"六剑 2 红 4 绿：红：均线多头、动量MACD；绿：主力资金、机构席位、控盘度、量价配合。","six":[["主力资金","弱绿"],["机构席位","弱绿"],["控盘度","强绿"],["量价配合","强绿"],["均线多头","弱红"],["动量MACD","弱红"]],"lines":{"p":[26.96,13.18],"c":[24.64,-3.32],"s":[10.94,117.73]},"vr":2.57,"hold":["观望",-1.53]}};
@@ -6254,7 +6279,6 @@
           var ctrl = new AbortController();
           var timer = setTimeout(function () { ctrl.abort(); }, 6000);
           fetch(url, { signal: ctrl.signal }).then(function (r) {
-            clearTimeout(timer);
             if (!r.ok) throw new Error("http");
             return gbkText(r);   // 腾讯行情 GBK 解码，中文名不乱码
           }).then(function (txt) {
@@ -6395,19 +6419,19 @@
         var wd = { code: null, name: "", timer: null, quote: null, trend: null };
         // 只用于腾讯全量报价（qt.gtimg.cn，GBK）：按 GBK 解码，股票名才不乱码
         function fetchText(url, ms) {
+          /* 超时覆盖响应体读取：不在响应头到达时清 timer，body 挂起也能 abort 走兜底 */
           var ctrl = new AbortController();
           var timer = setTimeout(function () { ctrl.abort(); }, ms || 6000);
           return fetch(url, { signal: ctrl.signal }).then(function (r) {
-            clearTimeout(timer);
             if (!r.ok) throw new Error("http");
             return gbkText(r);
           }, function (e) { clearTimeout(timer); throw e; });
         }
         function fetchJSON2(url, ms) {
+          /* 超时覆盖响应体读取：不在响应头到达时清 timer，body 挂起也能 abort 走兜底 */
           var ctrl = new AbortController();
           var timer = setTimeout(function () { ctrl.abort(); }, ms || 7000);
           return fetch(url, { signal: ctrl.signal }).then(function (r) {
-            clearTimeout(timer);
             if (!r.ok) throw new Error("http");
             return r.json();
           }, function (e) { clearTimeout(timer); throw e; });
@@ -7003,6 +7027,8 @@
         injectFavButtons();
         initSettings();
         renderWatch();
+        /* 小脚本先切过去的栏目（本脚本登记前用户已点）在这里补渲染 */
+        if (currentPage !== "home") window.__csPageExtra(currentPage);
       })();
     </script>
   <script>
