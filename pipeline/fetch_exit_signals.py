@@ -80,8 +80,12 @@ PACE_S = 2.0  # seconds between Eastmoney push2/push2his calls
 # Rate-limit backoff: after a Push2RateLimitError, Eastmoney extends the
 # ban if we keep calling ("等待期间不要重复调用"). So a limited run writes
 # a marker and later runs within this window exit without calling anything.
-RATELIMIT_BACKOFF_S = 45 * 60
+RATELIMIT_BACKOFF_S = 6 * 3600
 RATELIMIT_MARKER = os.path.join(DATA, ".exit_signals_ratelimited")
+# Shared push2 circuit breaker (2026-12-12): fundflow/exit-signals/retry
+# all respect this marker. Retrying every 30 min kept renewing the ban
+# overnight; 6h of silence lets it expire.
+PUSH2_MARKER = os.path.join(DATA, ".push2_ratelimited")
 # Constituent cache for the Tencent fallback (see module docstring).
 CONS_CACHE = os.path.join(DATA, "board_cons_cache.json")
 CONS_CACHE_MAX_AGE_DAYS = 7
@@ -96,19 +100,23 @@ _PUSH2_BANNED = False
 
 
 def _rate_limited_recently():
-    try:
-        age = time.time() - os.path.getmtime(RATELIMIT_MARKER)
-        return age < RATELIMIT_BACKOFF_S
-    except OSError:
-        return False
+    for marker in (RATELIMIT_MARKER, PUSH2_MARKER):
+        try:
+            age = time.time() - os.path.getmtime(marker)
+            if age < RATELIMIT_BACKOFF_S:
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def _mark_rate_limited():
-    try:
-        with open(RATELIMIT_MARKER, "w", encoding="utf-8") as f:
-            f.write(datetime.now().isoformat())
-    except OSError:
-        pass
+    for marker in (RATELIMIT_MARKER, PUSH2_MARKER):
+        try:
+            with open(marker, "w", encoding="utf-8") as f:
+                f.write(datetime.now().isoformat())
+        except OSError:
+            pass
 
 
 def log(msg):
