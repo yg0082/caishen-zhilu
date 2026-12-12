@@ -123,21 +123,22 @@ def trading_days():
 
 def load_prob_raw(day, codes):
     """用实盘模型给当日指定代码打原始概率 prob_raw。
-    v5 (2026-12-08 fix): 375 特征 = model_feature_list_v3.json,
-    features_live.parquet (39 个 v2 特征) + alpha158_live.parquet
-    (336 个 Alpha158 因子) 按 (code, date) 合并, 与 score_daily_v5.py
-    同款。返回 sigmoid 后的 ranker 分数 (落在 0-1 之间, 与 v2 时代的
-    概率口径一致; 信号 A 用 <0.40 判断)。之前错在读 v2 清单 (39 列)
-    喂 375 列的模型, LightGBM 列数不符拒绝打分, 自 12-04 换 v5 起
-    A 族一直失效。模型不可用则返回 {} (信号 A 跳过)。"""
+    基础 375 特征 = v3 清单（39 v2 + 336 Alpha158）；v6_holders 为
+    379 列，再合并当日 holders 4 列。version/n_features/booster/清单必须成对，
+    与 score_daily_v5.py 同款。返回 sigmoid 后的 ranker 分数。模型或 holders
+    校验失败直接抛错阻止本次持仓信号计算，不再静默跳过信号 A。"""
     try:
         import lightgbm as lgb
-        feats_list = json.load(open(os.path.join(DATA, "model_feature_list_v3.json"),
-                                    encoding="utf-8"))
+        from model_features import ModelFeatureError, feature_list_for_meta, feature_matrix
+        meta = json.load(open(os.path.join(DATA, "live_model", "meta.json"),
+                              encoding="utf-8"))
         v2_list = json.load(open(os.path.join(DATA, "model_feature_list_v2.json"),
                                  encoding="utf-8"))
-        a158_list = [c for c in feats_list if c not in set(v2_list)]
         booster = lgb.Booster(model_file=os.path.join(DATA, "live_model", "model.txt"))
+        feats_list = feature_list_for_meta(DATA, meta, booster)
+        if feats_list[:39] != v2_list:
+            raise ModelFeatureError("持仓清单前 39 列与 v2 清单不一致")
+        a158_list = feats_list[39:375]
         ds = pd.Timestamp(day)
         t = pq.read_table(f"{DATA}/features_live.parquet",
                           columns=["code", "date"] + v2_list)
@@ -155,13 +156,15 @@ def load_prob_raw(day, codes):
         d2 = d2[(d2["date"] == ds) & (d2["code"].isin(set(codes)))]
         df = df.merge(d2, on=["code", "date"], how="left")
         df = df.drop_duplicates(subset=["code", "date"], keep="last")
-        X = df[feats_list].to_numpy(dtype=np.float32)
+        X, df = feature_matrix(df, DATA, day, feats_list)
         raw = booster.predict(X)
         prob_raw = 1.0 / (1.0 + np.exp(-np.asarray(raw, dtype=np.float64)))
+        if len(prob_raw) != len(df) or not np.isfinite(prob_raw).any():
+            raise ModelFeatureError("持仓模型概率为空或全非有限值")
         return dict(zip(df["code"], np.asarray(prob_raw, dtype=float)))
     except Exception as e:
-        print(f"prob_raw unavailable: {e}")
-        return {}
+        print(f"FAILED: prob_raw unavailable: {e}", file=sys.stderr)
+        raise
 
 
 def load_board_top5(day):
