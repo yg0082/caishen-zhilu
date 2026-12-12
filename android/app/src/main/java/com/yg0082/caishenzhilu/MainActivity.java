@@ -177,15 +177,8 @@ public class MainActivity extends Activity {
     // 3.8：页面打包进 APP 本地打开，秒开不依赖网络；后台下载新版页面，
     // 下次打开自动用新版（数据仍由页面里的 app-data 更新器拉取）。
     private void loadLocalPage() {
-        File cached = new File(getFilesDir(), "index.html");
-        if (cached.exists() && cached.length() > 100000) {
-            webView.loadUrl("file://" + cached.getAbsolutePath() + "?app=3.9");
-        } else {
-            webView.loadUrl("file:///android_asset/index.html?app=3.9");
-        }
-        new Thread(new Runnable() {
-            @Override public void run() { downloadLatestPage(); }
-        }).start();
+        // 页面随安装包走，改版只推送版本消息、客户端安装新版（用户 2026-12-12 定）
+        webView.loadUrl("file:///android_asset/index.html?app=3.10");
     }
 
     private void downloadLatestPage() {
