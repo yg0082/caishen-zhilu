@@ -16,6 +16,8 @@
   5. 在 </body> 前追加更新器脚本：当 app-data.js 的日期新于内嵌日期时，
      刷新静态部分（准确率、数量、日期、持仓卡片、页脚），再调 quoteRefresh() 重拉实时价。
      JS 渲染的部分（候选表、优选、图形）不需要更新器——守卫已让主脚本直接用新数据渲染。
+  6. 设置页白色版本行只显示「版本 X」：空间导出若仍是「最新版本」标签，固定改回「版本」，
+     并断言最终只有一处正确标签（绿色「已是最新版本。」提示不受影响）。
 
 用法：venv/bin/python tools/adapt_index.py [--export PATH] [--out PATH]
 """
@@ -292,6 +294,19 @@ def main():
 
     # 5. 更新器脚本放在 </body> 前
     html = replace_once(html, '</body>', UPDATER.strip() + '\n</body>', "</body>")
+
+    # 6. 白色版本行标签防回退（2026-12-12 用户定：只写「版本 X」，不写「最新版本 X」）
+    old_label = '最新版本 <span class="num" id="set-ver-app">'
+    new_label = '版本 <span class="num" id="set-ver-app">'
+    if old_label in html:
+        html = replace_once(html, old_label, new_label, "white version label")
+    if html.count(new_label) != 1 or old_label in html:
+        raise SystemExit(
+            "adapt failed: 白色版本行标签应为「版本」且只出现 1 次，实际正确标签 %d 次、旧标签 %d 次"
+            % (html.count(new_label), html.count(old_label))
+        )
+    html = html.replace('「最新版本」一行', '「版本」一行')
+    html = html.replace('不写进「最新版本」行', '不写进「版本」行')
 
     with open(out, "w", encoding="utf-8") as f:
         f.write(html)
