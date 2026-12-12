@@ -14,6 +14,11 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.DownloadListener;
+import android.app.DownloadManager;
+import android.content.Context;
+import android.net.Uri;
+import android.os.Environment;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -166,6 +171,20 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient());
+        webView.setDownloadListener(new DownloadListener() {
+            @Override public void onDownloadStart(String url, String userAgent,
+                    String contentDisposition, String mimeType, long contentLength) {
+                try {
+                    DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                    req.setMimeType("application/vnd.android.package-archive");
+                    req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    String name = url.substring(url.lastIndexOf('/') + 1);
+                    req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+                    DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                    dm.enqueue(req);
+                } catch (Throwable ignored) {}
+            }
+        });
         if (savedInstanceState == null) {
             loadLocalPage();
         } else {
@@ -178,7 +197,7 @@ public class MainActivity extends Activity {
     // 下次打开自动用新版（数据仍由页面里的 app-data 更新器拉取）。
     private void loadLocalPage() {
         // 页面随安装包走，改版只推送版本消息、客户端安装新版（用户 2026-12-12 定）
-        webView.loadUrl("file:///android_asset/index.html?app=3.11");
+        webView.loadUrl("file:///android_asset/index.html?app=3.12");
     }
 
     private void downloadLatestPage() {
