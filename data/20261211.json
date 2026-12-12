@@ -2984,9 +2984,10 @@
   "base_oc": 0.6997380484610347
  },
  "accuracy_backtest": {
-  "oc": 37.89,
-  "old": 31.99,
-  "n": 322,
-  "note": "v3 样本外实测"
+  "oc": 45.71,
+  "old": 41.26,
+  "main2026": 47.53,
+  "version": "v6_holders",
+  "note": "v6_holders 样本外实测"
  }
 }
