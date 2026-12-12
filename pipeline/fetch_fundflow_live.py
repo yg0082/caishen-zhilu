@@ -44,11 +44,35 @@ PULLED_AT = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:
 
 # 主源 + 后备（同接口同参数，只换主机）。push2 只返回当日一行，够用：
 # live 文件已有历史，合并按 (code,date) 去重，只需当日行。
-# 2026-12-09 从主版同步：主源 push2his 当晚全量失败，后备 push2 实测 5/5 通。
 URL_HIS = "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
 URL_RT = "https://push2.eastmoney.com/api/qt/stock/fflow/daykline/get"
 HOSTS = [("push2his", URL_HIS, "em_fflow_daykline"),
          ("push2", URL_RT, "em_fflow_daykline_push2")]
+
+# Shared push2 circuit breaker (2026-12-12): Eastmoney extends the ban
+# if we keep calling. Marker fresh (<6h) -> skip entirely; mass failure
+# at run start -> write marker and abort instead of bombarding 3000 codes.
+PUSH2_MARKER = os.path.join(DATA, ".push2_ratelimited")
+PUSH2_BACKOFF_S = 6 * 3600
+
+
+def _push2_backoff_active():
+    for marker in (PUSH2_MARKER,
+                   os.path.join(DATA, ".exit_signals_ratelimited")):
+        try:
+            if time.time() - os.path.getmtime(marker) < PUSH2_BACKOFF_S:
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _mark_push2_limited():
+    try:
+        with open(PUSH2_MARKER, "w", encoding="utf-8") as f:
+            f.write(datetime.now().isoformat())
+    except OSError:
+        pass
 
 lock = threading.Lock()
 
@@ -109,6 +133,10 @@ def fetch_one(code, market):
 
 def main():
     day, codes = parse_args(sys.argv)
+    if not codes and _push2_backoff_active():
+        print("push2 circuit breaker active (<6h since rate limit); "
+              "skip fundflow fetch", flush=True)
+        return 0
     if codes:
         uni = [(c, 1 if c.startswith("6") else 0) for c in codes]
         print(f"test mode: {len(uni)} codes, day={day} (date only for logging)", flush=True)
@@ -144,6 +172,14 @@ def main():
             if done % 500 == 0:
                 log(f"progress {done}/{len(uni)} ok={ok} fail={fail} "
                     f"elapsed={time.time()-t0:.0f}s")
+            if ok == 0 and fail >= 50:
+                # Mass failure at start = rate limit. Stop bombarding,
+                # trip the shared circuit breaker for 6h.
+                _mark_push2_limited()
+                log(f"CIRCUIT BREAKER: {fail} fails, 0 ok; aborting "
+                    f"fundflow fetch, push2 backoff 6h")
+                ex.shutdown(wait=False, cancel_futures=True)
+                break
     total = None
     if frames:
         new_df = pd.concat(frames, ignore_index=True)
