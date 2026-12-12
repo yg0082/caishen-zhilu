@@ -61,8 +61,8 @@ UPDATER = r"""
       ' 结算，' + d.accuracy_live.n + ' 笔）：主口径（开盘买、收盘看）' + pct(d.accuracy_live.oc) +
       '，原口径（收盘到收盘）' + pct(d.accuracy_live.old) + '；' +
       d.accuracy_backtest.note + '：主口径 ' + d.accuracy_backtest.oc +
-      '%，原口径 ' + d.accuracy_backtest.old + '%（' + d.accuracy_backtest.n +
-      ' 笔）——按规则选，选出来多少就是多少，目前还谈不上有把握。';
+      '%（2026 年 ' + d.accuracy_backtest.main2026 + '%），原口径 ' +
+      d.accuracy_backtest.old + '%——按规则选，选出来多少就是多少，目前还谈不上有把握。';
   }
   /* 数量 */
   var uni = $('[data-count="universe"]');
@@ -205,8 +205,13 @@ def main():
                         '<div class="n num" data-count="universe">3,002&nbsp;只</div>', "universe count")
     html = replace_once(html, '<div class="n num">30&nbsp;只</div><div class="l">候选股</div>',
                         '<div class="n num" data-count="candidates">30&nbsp;只</div><div class="l">候选股</div>', "candidates count")
-    html = replace_once(html, '<div class="n red num">37.89%</div>',
-                        '<div class="n red num" data-acc="oc">37.89%</div>', "accuracy main")
+    # 决策准确率统计格: 数值跟模型走 (MODEL_ACC), 锚点只认结构不认数字
+    html, _n = re.subn(
+        r'<div class="n red num" data-model-acc="main">[^<]*</div>',
+        '<div class="n red num" data-model-acc="main" data-acc="oc">45.71%</div>',
+        html, count=1)
+    if _n != 1:
+        raise SystemExit("adapt failed: accuracy main 出现 %d 次" % _n)
     html = replace_once(html, '<li><b>准确率口径：</b>',
                         '<li data-note="accuracy"><b>准确率口径：</b>', "accuracy note")
     html = replace_once(html, '<p class="w-sub">',
