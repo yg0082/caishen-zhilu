@@ -2182,7 +2182,7 @@
       <div class="card">
         <h3>版本更新</h3>
         <div class="set-row">
-          <div class="t"><div class="h">模型版本 <span class="num" id="set-ver-model">—</span></div><div class="h" style="margin-top:4px;">最新版本 <span class="num" id="set-ver-app">—</span></div></div>
+          <div class="t"><div class="h">模型版本 <span class="num" id="set-ver-model">—</span></div><div class="h" style="margin-top:4px;">版本 <span class="num" id="set-ver-app">—</span></div></div>
           <button type="button" class="set-btn" id="set-check-update">检查更新</button>
         </div>
         <div class="set-row">
@@ -2662,10 +2662,10 @@
       // 总体汇报「准确率口径」与两处「决策准确率」统计格都从这里渲染，模型升级只改这一处，不要再写死进正文。
       var MODEL_ACC = { version: "v6_holders", main: 0.4571, main2026: 0.4753, orig: 0.4126 };
 
-      // APP 内嵌兜底版本号：设置页「最新版本」一行显示已安装版本（?app= 参数，
+      // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "3.19";
+      var APP_VERSION = "3.20";
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按综合分从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -7118,11 +7118,11 @@
         function initSettings() {
           var ver = (typeof MODEL_ACC !== "undefined" && MODEL_ACC.version) ? MODEL_ACC.version : "";
           $("set-ver-model").textContent = ver || "—";
-          // 检查更新：「最新版本」一行显示已安装版本，读 APP 壳打开网页时带的
+          // 检查更新：「版本」一行显示已安装版本，读 APP 壳打开网页时带的
           // ?app=版本号（没有参数即网页版，显示页面内嵌的 APP_VERSION，同步过去
           // 就是新版，点检查显示已是最新版本）；后台最新版本现拉 version.json
           // （{"version":"3.9"}，带时间戳防缓存）只用来比对和绿字提示，
-          // 不写进「最新版本」行：国内优先，
+          // 不写进「版本」行：国内优先，
           // 先拉联通云国内地址，失败再拉 GitHub raw 地址，再失败拉自有域名原地址。
           // 自动检查开着时进设置页就查：
           // 已安装低于最新，下面绿色提示区出带版本号的下载链接，常驻到离开设置页；
