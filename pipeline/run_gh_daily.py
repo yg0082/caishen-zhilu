@@ -152,6 +152,12 @@ def main():
     if not results["alpha158"]:
         log(f"RESULTS {results}")
         return 1
+    # holders 填充必须在打分与增量打包之前；失败中止，禁止 379 全 NaN 打分。
+    results["holders_feat"] = run_step(
+        "holders_feat", "build_holders_daily.py", [day], abort_on_fail=True)
+    if not results["holders_feat"]:
+        log(f"RESULTS {results} total {time.time() - T0:.0f}s")
+        return 1
     run_step("freshness", "verify_model_freshness.py", [])
     results["score"] = run_step("score", "score_daily_v5.py", [day])
     pkg_ok = run_step("package_inc", "package_incremental.py", [])
@@ -192,7 +198,7 @@ def main():
         log(f"STEP app_data: EXCEPTION {e!r}")
         results["app_data"] = False
     log(f"RESULTS {results} total {time.time() - T0:.0f}s")
-    core = ["collect", "features", "alpha158", "score", "board",
+    core = ["collect", "features", "alpha158", "holders_feat", "score", "board",
             "analysis", "tracking", "space_update", "app_data"]
     return 0 if all(results.get(k) for k in core) else 1
 
