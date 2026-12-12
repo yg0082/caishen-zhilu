@@ -120,6 +120,8 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
         settings.setDatabaseEnabled(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setSupportZoom(true);
@@ -177,9 +179,9 @@ public class MainActivity extends Activity {
     private void loadLocalPage() {
         File cached = new File(getFilesDir(), "index.html");
         if (cached.exists() && cached.length() > 100000) {
-            webView.loadUrl("file://" + cached.getAbsolutePath() + "?app=3.8");
+            webView.loadUrl("file://" + cached.getAbsolutePath() + "?app=3.9");
         } else {
-            webView.loadUrl("file:///android_asset/index.html?app=3.8");
+            webView.loadUrl("file:///android_asset/index.html?app=3.9");
         }
         new Thread(new Runnable() {
             @Override public void run() { downloadLatestPage(); }
