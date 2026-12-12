@@ -2256,6 +2256,67 @@
 
     <script src="data/app-data.js"></script>
     <script>
+    /* 每日数据国内优先自动拉取（2026-12-12）：页面打开后先拉联通云 8080 的
+       data/app-data.js（3 秒超时），失败换 CF 国外线路；拉到的日期新于当前
+       数据就存 localStorage 并刷新一次，刷新时在主脚本前 eval 缓存，
+       靠 window.X || 内嵌 守卫用新数据渲染。拉不到就用内嵌快照，不报错。
+       https 页面不能拉 http（混合内容拦截），直接走 CF；APP 的 file:// 页面走国内优先。 */
+    (function () {
+      var KEY = 'cs_app_data_cache_v1';
+      function dateOf(t) {
+        var m = /window\.APP_DATA\s*=\s*\{\s*"date"\s*:\s*"(\d{8})"/.exec(t || '');
+        return m ? m[1] : '';
+      }
+      function embDate() {
+        var emb = document.querySelector('meta[name="app-embedded-date"]');
+        return emb ? emb.getAttribute('content').replace(/-/g, '') : '';
+      }
+      try {
+        var cached = localStorage.getItem(KEY);
+        if (cached) {
+          var cd = dateOf(cached);
+          var cur = (window.APP_DATA && window.APP_DATA.date) || '';
+          if (cd && cd > cur && cd > embDate()) { (0, eval)(cached); }
+          else if (cd && cd <= embDate()) { localStorage.removeItem(KEY); }
+        }
+      } catch (e) {}
+      function fetchText(url, ms) {
+        return new Promise(function (res, rej) {
+          var ctrl = ('AbortController' in window) ? new AbortController() : null;
+          var to = setTimeout(function () { if (ctrl) ctrl.abort(); rej(new Error('timeout')); }, ms);
+          fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'no-store' }).then(function (r) {
+            clearTimeout(to);
+            if (!r.ok) throw new Error('http ' + r.status);
+            return r.text();
+          }).then(res, rej);
+        });
+      }
+      function tryLoad() {
+        var cur = (window.APP_DATA && window.APP_DATA.date) || '';
+        var base = cur > embDate() ? cur : embDate();
+        var urls = [];
+        if (location.protocol !== 'https:') urls.push('http://59.80.20.126:8080/data/app-data.js?t=' + Date.now());
+        urls.push('https://caishen.yanggang.eu.org/data/app-data.js?t=' + Date.now());
+        var i = 0;
+        (function next() {
+          if (i >= urls.length) return;
+          fetchText(urls[i++], 3000).then(function (t) {
+            var d = dateOf(t);
+            if (d && d > base && t.length < 2000000 && t.indexOf('window.APP_DATA') >= 0) {
+              var saved = false;
+              try { localStorage.setItem(KEY, t); saved = dateOf(localStorage.getItem(KEY)) === d; } catch (e) {}
+              var already = false;
+              try { already = sessionStorage.getItem('cs_reloaded_for') === d; sessionStorage.setItem('cs_reloaded_for', d); } catch (e) {}
+              if (saved && !already) location.reload();
+            } else if (!d) { next(); }
+          }).catch(next);
+        })();
+      }
+      if (document.readyState === 'complete') setTimeout(tryLoad, 300);
+      else window.addEventListener('load', function () { setTimeout(tryLoad, 300); });
+    })();
+    </script>
+    <script>
       /* 底部四栏目切换：紧跟导航 HTML 立即绑定，不依赖后面的大脚本和任何网络请求。
          无代理、行情接口挂起、后面脚本报错时，四栏目照样能切；各栏目自己的渲染
          （自选列表、战绩账本）由后面大脚本登记的 __csPageExtra 补上，登记前点
@@ -2604,7 +2665,7 @@
       // APP 内嵌兜底版本号：设置页「最新版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "3.18";
+      var APP_VERSION = "3.19";
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按综合分从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
