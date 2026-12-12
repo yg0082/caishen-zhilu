@@ -2594,7 +2594,7 @@
 
       // APP 内嵌兜底版本号：设置页「最新版本」先显示它，检查更新拉到后台 version.json 后
       // 改显示后台版本号，拉不到仍显示它。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "3.12";
+      var APP_VERSION = "3.13";
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按综合分从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -7050,9 +7050,11 @@
           $("set-ver-app").textContent =
             (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "—";
           // 检查更新：已安装版本读 APP 壳打开网页时带的 ?app=版本号（没有参数即网页版，
-          // 同步过去就是新版，点检查显示已是最新版本）；最新版本现拉服务器上的
-          // version.json（{"version":"3.9"}，带时间戳防缓存）显示在「最新版本」行，
-          // 拉不到时该行显示页面内嵌的 APP_VERSION。自动检查开着时进设置页就查：
+          // 同步过去就是新版，点检查显示已是最新版本）；最新版本现拉 version.json
+          // （{"version":"3.9"}，带时间戳防缓存）显示在「最新版本」行：先拉 GitHub
+          // raw 地址（APP 里页面是本地文件打开，拉自有域名会被跨域拦，raw 地址
+          // 允许跨域），失败再试自有域名原地址；都拉不到时该行显示页面内嵌的
+          // APP_VERSION。自动检查开着时进设置页就查：
           // 已安装低于最新，下面绿色提示区出带版本号的下载链接，常驻到离开设置页；
           // 已是最新（或 APP 里拉不到、格式不对的检查失败）只显示 3 秒。
           function cmpVersion(a, b) {
@@ -7109,21 +7111,32 @@
             clearTimeout(updateMsgTimer);
             msg.hidden = false;
             msg.textContent = "正在检查…";
-            var ctrl = new AbortController();
-            var timer = setTimeout(function () { ctrl.abort(); }, 8000);
-            fetch("https://caishen.yanggang.eu.org/version.json?t=" + Date.now(),
-                  { signal: ctrl.signal, cache: "no-store" })
-              .then(function (r) {
-                if (!r.ok) throw new Error("http");
-                return r.json();
+            function fetchVersion(url) {
+              var ctrl = new AbortController();
+              var timer = setTimeout(function () { ctrl.abort(); }, 8000);
+              return fetch(url, { signal: ctrl.signal, cache: "no-store" })
+                .then(function (r) {
+                  if (!r.ok) throw new Error("http");
+                  return r.json();
+                })
+                .then(function (j) {
+                  clearTimeout(timer);
+                  var raw = (j && j.version != null) ? String(j.version) : "";
+                  var m = /^v?(\d+(?:\.\d+)*)$/i.exec(raw.trim());
+                  if (!m) throw new Error("bad version");
+                  return m[1];
+                })
+                .catch(function (e) {
+                  clearTimeout(timer);
+                  throw e;
+                });
+            }
+            fetchVersion("https://raw.githubusercontent.com/yg0082/caishen-zhilu/main/version.json?t=" + Date.now())
+              .catch(function () {
+                return fetchVersion("https://caishen.yanggang.eu.org/version.json?t=" + Date.now());
               })
-              .then(function (j) {
-                clearTimeout(timer);
+              .then(function (latest) {
                 updateChecking = false;
-                var raw = (j && j.version != null) ? String(j.version) : "";
-                var m = /^v?(\d+(?:\.\d+)*)$/i.exec(raw.trim());
-                if (!m) throw new Error("bad version");
-                var latest = m[1];
                 $("set-ver-app").textContent = latest;
                 if (currentPage !== "settings") { hideUpdateMsg(); return; }
                 // 只有已安装严格低于后台最新才提示有新版；装上新版后
@@ -7135,7 +7148,6 @@
                 }
               })
               .catch(function () {
-                clearTimeout(timer);
                 updateChecking = false;
                 $("set-ver-app").textContent =
                   (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "—";
