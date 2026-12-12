@@ -41,6 +41,8 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
+from model_features import ModelFeatureError, feature_list_for_meta, feature_matrix
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("CAISHEN_DATA_DIR") or os.path.join(BASE, "data")
 MODEL_DIR = os.path.join(DATA, "live_model")
@@ -68,11 +70,11 @@ def load_model():
     if os.path.exists(cal_path):
         with open(cal_path, "rb") as f:
             cal = pickle.load(f)
-    # 2026-12-03 Alpha158 上线: 375 特征 (39 v2 + 336 Alpha158)。
-    # 注意：v3 清单就是 v5 模型的清单（375 列），不是旧版；清单与模型是两个版本号。
-    with open(os.path.join(DATA, "model_feature_list_v3.json"),
-              encoding="utf-8") as f:
-        feats_list = json.load(f)
+    # v5=375 列（v3 清单），v6_holders=379 列（v3+holders 清单）。
+    # version/n_features/booster 列数/清单顺序任一不一致都直接报错。
+    feats_list = feature_list_for_meta(DATA, meta, booster)
+    log(f"live model {meta.get('version')} n_features={meta.get('n_features')} "
+        f"cutoff={meta.get('cutoff')}")
     return meta, booster, cal, feats_list
 
 
@@ -205,14 +207,17 @@ def settle(prev_date, today, codes_main):
 
 
 def score_today(today, meta, booster, cal, feats_list):
-    """给今天的特征打分, 出明日名单。375 特征 = features_live.parquet 的 39 个
-    v2 特征 + alpha158_live.parquet 的 336 个 Alpha158 因子/Rank, 按 (code,date)
-    合并。ranker 分数 prob_raw 直接用于排序取前 10; 展示用 prob 是 Platt 校准值
+    """给今天的特征打分, 出明日名单。基础 375 特征 = features_live.parquet
+    的 39 个 v2 特征 + alpha158_live.parquet 的 336 个 Alpha158 因子/Rank；
+    v6_holders 再按 code 合并 holders_feat_live.parquet 当日 4 列。
+    ranker 分数 prob_raw 直接用于排序取前 10; 展示用 prob 是 Platt 校准值
     (先对分数取 sigmoid 再进 calibrator)。"""
     today_ts = pd.Timestamp(today)
     v2_list = json.load(open(os.path.join(DATA, "model_feature_list_v2.json"),
                              encoding="utf-8"))
-    a158_list = [c for c in feats_list if c not in set(v2_list)]
+    if len(feats_list) not in (375, 379) or feats_list[:39] != v2_list:
+        raise ModelFeatureError("打分清单前 39 列与 v2 清单不一致")
+    a158_list = feats_list[39:375]
     assert len(v2_list) == 39 and len(a158_list) == 336
     tod_v2 = None
     p = os.path.join(DATA, "features_live.parquet")
@@ -229,19 +234,19 @@ def score_today(today, meta, booster, cal, feats_list):
         df["date"] = pd.to_datetime(df["date"])
         tod_a = df[df["date"] == today_ts]
     if tod_v2 is None or len(tod_v2) == 0:
-        log(f"no feature rows for {today_ts.date()}; cannot score")
-        return None
+        raise ModelFeatureError(f"no feature rows for {today_ts.date()}; cannot score")
     if tod_a is None or len(tod_a) == 0:
-        log(f"no Alpha158 rows for {today_ts.date()}; cannot score")
-        return None
+        raise ModelFeatureError(f"no Alpha158 rows for {today_ts.date()}; cannot score")
     tod = tod_v2.merge(tod_a, on=["code", "date"], how="left")
     tod = tod.drop_duplicates(subset=["code", "date"], keep="last")
     if len(tod) == 0:
-        log(f"no feature rows for {today_ts.date()}; cannot score")
-        return None
-    X = tod[feats_list].to_numpy(dtype=np.float32)
+        raise ModelFeatureError(f"no feature rows for {today_ts.date()}; cannot score")
+    X, tod = feature_matrix(tod, DATA, today_ts, feats_list)
     prob_raw = booster.predict(X)
     prob = cal.predict(_sigmoid(prob_raw)) if cal is not None else _sigmoid(prob_raw)
+    if len(prob_raw) != len(tod) or not np.isfinite(prob_raw).any() \
+            or not np.isfinite(prob).any():
+        raise ModelFeatureError("模型概率为空或全非有限值，拒绝写名单")
     tod = tod.assign(prob_raw=prob_raw.astype(np.float32),
                      prob=np.asarray(prob, dtype=np.float32))
     # 第二期第 1 轮: 按原始概率降序取前 10, 不设阈值 (没有阈值就没有零候选)。
@@ -289,7 +294,10 @@ def main():
         log(f"ERROR: live model not available ({e}); "
             "run train_live_daily.py first")
         return 1
-    score_today(today, meta, booster, cal, feats_list)
+    top = score_today(today, meta, booster, cal, feats_list)
+    if top is None or len(top) == 0:
+        log("ERROR: scoring produced no picks; refusing silent success")
+        return 1
     log(f"DONE total {time.time() - T0:.0f}s")
     return 0
 
