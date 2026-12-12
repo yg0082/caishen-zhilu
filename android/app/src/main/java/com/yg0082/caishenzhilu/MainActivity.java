@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
                 contentShown = false;
                 if (webView != null) {
                     setContentView(splashView);
-                    webView.loadUrl(HOME_URL + "?t=" + System.currentTimeMillis());
+                    webView.loadUrl(HOME_URL + "?app=3.7&t=" + System.currentTimeMillis());
                 }
             }
         });
@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
         });
         webView.setWebChromeClient(new WebChromeClient());
         if (savedInstanceState == null) {
-            webView.loadUrl(HOME_URL + "?t=" + System.currentTimeMillis());
+            webView.loadUrl(HOME_URL + "?app=3.7&t=" + System.currentTimeMillis());
         } else {
             showContent();
         }
