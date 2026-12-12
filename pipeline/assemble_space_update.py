@@ -27,6 +27,22 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("CAISHEN_DATA_DIR") or os.path.join(BASE, "data")
 
 
+def _model_acc():
+    acc = json.load(open(os.path.join(DATA, "model_accuracy.json"),
+                         encoding="utf-8"))
+    try:
+        meta = json.load(open(os.path.join(DATA, "live_model", "meta.json"),
+                              encoding="utf-8"))
+        if meta.get("version") != acc.get("version"):
+            print(f"WARNING model_accuracy version {acc.get('version')} "
+                  f"!= live meta {meta.get('version')}; update "
+                  f"data/model_accuracy.json")
+    except Exception as e:
+        print(f"WARNING cannot check live meta version: {e}")
+    return {"version": acc["version"], "main": acc["main"],
+            "main2026": acc["main2026"], "orig": acc["orig"]}
+
+
 def main():
     arg = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].isdigit() \
         else date.today().strftime("%Y%m%d")
@@ -97,6 +113,12 @@ def main():
         # board files -> omit, never block the update.
         "sim_universe": board.get("sim_universe"),
         "charts": {"dates": charts_raw["dates"], "codes": codes},
+        # 2026-12-12: model version + out-of-sample accuracy for the
+        # space MODEL_ACC block. Single source data/model_accuracy.json,
+        # cross-checked against live meta version; refresh must render
+        # MODEL_ACC from this, never hardcode version/accuracy in prose
+        # (stale v3 37.89% sat in the intro until 2026-12-12).
+        "model_acc": _model_acc(),
     }
     # 2026-12-08: per-stock analysis (detail page), funnel, exit signals.
     # build_stock_analysis is called inline so every run_chain refresh
