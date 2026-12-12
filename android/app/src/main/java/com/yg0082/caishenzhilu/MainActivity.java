@@ -15,6 +15,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
+import android.content.Intent;
+import android.os.Build;
+import android.provider.Settings;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.net.Uri;
@@ -185,6 +189,7 @@ public class MainActivity extends Activity {
                 } catch (Throwable ignored) {}
             }
         });
+        webView.addJavascriptInterface(new JsBridge(), "Android");
         if (savedInstanceState == null) {
             loadLocalPage();
         } else {
@@ -197,7 +202,108 @@ public class MainActivity extends Activity {
     // 下次打开自动用新版（数据仍由页面里的 app-data 更新器拉取）。
     private void loadLocalPage() {
         // 页面随安装包走，改版只推送版本消息、客户端安装新版（用户 2026-12-12 定）
-        webView.loadUrl("file:///android_asset/index.html?app=3.15");
+        webView.loadUrl("file:///android_asset/index.html?app=3.20");
+    }
+
+    // 3.17：页面点绿字 -> 桥接后台下载 APK（国内 8080 优先，失败自动换国外
+    // 备用链接重试一次），边下边回调页面进度条，下完自动弹系统安装界面。
+    private volatile boolean downloading = false;
+
+    public class JsBridge {
+        @JavascriptInterface
+        public void downloadApk(final String url, final String fallbackUrl, final String fileName) {
+            if (downloading) return;
+            downloading = true;
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        String name = (fileName == null || fileName.contains("/")
+                                || fileName.contains("..")) ? "caishen-zhilu.apk" : fileName;
+                        File dst = new File(getCacheDir(), name);
+                        // 已有完整包（上次下完取消了安装）直接弹安装，不重复下载
+                        if (!(dst.exists() && dst.length() > 100000)) {
+                            try {
+                                downloadTo(url, dst);
+                            } catch (Throwable e1) {
+                                if (fallbackUrl == null || fallbackUrl.equals(url)) throw e1;
+                                downloadTo(fallbackUrl, dst);
+                            }
+                        }
+                        jsCallback("window.__dlDone&&window.__dlDone()");
+                        installApk(dst);
+                    } catch (Throwable e) {
+                        jsCallback("window.__dlError&&window.__dlError('下载失败')");
+                    } finally {
+                        downloading = false;
+                    }
+                }
+            }).start();
+        }
+    }
+
+    private void downloadTo(String url, File dst) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(30000);
+        c.setInstanceFollowRedirects(true);
+        int code = c.getResponseCode();
+        if (code < 200 || code >= 300) throw new Exception("http " + code);
+        long total = c.getContentLength();
+        File tmp = new File(dst.getParentFile(), dst.getName() + ".tmp");
+        InputStream in = c.getInputStream();
+        FileOutputStream out = new FileOutputStream(tmp);
+        byte[] buf = new byte[16384];
+        long done = 0;
+        int n;
+        int lastPct = -1;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+            done += n;
+            if (total > 0) {
+                int pct = (int) (done * 100 / total);
+                if (pct != lastPct) {
+                    lastPct = pct;
+                    jsCallback("window.__dlProgress&&window.__dlProgress(" + pct + ")");
+                }
+            }
+        }
+        out.close();
+        in.close();
+        if (tmp.length() <= 100000) {
+            tmp.delete();
+            throw new Exception("file too small");
+        }
+        if (dst.exists()) dst.delete();
+        if (!tmp.renameTo(dst)) throw new Exception("rename failed");
+    }
+
+    private void installApk(File apk) {
+        // Android 8+ 需用户允许本应用安装未知应用；没允许先去系统设置开，
+        // 页面绿字恢复可点，回来再点直接弹安装（包已下好不重复下）。
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            jsCallback("window.__dlError&&window.__dlError('请先允许财神指路安装应用')");
+            try {
+                Intent si = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                si.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(si);
+            } catch (Throwable ignored) {}
+            return;
+        }
+        Uri uri = Uri.parse("content://" + getPackageName() + ".fileprovider/" + apk.getName());
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(uri, "application/vnd.android.package-archive");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+    }
+
+    private void jsCallback(final String js) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (webView != null) webView.evaluateJavascript(js, null);
+            }
+        });
     }
 
     private void downloadLatestPage() {
