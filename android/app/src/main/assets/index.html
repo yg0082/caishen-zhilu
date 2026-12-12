@@ -1088,8 +1088,8 @@
         --ink-2: #4d6448; --ink-3: #71876c; --line: #b3cbA4;
         --up-soft: #f6e0de; --warn-soft: #f7ecd2; color-scheme: light;
       }
-      html[data-font="small"] body { font-size: 14.5px; }
-      html[data-font="large"] body { font-size: 17.5px; }
+      html[data-font="small"] body { font-size: 14.5px; zoom: 0.9; }
+      html[data-font="large"] body { font-size: 17.5px; zoom: 1.15; }
 
       /* 底部四栏目导航 */
       main { padding-bottom: calc(104px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
@@ -2220,7 +2220,7 @@
       <div class="card">
         <h3>外观</h3>
         <div class="set-row">
-          <div class="t"><div class="h">字体大小</div><div class="d">正文基准字号，调完即时生效。</div></div>
+          <div class="t"><div class="h">字体大小</div><div class="d">全页字体一起放大缩小，调完即时生效并记住。</div></div>
           <div class="rec-tabs" style="margin:0;" role="group" aria-label="字体大小">
             <button type="button" class="ind-tab" data-set-font="small" aria-pressed="false">小</button>
             <button type="button" class="ind-tab" data-set-font="medium" aria-pressed="true">标准</button>
@@ -2665,7 +2665,7 @@
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "3.20";
+      var APP_VERSION = "3.21";
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按综合分从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
