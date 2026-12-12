@@ -18,6 +18,11 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 // 财神指路 2.5：WebView 套壳，只打开 GitHub Pages 上的网页版 APP。
 // 数据每天由管线自动更新，壳本身不用为数据发新版。
@@ -95,7 +100,7 @@ public class MainActivity extends Activity {
                 contentShown = false;
                 if (webView != null) {
                     setContentView(splashView);
-                    webView.loadUrl(HOME_URL + "?app=3.7&t=" + System.currentTimeMillis());
+                    loadLocalPage();
                 }
             }
         });
@@ -160,9 +165,48 @@ public class MainActivity extends Activity {
         });
         webView.setWebChromeClient(new WebChromeClient());
         if (savedInstanceState == null) {
-            webView.loadUrl(HOME_URL + "?app=3.7&t=" + System.currentTimeMillis());
+            loadLocalPage();
         } else {
             showContent();
+        }
+    }
+
+
+    // 3.8：页面打包进 APP 本地打开，秒开不依赖网络；后台下载新版页面，
+    // 下次打开自动用新版（数据仍由页面里的 app-data 更新器拉取）。
+    private void loadLocalPage() {
+        File cached = new File(getFilesDir(), "index.html");
+        if (cached.exists() && cached.length() > 100000) {
+            webView.loadUrl("file://" + cached.getAbsolutePath() + "?app=3.8");
+        } else {
+            webView.loadUrl("file:///android_asset/index.html?app=3.8");
+        }
+        new Thread(new Runnable() {
+            @Override public void run() { downloadLatestPage(); }
+        }).start();
+    }
+
+    private void downloadLatestPage() {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(HOME_URL).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            InputStream in = c.getInputStream();
+            File tmp = new File(getFilesDir(), "index.html.tmp");
+            FileOutputStream out = new FileOutputStream(tmp);
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.close(); in.close();
+            if (tmp.length() > 100000) {
+                File dst = new File(getFilesDir(), "index.html");
+                if (dst.exists()) dst.delete();
+                tmp.renameTo(dst);
+            } else {
+                tmp.delete();
+            }
+        } catch (Throwable ignored) {
+            // 下载失败不影响本地页面使用
         }
     }
 
