@@ -197,7 +197,7 @@ public class MainActivity extends Activity {
     // 下次打开自动用新版（数据仍由页面里的 app-data 更新器拉取）。
     private void loadLocalPage() {
         // 页面随安装包走，改版只推送版本消息、客户端安装新版（用户 2026-12-12 定）
-        webView.loadUrl("file:///android_asset/index.html?app=3.14");
+        webView.loadUrl("file:///android_asset/index.html?app=3.15");
     }
 
     private void downloadLatestPage() {
