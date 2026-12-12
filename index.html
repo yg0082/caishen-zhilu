@@ -64,7 +64,7 @@
         text-align: center;
       }
 
-      /* ---------- 大盘实时（标题下四指数） ---------- */
+      /* ---------- 大盘实时（标题下两指数：上证、深证） ---------- */
       .mkt { margin-bottom: 18px; }
       .mkt-status {
         display: flex; align-items: center; gap: 6px;
@@ -74,9 +74,9 @@
       .mkt-dot.live { background: var(--up); animation: mkt-pulse 1.6s ease-in-out infinite; }
       @keyframes mkt-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
       @media (prefers-reduced-motion: reduce) { .mkt-dot.live { animation: none; } }
-      /* 四个指数逐个上下排：每个指数一张卡，它自己的K线就紧贴在这张卡下面，
-         上证的在上证下面、深证的在深证下面、创业板的在创业板下面、沪深300的在沪深300下面，
-         不再共用一张图挂在四张卡下面切换 */
+      /* 两个指数逐个上下排：每个指数一张卡，它自己的K线就紧贴在这张卡下面，
+         上证的在上证下面、深证的在深证下面，
+         不再共用一张图挂在两张卡下面切换 */
       .mkt-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
       .mkt-card {
         background: var(--surface); border: 1px solid var(--line);
@@ -925,11 +925,11 @@
 
       /* ---------- 响应式布局：手机单列全宽，电脑宽屏铺开 ----------
          手机（<860px）：一切单列，每张K线占满卡宽，横向宽状；
-         平板/小电脑（≥860px）：四指数 2×2，每张卡下面仍是它自己的K线；
+         平板/小电脑（≥860px）：两指数并排两列，每张卡下面仍是它自己的K线；
          电脑（≥1024px）：六个板块按钮放大、等宽铺满整行，内容区放宽到
          1720px 并整体放大字号与间距，左右边与按钮行对齐；总体汇报双列、
          优选与持仓双列、候选表全宽、人工模拟表单双列。手机版不变 */
-      .b1-about { margin-bottom: 14px; }
+      .b1-market { margin-bottom: 14px; }
       /* 第 6 名起的列表直接接在优选前五下面，中间不加标题/说明/更新时间行 */
       .cand-list { margin-top: 12px; }
       .track-sold-h { font-size: 16px; margin: 24px 0 10px; }
@@ -953,7 +953,7 @@
         .card { padding: 20px 24px; }
         .card h3 { font-size: 17px; }
         .plain-list, .news li { font-size: 15.5px; }
-        /* 大盘四指数：卡片与数字一起放大，左右边与下面内容对齐 */
+        /* 大盘两指数：卡片与数字一起放大，左右边与下面内容对齐 */
         .mkt { margin-bottom: 22px; }
         .mkt-status { font-size: 13.5px; margin-bottom: 8px; }
         .mkt-grid { gap: 16px; }
@@ -1090,7 +1090,7 @@
         <h1>财神指路</h1>
       </header>
 
-      <!-- ============ 大盘实时：四指数 ============ -->
+      <!-- ============ 大盘实时：两指数（上证、深证） ============ -->
       <section class="mkt" aria-label="大盘指数">
         <p class="mkt-status"><span class="mkt-dot" id="mkt-dot"></span><span id="mkt-status">大盘 · 12 月 11 日收盘</span></p>
         <div class="mkt-grid" id="mkt-grid">
@@ -1103,16 +1103,6 @@
             <div class="mkt-name">深证成指</div>
             <div class="mkt-val num down" data-mkt="sz399001">10684.36</div>
             <div class="mkt-sub num down"><span data-mkt-pct="sz399001">-1.03%</span><span data-mkt-chg="sz399001">-110.74</span></div>
-          </div>
-          <div class="mkt-card">
-            <div class="mkt-name">创业板指</div>
-            <div class="mkt-val num down" data-mkt="sz399006">2316.96</div>
-            <div class="mkt-sub num down"><span data-mkt-pct="sz399006">-0.96%</span><span data-mkt-chg="sz399006">-22.35</span></div>
-          </div>
-          <div class="mkt-card">
-            <div class="mkt-name">沪深300</div>
-            <div class="mkt-val num down" data-mkt="sh000300">3989.75</div>
-            <div class="mkt-sub num down"><span data-mkt-pct="sh000300">-0.68%</span><span data-mkt-chg="sh000300">-27.20</span></div>
           </div>
         </div>
       </section>
@@ -1129,18 +1119,18 @@
       <!-- ============ 板块一：总体汇报 ============ -->
       <section class="board" id="board1" aria-labelledby="b1-h">
         <h2 id="b1-h">总体汇报</h2>
+        <div class="card b1-about">
+          <h3>关于本模型</h3>
+          <p style="font-size:14.5px;color:var(--ink-2);margin:0 0 8px;">本模型提取了<b style="color:var(--ink);">近三年沪深 A 股的历史数据</b>来训练和<span class="nb">模拟</span>，范围只限<b style="color:var(--ink);">沪深主板</b>，数据包括日线行情、9:25 集合竞价量、主力资金流、龙虎榜机构席位、大宗交易、融资余额、ETF 份额变化、量价与换手、公告事件等。用的是<b style="color:var(--ink);">机器学习模型（LightGBM）</b>：把上面这些指标做成特征喂给模型，让它学什么样的股票第二天更容易涨，输出每只股票「次日涨幅 ≥1% 的概率」。</p>
+          <p style="font-size:14.5px;color:var(--ink-2);margin:0 0 8px;"><b style="color:var(--ink);">训练规则：</b>只用当时已经发生的数据，不偷看未来；按时间滚动训练、样本外验证，回测不过关的指标直接砍掉。选股先过基础筛选——ST、创业板、科创板、北交所排除，停牌、上市太短、流动性太差的剔掉；再看模型概率，<b style="color:var(--ink);">概率 ≥55% 才算达标</b>，高开超过 2% 的执行时剔除。</p>
+          <p style="font-size:14.5px;color:var(--ink-2);margin:0;">每个交易日收盘后，模型自动补齐当天新数据、重新训练、重新打分，<span class="nb">模拟</span>按<b style="color:var(--ink);">次日开盘买入、收盘结算</b>来算准不准，达标标准只有一个：涨幅达到 1% 以上才算命中。下面汇报的就是它最新一期跑出来的结果。</p>
+        </div>
         <div class="card b1-market">
           <p class="b1-market-line">全市场 <b class="num">2,923</b> 只上涨、<span class="num">2,479</span> 只下跌、<span class="num">180</span> 只平盘，涨多跌少；涨停 <b class="num">57</b> 家、跌停 <span class="num">6</span> 家、炸板 <span class="num">15</span> 家。</p>
           <button type="button" class="b1-funnel-line" id="b1-funnel-line" aria-label="跳到人工模拟板块看完整筛选漏斗">
             <span><span data-date-md>12 月 11 日</span>筛选总账：沪深主板 <b class="num" data-funnel="universe">3,054</b>&nbsp;只 → 去涨停 <b class="num" data-funnel="excluded">52</b>&nbsp;只 → 可买 <b class="num" data-funnel="after">3,002</b>&nbsp;只 → <span class="nb">候选池</span>前 <b class="num" data-funnel="candidate">30</b>&nbsp;只 → <span class="nb">优选前 <b class="num red" data-funnel="top5">5</b></span>&nbsp;只</span>
             <span class="b1-funnel-go">看完整筛选漏斗 ›</span>
           </button>
-        </div>
-        <div class="card b1-about">
-          <h3>关于本模型</h3>
-          <p style="font-size:14.5px;color:var(--ink-2);margin:0 0 8px;">本模型提取了<b style="color:var(--ink);">近三年沪深 A 股的历史数据</b>来训练和<span class="nb">模拟</span>，范围只限<b style="color:var(--ink);">沪深主板</b>，数据包括日线行情、9:25 集合竞价量、主力资金流、龙虎榜机构席位、大宗交易、融资余额、ETF 份额变化、量价与换手、公告事件等。用的是<b style="color:var(--ink);">机器学习模型（LightGBM）</b>：把上面这些指标做成特征喂给模型，让它学什么样的股票第二天更容易涨，输出每只股票「次日涨幅 ≥1% 的概率」。</p>
-          <p style="font-size:14.5px;color:var(--ink-2);margin:0 0 8px;"><b style="color:var(--ink);">训练规则：</b>只用当时已经发生的数据，不偷看未来；按时间滚动训练、样本外验证，回测不过关的指标直接砍掉。选股先过基础筛选——ST、创业板、科创板、北交所排除，停牌、上市太短、流动性太差的剔掉；再看模型概率，<b style="color:var(--ink);">概率 ≥55% 才算达标</b>，高开超过 2% 的执行时剔除。</p>
-          <p style="font-size:14.5px;color:var(--ink-2);margin:0;">每个交易日收盘后，模型自动补齐当天新数据、重新训练、重新打分，<span class="nb">模拟</span>按<b style="color:var(--ink);">次日开盘买入、收盘结算</b>来算准不准，达标标准只有一个：涨幅达到 1% 以上才算命中。下面汇报的就是它最新一期跑出来的结果。</p>
         </div>
         <p class="lead">最新一期是 <b data-date-zh>2026 年 12 月 11 日</b>（今天收盘后算出）。从沪深主板全部股票里，先过基础筛选，再按七项指标打综合分排序，综合分最高的前 30&nbsp;只放在一起，称之为「候选股」。可买 3,002&nbsp;只（本期已先去掉今天涨停的 52&nbsp;只），只留能买得进去的。达标标准只有一个：<b>选出的股票次日涨幅 ≥1%</b>。模型状态：<b>模型未达标 · 只做<span class="nb">模拟</span></b>，全市场最高校准概率 <b class="num" data-max-prob>47.8%</b>，0&nbsp;只达到 55% 达标线。榜单说明：模型概率已坍缩（当日最高分&lt;55%，无一只达标），本名单按指标综合分排，非模型选股；综合分相同按模型概率<span class="nb">决胜</span>。次日结果待下一交易日收盘后结算。</p>
 
@@ -3904,15 +3894,13 @@
         hideSimResults();
       });
 
-      /* ================= 大盘实时：四指数 ================= */
+      /* ================= 大盘实时：两指数（上证、深证） ================= */
       // 数据源依次尝试：腾讯行情 fetch（qt.gtimg.cn 允许跨域，与K线同为 fetch 取数）→
       // 东方财富 JSON → 新浪/腾讯行情脚本；都取不到时保留页面内置的最近收盘值。
       // 原先只靠脚本标签兜底，空间内外部脚本加载不了时指数就一直停在写死的收盘数。
       var MKT = [
         { key: "sh000001", em: "1.000001", sina: "s_sh000001", qq: "s_sh000001" },
-        { key: "sz399001", em: "0.399001", sina: "s_sz399001", qq: "s_sz399001" },
-        { key: "sz399006", em: "0.399006", sina: "s_sz399006", qq: "s_sz399006" },
-        { key: "sh000300", em: "1.000300", sina: "s_sh000300", qq: "s_sh000300" }
+        { key: "sz399001", em: "0.399001", sina: "s_sz399001", qq: "s_sz399001" }
       ];
       var mktStatusEl = document.getElementById("mkt-status");
       var mktDotEl = document.getElementById("mkt-dot");
@@ -4201,7 +4189,7 @@
     </script>
     <script>
       /* ================= 实时K线：每个指数、每只个股各一张，就在它自己下面 =================
-         上证的在上证下面、深证的在深证下面、创业板的在创业板下面、沪深300的在沪深300下面，
+         上证的在上证下面、深证的在深证下面，
          个股同理；不共用一张图切换。每个指数、每只股票的K线默认都是收起的，
          旁边有展开/收起按钮：需要看点一下打开，不需要看再点一下收起；点开哪只才加载哪只；
          周期手动切换：分时 / 日K / 周K / 月K / 60分 / 更多(30·15·5分)。
@@ -4676,15 +4664,13 @@
           return inst;
         }
 
-        /* ---- 大盘四指数：每个指数一张卡，它自己的K线就在它自己卡里、点位正下方 ----
-           上证指数下面是上证的、深证成指下面是深证的、创业板指下面是创业板的、
-           沪深300下面是沪深300的；四张图默认全部收起，各自点自己下面的展开/收起按钮
+        /* ---- 大盘两指数：每个指数一张卡，它自己的K线就在它自己卡里、点位正下方 ----
+           上证指数下面是上证的、深证成指下面是深证的；
+           两张图默认全部收起，各自点自己下面的展开/收起按钮
            打开或收起，各自手动选周期，可以同时打开。 */
         var INDEXES = [
           { name: "上证指数", code: "000001", secid: "1.000001", sym: "sh000001" },
-          { name: "深证成指", code: "399001", secid: "0.399001", sym: "sz399001" },
-          { name: "创业板指", code: "399006", secid: "0.399006", sym: "sz399006" },
-          { name: "沪深300", code: "000300", secid: "1.000300", sym: "sh000300" }
+          { name: "深证成指", code: "399001", secid: "0.399001", sym: "sz399001" }
         ];
         var mktGrid = document.getElementById("mkt-grid");
         if (mktGrid) {
