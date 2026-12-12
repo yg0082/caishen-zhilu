@@ -2594,7 +2594,7 @@
 
       // APP 内嵌兜底版本号：设置页「最新版本」先显示它，检查更新拉到后台 version.json 后
       // 改显示后台版本号，拉不到仍显示它。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "3.13";
+      var APP_VERSION = "3.14";
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按综合分从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -7051,9 +7051,9 @@
             (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "—";
           // 检查更新：已安装版本读 APP 壳打开网页时带的 ?app=版本号（没有参数即网页版，
           // 同步过去就是新版，点检查显示已是最新版本）；最新版本现拉 version.json
-          // （{"version":"3.9"}，带时间戳防缓存）显示在「最新版本」行：先拉 GitHub
-          // raw 地址（APP 里页面是本地文件打开，拉自有域名会被跨域拦，raw 地址
-          // 允许跨域），失败再试自有域名原地址；都拉不到时该行显示页面内嵌的
+          // （{"version":"3.9"}，带时间戳防缓存）显示在「最新版本」行：国内优先，
+          // 先拉联通云国内地址，失败再拉 GitHub raw 地址，再失败拉自有域名原地址；
+          // 都拉不到时该行显示页面内嵌的
           // APP_VERSION。自动检查开着时进设置页就查：
           // 已安装低于最新，下面绿色提示区出带版本号的下载链接，常驻到离开设置页；
           // 已是最新（或 APP 里拉不到、格式不对的检查失败）只显示 3 秒。
@@ -7091,7 +7091,7 @@
             var msg = $("set-update-msg");
             clearTimeout(updateMsgTimer);
             updateMsgTimer = null;
-            msg.innerHTML = '<a href="https://caishen.yanggang.eu.org/releases/caishen-zhilu-v' +
+            msg.innerHTML = '<a href="http://59.80.20.126:8080/releases/caishen-zhilu-v' +
               latest + '.apk">有新版本 ' + latest + "，点击下载安装</a>";
             msg.hidden = false;
           }
@@ -7131,7 +7131,10 @@
                   throw e;
                 });
             }
-            fetchVersion("https://raw.githubusercontent.com/yg0082/caishen-zhilu/main/version.json?t=" + Date.now())
+            fetchVersion("http://59.80.20.126:8080/version.json?t=" + Date.now())
+              .catch(function () {
+                return fetchVersion("https://raw.githubusercontent.com/yg0082/caishen-zhilu/main/version.json?t=" + Date.now());
+              })
               .catch(function () {
                 return fetchVersion("https://caishen.yanggang.eu.org/version.json?t=" + Date.now());
               })
