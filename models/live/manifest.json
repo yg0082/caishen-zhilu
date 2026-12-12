@@ -4,7 +4,7 @@
   "cutoff": "2026-12-10",
   "n_features": 379,
   "incremental_dates": [],
-  "github_commit": "3bf8838a3ca9158b127541a15a2623178eae39d3",
+  "github_commit": "26402dd3f6d29cc447b719ca237992754f776394",
   "files": {
     "model_alpha158.txt": {
       "size": 3019216,
