@@ -7068,11 +7068,24 @@
             } catch (e) { return ""; }
           }
           var updateChecking = false;
+          var updateMsgTimer = null;
+          // 检查结果那行只显示 3 秒，之后自动隐藏（手动点与自动检查都走这里）。
+          function showUpdateResult(html) {
+            var msg = $("set-update-msg");
+            msg.innerHTML = html;
+            msg.hidden = false;
+            clearTimeout(updateMsgTimer);
+            updateMsgTimer = setTimeout(function () {
+              msg.hidden = true;
+              msg.textContent = "";
+            }, 3000);
+          }
           function checkForUpdate() {
             if (updateChecking) return;
             var dl = $("set-download-update"), chk = $("set-check-update"), msg = $("set-update-msg");
             var installed = installedVersion();
             updateChecking = true;
+            clearTimeout(updateMsgTimer);
             msg.hidden = false;
             msg.textContent = "正在检查…";
             var ctrl = new AbortController();
@@ -7101,8 +7114,7 @@
                 } else {
                   dl.hidden = true;
                   chk.hidden = false;
-                  msg.hidden = false;
-                  msg.innerHTML = "<b>已是最新版本。</b>";
+                  showUpdateResult("<b>已是最新版本。</b>");
                 }
               })
               .catch(function () {
@@ -7112,9 +7124,8 @@
                   (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "—";
                 dl.hidden = true;
                 chk.hidden = false;
-                msg.hidden = false;
-                if (installed) msg.textContent = "检查失败，请稍后再试";
-                else msg.innerHTML = "<b>已是最新版本。</b>";
+                if (installed) showUpdateResult("检查失败，请稍后再试");
+                else showUpdateResult("<b>已是最新版本。</b>");
               });
           }
           autoCheckUpdate = function () { if (SET.autoUpdate) checkForUpdate(); };
