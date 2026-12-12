@@ -31,7 +31,7 @@ import android.widget.TextView;
 // 资源都下完（onPageCommitVisible）。WebView 底色改成跟网页一致的深色，
 // 切过去不再闪一下白屏。
 public class MainActivity extends Activity {
-    private static final String HOME_URL = "https://yg0082.github.io/caishen-zhilu/";
+    private static final String HOME_URL = "https://caishen.yanggang.eu.org/";
     // 网页底色（跟空间/网页版一致），加载页和 WebView 都用它，不闪白屏
     private static final int BG_DARK = 0xFF0D1117;
 
