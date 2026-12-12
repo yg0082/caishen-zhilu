@@ -296,7 +296,7 @@ def why_text(pick, charts):
         prob_str = "未出"
         reach = "模型概率未出"
     else:
-        prob_str = prob
+        prob_str = "%.1f%%" % (prob * 100)
         reach = "已达 55% 达标线" if prob >= 0.55 else "未达 55% 达标线"
     return (
         "六剑亮红 <b>%d 个</b>（%s），主力资金净流向 <b>%s</b>%s、近 14 日涨停 %d 次，%s；"
@@ -309,12 +309,12 @@ def why_text(pick, charts):
 
 
 def pick_note(pick, candidates):
-    """综合分名次文案：并列第 1（多只同分）或第 N。"""
+    """卡头文案与空间一致: 本期综合分 X 分 · 模型概率 Y% (2026-12-12
+    修正: 旧版只写名次, 网页版/APP 卡头缺综合分与模型概率)。"""
     comp = pick["composite"]
-    better = sum(1 for c in candidates if c["composite"] > comp)
-    rank = better + 1
-    tied = sum(1 for c in candidates if c["composite"] == comp) > 1
-    return "本期综合分并列第 %d" % rank if tied else "本期综合分第 %d" % rank
+    prob = pick.get("prob")
+    prob_str = "%.1f%%" % (prob * 100) if prob is not None else "未出"
+    return "本期综合分 %s 分 · 模型概率 %s" % (comp, prob_str)
 
 
 def load_json(path):
@@ -421,7 +421,7 @@ def build(date):
     probs = [t["prob"] for t in top30 if t.get("prob") is not None]
     max_prob = max(probs) if probs else None
     qualified_n = sum(1 for t in top30 if (t.get("prob") or 0) >= 0.55)
-    note = su.get("model_note", "")
+    note = su.get("model_note", "").replace("最高分<0.55", "最高分<55%")
     model_max = live_max_prob(date)
     if model_max is not None:
         model_status = "模型已达标 · 按模型选股" if model_max >= 0.55 else "模型未达标 · 只做模拟"
