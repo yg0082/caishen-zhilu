@@ -1081,7 +1081,7 @@
       <div class="w-row">
         <div class="w-cell"><div class="n num" data-count="universe">3,002&nbsp;只</div><div class="l">可买</div></div>
         <div class="w-cell"><div class="n num" data-count="candidates">30&nbsp;只</div><div class="l">候选股</div></div>
-        <div class="w-cell"><div class="n red num" data-acc="oc">37.89%</div><div class="l">决策准确率</div></div>
+        <div class="w-cell"><div class="n red num" data-model-acc="main" data-acc="oc">45.71%</div><div class="l">决策准确率</div></div>
       </div>
       <p class="w-status" data-model-status>模型未达标 · 只做<span class="nb">模拟</span></p>
     </section>
@@ -1148,7 +1148,7 @@
           <div class="stat"><div class="n num">3,002</div><div class="l">可买 · <b>沪深主板</b></div></div>
           <div class="stat"><div class="n num">52</div><div class="l">已去掉当日涨停 · 只留<b>能买得进去</b>的</div></div>
           <div class="stat"><div class="n num">30</div><div class="l">指标综合分前 30 · 组成<b>候选股</b></div></div>
-          <div class="stat"><div class="n red num">37.89<small>%</small></div><div class="l">决策准确率 · 按规则选股的<b>实际命中率</b></div></div>
+          <div class="stat"><div class="n red num"><span data-model-acc="mainNum">45.71</span><small>%</small></div><div class="l">决策准确率 · 按规则选股的<b>实际命中率</b></div></div>
         </div>
 
 
@@ -1170,7 +1170,7 @@
             <li><b>技术手段：</b>机器学习模型给每只股票算一个「次日涨 ≥1% 的概率」当分数；每个交易日收盘后自动补齐当天数据、滚动重训，边实战边改。候选股按七项指标综合分排（同分按模型概率<span class="nb">决胜</span>），每只的模型概率都列在优选推荐的候选表里。</li>
             <li><b>基础筛选：</b>只看沪深主板；ST、创业板、科创板、北交所排除；停牌、上市太短、流动性太差的先剔掉。</li>
             <li><b>排序规则：</b>正常先看模型概率（≥55% 才算达标），再按七项指标综合分排；这一期全市场最高校准概率 <span data-max-prob>47.8%</span>、0&nbsp;只达到 55% 达标线，模型未达标、只做<span class="nb">模拟</span>，候选股按综合分从高到低取前 30，综合分相同按模型概率高低<span class="nb">决胜</span>。综合分是当日相对排名分（1–10 分，当天最好的 10 分），绝对强弱要看优选推荐候选表里的原始指标——比如主力资金到底是流入还是流出。高开超过 2% 的执行时剔除。</li>
-            <li data-note="accuracy"><b>准确率口径：</b>v3 样本外实测：主口径（开盘买、收盘看）37.89%，原口径（收盘到收盘）31.99%（322 笔）——按规则选，选出来多少就是多少，目前还谈不上有把握。</li>
+            <li data-note="accuracy"><b>准确率口径：</b><span data-model-acc="version">v6_holders</span> 样本外实测：主口径（开盘买、收盘看）<span data-model-acc="main">45.71%</span>（2026 年 <span data-model-acc="main2026">47.53%</span>），原口径（收盘到收盘）<span data-model-acc="orig">41.26%</span>——按规则选，选出来多少就是多少，目前还谈不上有把握。</li>
           </ul>
         </div>
 
@@ -2025,6 +2025,11 @@
 
       // 全市场最高校准概率（JSON 顶层 max_prob）：正文 5 处「全市场最高…」都从这里渲染，数据更新只改这一处
       var MAX_PROB = 0.478;
+
+      // 现行模型与样本外实测准确率：version 读模型 meta（data/live_model/meta.json 的 version），
+      // main/main2026/orig 读回测记录（holders_backtest：main=主口径开盘买收盘看、orig=原口径收盘到收盘）。
+      // 总体汇报「准确率口径」与两处「决策准确率」统计格都从这里渲染，模型升级只改这一处，不要再写死进正文。
+      var MODEL_ACC = { version: "v6_holders", main: 0.4571, main2026: 0.4753, orig: 0.4126 };
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按综合分从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -3489,6 +3494,18 @@
       // 全市场最高校准概率以 MAX_PROB（数据 max_prob）为准，同步到正文各处
       document.querySelectorAll("[data-max-prob]").forEach(function (el) {
         el.textContent = fmtProb(MAX_PROB);
+      });
+      // 模型版本与样本外准确率以 MODEL_ACC 为准，同步到准确率口径段与决策准确率统计格
+      var modelAccText = {
+        version: MODEL_ACC.version,
+        main: (MODEL_ACC.main * 100).toFixed(2) + "%",
+        mainNum: (MODEL_ACC.main * 100).toFixed(2),
+        main2026: (MODEL_ACC.main2026 * 100).toFixed(2) + "%",
+        orig: (MODEL_ACC.orig * 100).toFixed(2) + "%"
+      };
+      document.querySelectorAll("[data-model-acc]").forEach(function (el) {
+        var v = modelAccText[el.getAttribute("data-model-acc")];
+        if (v != null) el.textContent = v;
       });
 
       function stockMeta(stock) {
@@ -5633,8 +5650,8 @@
       ' 结算，' + d.accuracy_live.n + ' 笔）：主口径（开盘买、收盘看）' + pct(d.accuracy_live.oc) +
       '，原口径（收盘到收盘）' + pct(d.accuracy_live.old) + '；' +
       d.accuracy_backtest.note + '：主口径 ' + d.accuracy_backtest.oc +
-      '%，原口径 ' + d.accuracy_backtest.old + '%（' + d.accuracy_backtest.n +
-      ' 笔）——按规则选，选出来多少就是多少，目前还谈不上有把握。';
+      '%（2026 年 ' + d.accuracy_backtest.main2026 + '%），原口径 ' +
+      d.accuracy_backtest.old + '%——按规则选，选出来多少就是多少，目前还谈不上有把握。';
   }
   /* 数量 */
   var uni = $('[data-count="universe"]');
