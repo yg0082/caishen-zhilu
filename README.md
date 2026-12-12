@@ -9,7 +9,7 @@ Alpha158 ranker（375 特征，LightGBM rank_xendcg）实盘模型 + 网页版 +
 ## 闭环
 
 ```
-训练（每天 03:00，增量数据）
+训练（每天 23:00，增量数据  03:00,holders全量数据）
   → 推送三件套到 models/live/（+ manifest.json）
   → 本地管线 check_new_model.py 自动下载、校验、换入 live_model/
   → 每日打分出明日名单 → tools/build_app_data.py 生成 data/
@@ -36,7 +36,7 @@ Alpha158 ranker（375 特征，LightGBM rank_xendcg）实盘模型 + 网页版 +
 
 ## 模型卡片
 
-- 特征：375 列（39 个 v2 特征 + 336 列 Alpha158 因子/Rank）
+- 特征：375 列（39 个 v6 特征 + 336 列 Alpha158 因子/Rank）
 - 目标：次日开盘 → 收盘涨幅 ≥ 1%（label_oc）
 - 超参数：rank_xendcg，lr 0.05，400 棵，63 叶，label_gain [0,1,3,7]，seed 42
 - 校准：Platt（拟合在验证 fold 15 样本外分数上）
@@ -52,4 +52,4 @@ Alpha158 ranker（375 特征，LightGBM rank_xendcg）实盘模型 + 网页版 +
 
 ## 部署与发布
 
-见 `DEPLOY.md`：建仓库、推送、PAT、GitHub Pages 开通、以后发 Android 版的路线。
+见 `DEPLOY.md`：建仓库、推送、PAT、GitHub Pages 开通、以后发 手机APP 版的路线。
