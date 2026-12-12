@@ -8,10 +8,10 @@
 
 ## 构建（两种方式，产物一致）
 
-### A. 本机手动编（当前 3.1 就是这么编的）
+### A. 本机手动编（当前 3.20 就是这么编的）
 
 本机 Gradle 守护进程在沙箱里跑不起来（Java 回环 TCP 被出口策略拦截），
-所以 3.1 用 aapt2 + d8 手工编。需要 JDK 17 + Android SDK（API 34）：
+所以 3.20 用 aapt2 + d8 手工编。需要 JDK 17 + Android SDK（API 34）：
 
 ```bash
 cd android
@@ -21,27 +21,29 @@ rm -rf /tmp/cs_build && mkdir -p /tmp/cs_build
 # 1. 编资源、链接出未签名包
 $BT/aapt2 compile --dir app/src/main/res -o /tmp/cs_build/res.zip
 $BT/aapt2 link -o /tmp/cs_build/app-unsigned.apk -I $AJ \
-  --manifest app/src/main/AndroidManifest.xml /tmp/cs_build/res.zip \
+  --manifest app/src/main/AndroidManifest.xml --java /tmp/cs_build/gen /tmp/cs_build/res.zip \
   --auto-add-overlay --rename-manifest-package com.yg0082.caishenzhilu \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 7 --version-name 3.1
+  --version-code 23 --version-name 3.20
 # 2. 编 Java、打 dex（d8 要求输出目录已存在，先 mkdir）
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath $AJ -d /tmp/cs_build/classes \
-  app/src/main/java/com/yg0082/caishenzhilu/MainActivity.java
+  /tmp/cs_build/gen/com/yg0082/caishenzhilu/R.java \
+  app/src/main/java/com/yg0082/caishenzhilu/MainActivity.java \
+  app/src/main/java/com/yg0082/caishenzhilu/ApkFileProvider.java
 mkdir -p /tmp/cs_build/dex
 $BT/d8 --lib $AJ --min-api 24 --output /tmp/cs_build/dex \
-  /tmp/cs_build/classes/com/yg0082/caishenzhilu/MainActivity.class
+  /tmp/cs_build/classes/com/yg0082/caishenzhilu/*.class
 (cd /tmp/cs_build/dex && zip -r /tmp/cs_build/app-unsigned.apk classes.dex)
 # 3. 对齐、签名（file: 后面必须写绝对路径，写 ~/ 会被当成相对路径）
-$BT/zipalign -f 4 /tmp/cs_build/app-unsigned.apk /tmp/cs_build/app-aligned.apk
+$BT/zipalign -f -p 4 /tmp/cs_build/app-unsigned.apk /tmp/cs_build/app-aligned.apk
 $BT/apksigner sign --ks /home/hatch/workspace/keystores/caishen-zhilu-release.keystore \
   --ks-key-alias caishen \
   --ks-pass file:/home/hatch/workspace/keystores/caishen-zhilu-keystore-password.txt \
   --key-pass file:/home/hatch/workspace/keystores/caishen-zhilu-keystore-password.txt \
-  --out /tmp/cs_build/财神指路-v3.1.apk /tmp/cs_build/app-aligned.apk
+  --out /tmp/cs_build/caishen-zhilu-v3.20.apk /tmp/cs_build/app-aligned.apk
 # 4. 验
-$BT/apksigner verify --verbose --print-certs /tmp/cs_build/财神指路-v1.0.apk
-$BT/aapt dump badging /tmp/cs_build/财神指路-v1.0.apk | grep -E "package:|application-label|launchable-activity"
+$BT/apksigner verify --verbose --print-certs /tmp/cs_build/caishen-zhilu-v3.20.apk
+$BT/aapt dump badging /tmp/cs_build/caishen-zhilu-v3.20.apk | grep -E "package:|application-label|launchable-activity"
 ```
 
 ### B. Gradle 编（正常机器或 GitHub Actions）
@@ -70,7 +72,7 @@ export CAISHEN_KEY_PASSWORD="$CAISHEN_KEYSTORE_PASSWORD"
 
 1. `app/build.gradle` 里 `versionCode` +1、`versionName` 改新号。
 2. 按上编 release 包、验签。
-3. 把改动推到仓库 `android/`，在 GitHub 建 Release（tag 如 `v3.1`），附上 APK。
+3. 把改动推到仓库 `android/`，在 GitHub 建 Release（tag 如 `v3.20`），附上 APK。
 
 ## 隐私
 
