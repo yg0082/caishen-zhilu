@@ -346,12 +346,56 @@ def _vwap(bars):
     return amt / vol if vol > 0 else None
 
 
+def _tencent_minute(code, arg):
+    """Signal-6 minute bars via Tencent (backup when push2 is banned).
+
+    web.ifzq.gtimg.cn minute query returns the latest trading day's
+    per-minute cumulative volume (手) and amount (元); verified
+    2026-12-12 against Eastmoney for 000158 on 20261211: VWAP
+    25.113 vs 25.115. Only used when the returned date == arg, so a
+    stale day is never passed off as the target day. Bars are diffs of
+    the cumulative series; high/low are the minute price (Tencent has
+    no per-minute high/low here). Returns bars list or []."""
+    q = ("sh" if code.startswith("6") else "sz") + code
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={q}"
+    for attempt in (1, 2):
+        try:
+            req = urllib.request.Request(
+                url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            node = (d.get("data") or {}).get(q) or {}
+            inner = node.get("data") or {}
+            if str(inner.get("date")) != arg:
+                log(f"tencent minute {code}: date {inner.get('date')} "
+                    f"!= {arg}; not using")
+                return []
+            bars, prev_vol, prev_amt = [], 0.0, 0.0
+            for line in inner.get("data") or []:
+                p = line.split()
+                if len(p) < 4 or p[0] > "1500":
+                    continue
+                price, cum_vol, cum_amt = float(p[1]), float(p[2]), float(p[3])
+                bars.append({"t": f"{p[0][:2]}:{p[0][2:]}",
+                             "close": price, "high": price, "low": price,
+                             "volume": cum_vol - prev_vol,
+                             "amount": cum_amt - prev_amt})
+                prev_vol, prev_amt = cum_vol, cum_amt
+            return bars
+        except Exception as e:  # noqa: BLE001
+            log(f"tencent minute {code} failed (try {attempt}): "
+                f"{type(e).__name__}: {e}")
+            if attempt == 1:
+                time.sleep(5)
+    return []
+
+
 def main(arg):
     global _PUSH2_BANNED
     if _rate_limited_recently():
         # Do NOT exit: Eastmoney calls are skipped (flag below) but the
         # Tencent board fallback can still fill in board data from cache.
-        log("rate-limited within the last 45 min; skipping push2, "
+        log("rate-limited within the last 6h; skipping push2, "
             "Tencent fallback still active")
         _PUSH2_BANNED = True
     holdings = _latest_holdings()
@@ -437,8 +481,20 @@ def main(arg):
             log(f"minute {code}: {len(bars)} bars vwap={out['minute'][code]['vwap']:.3f}"
                 if out["minute"][code]["vwap"] else f"minute {code}: {len(bars)} bars vwap=None")
         else:
-            mark(code, "minute")
-            log(f"minute {code}: NO bars today")
+            # Eastmoney minute unavailable (banned/no bars): Tencent
+            # backup, date-checked inside _tencent_minute.
+            tbars = _tencent_minute(code, arg)
+            if tbars:
+                out["minute"][code] = {
+                    "bars": tbars,
+                    "vwap": _vwap(tbars),
+                    "day_high": max(b["high"] for b in tbars),
+                    "source": "tencent_minute"}
+                log(f"minute {code}: {len(tbars)} bars via tencent "
+                    f"vwap={out['minute'][code]['vwap']:.3f}")
+            else:
+                mark(code, "minute")
+                log(f"minute {code}: NO bars today")
         # board (signal 7)
         sshy = _emweb_industry(code)
         if not sshy:
