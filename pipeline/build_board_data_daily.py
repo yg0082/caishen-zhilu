@@ -292,7 +292,7 @@ def main():
         "excluded_limit_up": n_lu,
         "excluded_limit_up_codes": lu_codes,
         "filter_note": (f"已去掉今日涨停的 {n_lu} 只（涨停买不进去，只留能买得进去的）" if n_lu else ""),
-        "model_note": ("模型概率已坍缩（当日最高分<0.55，无一只达标），本名单按指标综合分排，非模型选股；次日结果待下一交易日收盘后结算"
+        "model_note": ("模型概率已坍缩（当日最高分<55%，无一只达标），本名单按指标综合分排，非模型选股；次日结果待下一交易日收盘后结算"
                        if collapsed else ""),
         "scoring_note": "1-10分为当日相对排名（最好的10分）；绝对强弱看原始指标值与整体准确率",
         "top30_by_composite": top30, "top5": top30[:5],
