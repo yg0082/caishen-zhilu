@@ -2,6 +2,8 @@
 
 Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 APP。
 
+网页版：https://caishen.yanggang.eu.org/
+
 全量训练在 Altare 上跑，**每天凌晨 3 点自动重训一次**；增量训练在联通云每天 23:00 跑作后备；
 模型三件套发布到 `models/live/`，本地每日管线自动下载、校验、换新，
 打分与空间/APP 更新全程自动，不需要人工操作。
