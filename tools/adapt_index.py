@@ -8,7 +8,8 @@
 
 改造内容（只做这几处，不改页面样式与逻辑）：
   1. 加 <meta name="app-embedded-date"> 记录内嵌快照日期（2026-12-08）。
-  2. 在主脚本前插入 <script src="data/app-data.js">，每日生成的新数据由此进入页面。
+  2. 在主脚本前插入 <script src="data/app-data.js"> + 每日数据加载器（国内 8080 优先、
+     CF 备用，拉到新日期存 localStorage 刷新一次），每日生成的新数据由此进入页面。
   3. 六个数据变量改成 window.X || <内嵌> 守卫：app-data.js 存在时用新数据，
      不存在（或加载失败）时回退到内嵌的 2026-12-04 快照。
   4. 给静态内容加 data-* 钩子（准确率、数量、日期、持仓汇总、页脚），供更新器用。
@@ -159,6 +160,70 @@ UPDATER = r"""
 """
 
 
+LOADER = r"""    <script>
+    /* 每日数据国内优先自动拉取（2026-12-12）：页面打开后先拉联通云 8080 的
+       data/app-data.js（3 秒超时），失败换 CF 国外线路；拉到的日期新于当前
+       数据就存 localStorage 并刷新一次，刷新时在主脚本前 eval 缓存，
+       靠 window.X || 内嵌 守卫用新数据渲染。拉不到就用内嵌快照，不报错。
+       https 页面不能拉 http（混合内容拦截），直接走 CF；APP 的 file:// 页面走国内优先。 */
+    (function () {
+      var KEY = 'cs_app_data_cache_v1';
+      function dateOf(t) {
+        var m = /window\.APP_DATA\s*=\s*\{\s*"date"\s*:\s*"(\d{8})"/.exec(t || '');
+        return m ? m[1] : '';
+      }
+      function embDate() {
+        var emb = document.querySelector('meta[name="app-embedded-date"]');
+        return emb ? emb.getAttribute('content').replace(/-/g, '') : '';
+      }
+      try {
+        var cached = localStorage.getItem(KEY);
+        if (cached) {
+          var cd = dateOf(cached);
+          var cur = (window.APP_DATA && window.APP_DATA.date) || '';
+          if (cd && cd > cur && cd > embDate()) { (0, eval)(cached); }
+          else if (cd && cd <= embDate()) { localStorage.removeItem(KEY); }
+        }
+      } catch (e) {}
+      function fetchText(url, ms) {
+        return new Promise(function (res, rej) {
+          var ctrl = ('AbortController' in window) ? new AbortController() : null;
+          var to = setTimeout(function () { if (ctrl) ctrl.abort(); rej(new Error('timeout')); }, ms);
+          fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'no-store' }).then(function (r) {
+            clearTimeout(to);
+            if (!r.ok) throw new Error('http ' + r.status);
+            return r.text();
+          }).then(res, rej);
+        });
+      }
+      function tryLoad() {
+        var cur = (window.APP_DATA && window.APP_DATA.date) || '';
+        var base = cur > embDate() ? cur : embDate();
+        var urls = [];
+        if (location.protocol !== 'https:') urls.push('http://59.80.20.126:8080/data/app-data.js?t=' + Date.now());
+        urls.push('https://caishen.yanggang.eu.org/data/app-data.js?t=' + Date.now());
+        var i = 0;
+        (function next() {
+          if (i >= urls.length) return;
+          fetchText(urls[i++], 3000).then(function (t) {
+            var d = dateOf(t);
+            if (d && d > base && t.length < 2000000 && t.indexOf('window.APP_DATA') >= 0) {
+              var saved = false;
+              try { localStorage.setItem(KEY, t); saved = dateOf(localStorage.getItem(KEY)) === d; } catch (e) {}
+              var already = false;
+              try { already = sessionStorage.getItem('cs_reloaded_for') === d; sessionStorage.setItem('cs_reloaded_for', d); } catch (e) {}
+              if (saved && !already) location.reload();
+            } else if (!d) { next(); }
+          }).catch(next);
+        })();
+      }
+      if (document.readyState === 'complete') setTimeout(tryLoad, 300);
+      else window.addEventListener('load', function () { setTimeout(tryLoad, 300); });
+    })();
+    </script>
+"""
+
+
 def replace_once(html, old, new, label):
     if html.count(old) != 1:
         raise SystemExit("adapt failed: %s 出现 %d 次（应为 1 次）: %r" % (label, html.count(old), old[:80]))
@@ -194,7 +259,7 @@ def main():
     second = html.find("<script", first + 1)
     if second < 0:
         raise SystemExit("adapt failed: 只找到一个 <script>")
-    html = html[:second] + '<script src="data/app-data.js"></script>\n    ' + html[second:]
+    html = html[:second] + '<script src="data/app-data.js"></script>\n' + LOADER + '    ' + html[second:]
 
     # 3. 六个数据变量加 window.X || 守卫
     for name in ["CANDIDATES", "PRICES0", "INST0", "CHARTS", "PICKS", "TRACK"]:
