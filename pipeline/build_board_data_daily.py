@@ -25,6 +25,8 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
+from model_features import ModelFeatureError, feature_list_for_meta, feature_matrix
+
 DATA = os.environ.get("CAISHEN_DATA_DIR", "data")
 IND_COLS = ["code", "date", "sixswords_cnt6", "on_lhb", "lu_cnt14",
             "netflow_ratio", "ma_bull", "macd_bull", "bbi_bull"]
@@ -85,56 +87,60 @@ def load_features(day):
 
 def load_prob(day):
     """Return {code: prob} or {} -- live model first, then v3 OOS.
-    v5 (2026-12-08 fix): 375 特征 = model_feature_list_v3.json,
-    features_live.parquet (39 个 v2 特征) + alpha158_live.parquet
-    (336 个 Alpha158 因子) 按 (code, date) 合并, 与 score_daily_v5.py
-    同款; prob 为 Platt 校准值 (先对 ranker 分数取 sigmoid 再进 calibrator)。
-    之前错在读 model_feature_list_v2.json (39 列) 喂 375 列的模型,
-    LightGBM 列数不符拒绝打分, prob 全空了 4 天。"""
+    基础 375 特征 = v3 清单（39 v2 + 336 Alpha158）；v6_holders 为
+    379 列，再合并当日 holders 4 列。version/n_features/booster/清单必须成对，
+    与 score_daily_v5.py 同款；prob 为 Platt 校准值。live 模型存在但校验或
+    holders 填充失败时直接返回空并由 prob 检查大声报警，不回退旧 OOS 概率。"""
     ds = day.strftime("%Y-%m-%d")
     # 1) live model: score the day's rows
-    try:
-        import json as _j
-        import os
-        meta = _j.load(open(os.path.join(DATA, "live_model", "meta.json")))
-        # 注意：v3 清单就是 v5 模型的清单（375 列），不是旧版；清单与模型是两个版本号。
-        feats_list = _j.load(open(os.path.join(DATA, "model_feature_list_v3.json")))
-        v2_list = _j.load(open(os.path.join(DATA, "model_feature_list_v2.json")))
-        a158_list = [c for c in feats_list if c not in set(v2_list)]
-        import lightgbm as lgb
-        booster = lgb.Booster(model_file=os.path.join(DATA, "live_model", "model.txt"))
-        # Platt calibrator saved as pickle by train_live_daily
-        # (第二期第 1 轮起; 之前是 Isotonic, 已换掉)
-        cal = None
-        cal_path = os.path.join(DATA, "live_model", "calibrator.pkl")
-        if os.path.exists(cal_path):
-            import pickle
-            with open(cal_path, "rb") as fh:
-                cal = pickle.load(fh)
-        # features for the day (full model feature list), v5 375 列
-        t = pq.read_table(f"{DATA}/features_live.parquet",
-                          columns=["code", "date"] + v2_list)
-        df = t.to_pandas()
-        df["code"] = df["code"].astype(str).str.zfill(6)
-        df["date"] = pd.to_datetime(df["date"])
-        df = df[df["date"] == pd.Timestamp(day)]
-        if not len(df):
-            raise ValueError(f"no feature rows for {ds}")
-        t2 = pq.read_table(f"{DATA}/alpha158_live.parquet",
-                           columns=["code", "date"] + a158_list)
-        d2 = t2.to_pandas()
-        d2["code"] = d2["code"].astype(str).str.zfill(6)
-        d2["date"] = pd.to_datetime(d2["date"])
-        d2 = d2[d2["date"] == pd.Timestamp(day)]
-        df = df.merge(d2, on=["code", "date"], how="left")
-        df = df.drop_duplicates(subset=["code", "date"], keep="last")
-        X = df[feats_list].to_numpy(dtype=np.float32)
-        raw = booster.predict(X)
-        sig = 1.0 / (1.0 + np.exp(-np.asarray(raw, dtype=np.float64)))
-        prob = cal.predict(sig) if cal is not None else sig
-        return dict(zip(df["code"], np.asarray(prob, dtype=float)))
-    except Exception as e:
-        print("live model prob unavailable:", e)
+    live_meta_path = os.path.join(DATA, "live_model", "meta.json")
+    if os.path.exists(live_meta_path):
+        try:
+            import json as _j
+            meta = _j.load(open(live_meta_path))
+            v2_list = _j.load(open(os.path.join(DATA, "model_feature_list_v2.json")))
+            import lightgbm as lgb
+            booster = lgb.Booster(model_file=os.path.join(DATA, "live_model", "model.txt"))
+            feats_list = feature_list_for_meta(DATA, meta, booster)
+            if feats_list[:39] != v2_list:
+                raise ModelFeatureError("榜单清单前 39 列与 v2 清单不一致")
+            a158_list = feats_list[39:375]
+            # Platt calibrator saved as pickle by train_live_daily
+            # (第二期第 1 轮起; 之前是 Isotonic, 已换掉)
+            cal = None
+            cal_path = os.path.join(DATA, "live_model", "calibrator.pkl")
+            if os.path.exists(cal_path):
+                import pickle
+                with open(cal_path, "rb") as fh:
+                    cal = pickle.load(fh)
+            # features for the day (基础 375 列；379 时随后合并 holders)
+            t = pq.read_table(f"{DATA}/features_live.parquet",
+                              columns=["code", "date"] + v2_list)
+            df = t.to_pandas()
+            df["code"] = df["code"].astype(str).str.zfill(6)
+            df["date"] = pd.to_datetime(df["date"])
+            df = df[df["date"] == pd.Timestamp(day)]
+            if not len(df):
+                raise ValueError(f"no feature rows for {ds}")
+            t2 = pq.read_table(f"{DATA}/alpha158_live.parquet",
+                               columns=["code", "date"] + a158_list)
+            d2 = t2.to_pandas()
+            d2["code"] = d2["code"].astype(str).str.zfill(6)
+            d2["date"] = pd.to_datetime(d2["date"])
+            d2 = d2[d2["date"] == pd.Timestamp(day)]
+            df = df.merge(d2, on=["code", "date"], how="left")
+            df = df.drop_duplicates(subset=["code", "date"], keep="last")
+            X, df = feature_matrix(df, DATA, day, feats_list)
+            raw = booster.predict(X)
+            sig = 1.0 / (1.0 + np.exp(-np.asarray(raw, dtype=np.float64)))
+            prob = cal.predict(sig) if cal is not None else sig
+            if len(prob) != len(df) or not np.isfinite(prob).any():
+                raise ModelFeatureError("榜单模型概率为空或全非有限值")
+            return dict(zip(df["code"], np.asarray(prob, dtype=float)))
+        except Exception as e:
+            print(f"FAILED: live model prob unavailable ({meta.get('version') if 'meta' in locals() else 'unknown'}): {e}",
+                  file=sys.stderr)
+            return {}
     # 2) v3 OOS predictions (covers through 2026-11-30)
     try:
         p = pd.read_parquet(f"{DATA}/oos_predictions_v3.parquet",
