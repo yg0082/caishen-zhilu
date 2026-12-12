@@ -4,7 +4,8 @@
 每日管线跑完 (打分之后) 调一次, 把新标注的 live 日打包成增量文件,
 供 ssbox 下次重训用。纯本地 I/O, 不碰网络、不弹批准卡。
 输出: data/incremental/inc_<YYYYMMDD>.parquet, 列 =
-  code, date, next_open, next_close, next_ret + 375 列特征 (v3 顺序)。
+  code, date, next_open, next_close, next_ret + 379 列特征
+  (v3 375 列顺序 + holders 4 列)。
 记录: data/incremental/local_manifest.json (已打包日期、行数、sha256)。
 
 只打包同时满足的日子:
@@ -31,6 +32,8 @@ import time
 import pandas as pd
 import pyarrow.parquet as pq
 
+from model_features import HOLDERS_COLS, attach_holders, feature_list_for_n
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("CAISHEN_DATA_DIR") or os.path.join(BASE, "data")
 INC_DIR = os.path.join(DATA, "incremental")
@@ -55,12 +58,22 @@ def sha256_file(p):
 
 def main():
     os.makedirs(INC_DIR, exist_ok=True)
-    feats_list = json.load(open(os.path.join(DATA, "model_feature_list_v3.json"),
-                                encoding="utf-8"))
+    # 新批次统一 379 列，供 v6_holders 增量训练；旧 375 批次不回写。
+    feats_list = feature_list_for_n(DATA, 379)
+    base_list = feats_list[:375]
     v2_list = json.load(open(os.path.join(DATA, "model_feature_list_v2.json"),
                              encoding="utf-8"))
-    a158_list = [c for c in feats_list if c not in set(v2_list)]
-    assert len(feats_list) == 375 and len(v2_list) == 39 and len(a158_list) == 336
+    if base_list[:39] != v2_list or feats_list[375:] != HOLDERS_COLS:
+        raise RuntimeError("379 增量清单顺序校验失败")
+    a158_list = base_list[39:375]
+    assert len(feats_list) == 379 and len(v2_list) == 39 and len(a158_list) == 336
+    # 打包前先刷新 holders 填充，覆盖 features_live 全部日期；失败直接退出，
+    # 绝不打出 holders 全 NaN 的 379 批次。下午打包/上传补打/晚间管线都走这里。
+    import build_holders_daily
+    build_holders_daily.DATA = DATA
+    build_holders_daily.OUT = os.path.join(DATA, "holders_feat_live.parquet")
+    if build_holders_daily.main([]) != 0:
+        raise RuntimeError("holders 每日填充失败，拒绝打包 379 列增量批次")
     meta_cols = ["code", "date", "next_open", "next_close", "next_ret"]
 
     manifest = {"version": 1, "packaged": {}}
@@ -153,7 +166,10 @@ def main():
         if len(merged) < 0.99 * len(d_live):
             log(f"skip {day_s}: merged rows {len(merged)} < 99% of {len(d_live)}")
             continue
+        merged = attach_holders(merged, DATA, day)
         out = merged[meta_cols + feats_list].sort_values(["date", "code"]).reset_index(drop=True)
+        if list(out.columns) != meta_cols + feats_list or len(out.columns) != 384:
+            raise RuntimeError(f"增量批次列校验失败: {out.shape} {list(out.columns)[-6:]}")
         fname = f"inc_{pd.Timestamp(day).strftime('%Y%m%d')}.parquet"
         fpath = os.path.join(INC_DIR, fname)
         out.to_parquet(fpath, index=False, compression="zstd")
@@ -162,6 +178,8 @@ def main():
             "rows": int(len(out)),
             "sha256": sha256_file(fpath),
             "packaged_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "n_features": 379,
+            "feature_list": "model_feature_list_v3_holders.json",
             "uploaded_drive_id": None,
             "uploaded_at": None,
         }
