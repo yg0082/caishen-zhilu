@@ -18,6 +18,8 @@
      JS 渲染的部分（候选表、优选、图形）不需要更新器——守卫已让主脚本直接用新数据渲染。
   6. 设置页白色版本行只显示「版本 X」：空间导出若仍是「最新版本」标签，固定改回「版本」，
      并断言最终只有一处正确标签（绿色「已是最新版本。」提示不受影响）。
+  7. 字体大小小/大档必须全页 zoom 缩放：只改 body font-size 时写死 px 的元素几乎不变，
+     用户实测点小/标准/大没反应；空间导出若是旧 CSS，固定补上 zoom 并断言。
 
 用法：venv/bin/python tools/adapt_index.py [--export PATH] [--out PATH]
 """
@@ -307,6 +309,22 @@ def main():
         )
     html = html.replace('「最新版本」一行', '「版本」一行')
     html = html.replace('不写进「最新版本」行', '不写进「版本」行')
+
+    # 7. 字体大小防回退（2026-12-12 用户实测：只改 body 字号时点小/标准/大没反应）
+    for old_css, new_css in [
+        ('html[data-font="small"] body { font-size: 14.5px; }',
+         'html[data-font="small"] body { font-size: 14.5px; zoom: 0.9; }'),
+        ('html[data-font="large"] body { font-size: 17.5px; }',
+         'html[data-font="large"] body { font-size: 17.5px; zoom: 1.15; }'),
+    ]:
+        if old_css in html:
+            html = replace_once(html, old_css, new_css, "font zoom css")
+        if html.count(new_css) != 1:
+            raise SystemExit("adapt failed: 字体缩放 CSS 应只出现 1 次: %r" % new_css)
+    html = html.replace(
+        '<div class="d">正文基准字号，调完即时生效。</div>',
+        '<div class="d">全页字体一起放大缩小，调完即时生效并记住。</div>',
+    )
 
     with open(out, "w", encoding="utf-8") as f:
         f.write(html)
