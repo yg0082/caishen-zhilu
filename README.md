@@ -1,6 +1,6 @@
 # 财神指路 · A股特征喂养训练模型
 
-Alpha158 ranker（375 特征，LightGBM rank_xendcg）实盘模型 + 网页版 + APP。
+Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 + APP。
 
 训练在 Nodaroo Altare 两台服务器 上跑，**每天自动重训**（服务器时间）；
 模型三件套发布到 `models/live/`，本地每日管线自动下载、校验、换新，
@@ -36,7 +36,7 @@ Alpha158 ranker（375 特征，LightGBM rank_xendcg）实盘模型 + 网页版 +
 
 ## 模型卡片
 
-- 特征：375 列（39 个 v6 特征 + 336 列 Alpha158 因子/Rank）
+- 特征：379 列（43 个 v6 特征 + 336 列 Alpha158 因子/Rank）
 - 目标：次日开盘 → 收盘涨幅 ≥ 1%（label_oc）
 - 超参数：rank_xendcg，lr 0.05，400 棵，63 叶，label_gain [0,1,3,7]，seed 42
 - 校准：Platt（拟合在验证 fold 15 样本外分数上）
