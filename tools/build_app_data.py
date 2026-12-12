@@ -41,14 +41,37 @@ from datetime import datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP_ROOT = os.path.dirname(HERE)            # github-app/（仓库根）
 PROJECT = os.path.dirname(APP_ROOT)         # ~/workspace/a-share-model（管线工程）
-DATA_DIR = os.environ.get("CAISHEN_DATA_DIR") or os.path.join(PROJECT, "data")
+DATA_DIR = os.path.join(PROJECT, "data")
 DEFAULT_OUT = APP_ROOT
 
 SWORD_ROWS = ["主力资金", "机构买入", "控盘", "量价", "趋势", "动量"]
 MINUS = "−"  # U+2212，页面负数用的符号（与空间一致）；正数用 ASCII '+'
 
-# v3 样本外实测（空间里写死的数字；模型重新验证后改这里，APP 会自动同步）
-BACKTEST = {"oc": 37.89, "old": 31.99, "n": 322, "note": "v3 样本外实测"}
+# 模型样本外准确率: 唯一数据源 data/model_accuracy.json (2026-12-12 改,
+# 不再写死常量; 旧 v3 37.89/31.99 写死曾长期显示过期数字)。每日刷新
+# 从该文件读, 并与 live_model/meta.json 版本核对, 不一致大声报警。
+def _load_backtest():
+    p = os.path.join(DATA_DIR, "model_accuracy.json")
+    with open(p, encoding="utf-8") as f:
+        acc = json.load(f)
+    meta_p = os.path.join(DATA_DIR, "live_model", "meta.json")
+    try:
+        meta = json.load(open(meta_p, encoding="utf-8"))
+        if meta.get("version") != acc.get("version"):
+            print(f"WARNING model_accuracy version {acc.get('version')} "
+                  f"!= live meta {meta.get('version')}; update "
+                  f"data/model_accuracy.json", file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print(f"WARNING cannot check live meta version: {e}",
+              file=sys.stderr)
+    return {"oc": round(acc["main"] * 100, 2),
+            "old": round(acc["orig"] * 100, 2),
+            "main2026": round(acc["main2026"] * 100, 2),
+            "version": acc["version"],
+            "note": f"{acc['version']} 样本外实测"}
+
+
+BACKTEST = _load_backtest()
 
 
 def num(v, dp=None):
