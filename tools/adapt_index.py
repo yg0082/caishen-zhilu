@@ -29,7 +29,7 @@ DEFAULT_EXPORT = os.path.expanduser(
     "agu-jue-ce-da-mo-xing-ke-shi-hua.html"
 )
 DEFAULT_OUT = os.path.join(APP_ROOT, "index.html")
-EMBEDDED_DATE = "2026-12-08"
+EMBEDDED_DATE = "2026-12-11"
 
 UPDATER = r"""
 <script>
@@ -201,8 +201,8 @@ def main():
         html = replace_once(html, "var %s = " % name, "var %s = window.%s || " % (name, name), "var %s" % name)
 
     # 4. 静态内容钩子
-    html = replace_once(html, '<div class="n num">2,958&nbsp;只</div>',
-                        '<div class="n num" data-count="universe">2,958&nbsp;只</div>', "universe count")
+    html = replace_once(html, '<div class="n num">3,002&nbsp;只</div>',
+                        '<div class="n num" data-count="universe">3,002&nbsp;只</div>', "universe count")
     html = replace_once(html, '<div class="n num">30&nbsp;只</div><div class="l">候选股</div>',
                         '<div class="n num" data-count="candidates">30&nbsp;只</div><div class="l">候选股</div>', "candidates count")
     html = replace_once(html, '<div class="n red num">37.89%</div>',
