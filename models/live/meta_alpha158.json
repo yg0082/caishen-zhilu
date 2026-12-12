@@ -1,8 +1,8 @@
 {
-  "version": "v5_alpha158",
+  "version": "v6_holders",
   "mode": "full",
   "managed_by": "altare-trial",
-  "cutoff": "2026-12-09",
+  "cutoff": "2026-12-10",
   "label": "label_oc (next open->close >= 1%)",
   "threshold": 0.01,
   "report_thresholds": [
@@ -386,21 +386,25 @@
     "upper_shadow_csr",
     "lower_shadow_csr",
     "ampl_ratio20_csr",
-    "lu_vol5_csr"
+    "lu_vol5_csr",
+    "nf_hold_chg",
+    "nf_hold_down",
+    "nf_avghold_chg",
+    "nf_hold_down2"
   ],
-  "n_features": 375,
-  "n_train": 4218215,
+  "n_features": 379,
+  "n_train": 4221269,
   "n_train_rows_total": 4224324,
   "n_groups": 1439,
-  "base_rate_oc": 0.29841556203275554,
-  "base_rate_old": 0.29428609020640245,
-  "train_auc_insample_ref_only": 0.629139371565599,
+  "base_rate_oc": 0.29870567357825334,
+  "base_rate_old": 0.2943432413333526,
+  "train_auc_insample_ref_only": 0.6293133356070386,
   "calibration": {
     "method": "platt_on_raw_score",
     "source": "oos_predictions_v5_rank_xendcg_alpha158 fold15",
     "n": 112865,
     "auc_oc": 0.5550947685583622,
-    "a": 1.0832970761754315,
+    "a": 1.0832970761754313,
     "b": -0.790492274540462,
     "threshold": 0.01,
     "note": "fit on raw ranker score; score_daily applies sigmoid(score) before calibrator"
@@ -425,6 +429,6 @@
     "seed": 42
   },
   "num_boost_round": 400,
-  "trained_at": "2026-12-11 04:15:00",
-  "note": "Altare trial full retrain from scratch; NOT delivered to GitHub; ssbox remains the production delivery path."
+  "trained_at": "2026-12-11 14:55:29",
+  "note": "Altare full retrain from scratch (v6: v3 375 + holders 4); scheduler auto-delivers to GitHub models/live/."
 }
