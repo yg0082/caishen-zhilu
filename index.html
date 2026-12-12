@@ -1333,6 +1333,11 @@
       .set-msg { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; }
       .set-msg b { color: var(--down); }
       .set-msg a { color: var(--down); font-weight: 700; text-underline-offset: 3px; }
+      .set-msg .dl-ing { color: var(--down); font-weight: 700; }
+      .set-dl { margin: 10px 0 2px; }
+      .set-dl-bar { height: 8px; border-radius: 4px; background: var(--line, rgba(128,128,128,.35)); overflow: hidden; }
+      .set-dl-fill { height: 100%; width: 0%; border-radius: 4px; background: var(--down); transition: width .2s; }
+      .set-dl-txt { font-size: 12.5px; color: var(--ink-2); margin-top: 5px; }
 
       /* 轻提示 */
       .v4-toast {
@@ -2185,6 +2190,10 @@
           <button type="button" class="sw" id="set-auto-update" role="switch" aria-checked="true" aria-label="自动检查更新"></button>
         </div>
         <p class="set-msg" id="set-update-msg" hidden></p>
+        <div class="set-dl" id="set-dl" hidden>
+          <div class="set-dl-bar"><div class="set-dl-fill" id="set-dl-fill"></div></div>
+          <div class="set-dl-txt" id="set-dl-txt"></div>
+        </div>
       </div>
 
       <div class="card">
@@ -2595,7 +2604,7 @@
       // APP 内嵌兜底版本号：设置页「最新版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "3.16";
+      var APP_VERSION = "3.17";
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按综合分从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -7089,24 +7098,123 @@
           }
           // 有新版本：绿色提示区显示带版本号的下载链接，不设消失定时，
           // 一直显示到离开设置页（clearUpdateMsg 清掉）。
+          // 在 APP 里（壳注入了 Android 桥）点绿字走桥接后台下载：
+          // 下面出进度条，下载中绿字变「正在下载 X%」不可重复点，
+          // 下完壳自动弹系统安装界面；网页版/空间无桥，保持链接下载。
+          var pendingLatest = "";
+          var dlState = "";   // "" | "downloading" | "done"
+          function hasBridge() {
+            return !!(window.Android && typeof window.Android.downloadApk === "function");
+          }
+          function dlUrls(latest) {
+            var name = "caishen-zhilu-v" + latest + ".apk";
+            return {
+              name: name,
+              primary: "http://59.80.20.126:8080/releases/" + name,
+              fallback: "https://caishen.yanggang.eu.org/releases/" + name
+            };
+          }
+          function setDlProgress(pct, txt) {
+            var box = $("set-dl");
+            if (!box) return;
+            box.hidden = false;
+            $("set-dl-fill").style.width = pct + "%";
+            $("set-dl-txt").textContent = txt || ("正在下载 " + pct + "%");
+          }
+          function hideDlProgress() {
+            var box = $("set-dl");
+            if (box) box.hidden = true;
+          }
+          function bindDlLink(latest) {
+            var link = $("set-dl-link");
+            if (!link) return;
+            link.addEventListener("click", function (ev) {
+              ev.preventDefault();
+              startDownload(latest);
+            });
+          }
           function showNewVersion(latest) {
             var msg = $("set-update-msg");
             clearTimeout(updateMsgTimer);
             updateMsgTimer = null;
-            msg.innerHTML = '<a href="http://59.80.20.126:8080/releases/caishen-zhilu-v' +
-              latest + '.apk">有新版本 ' + latest + "，点击下载安装</a>";
-            msg.hidden = false;
+            pendingLatest = latest;
+            if (dlState === "downloading") return;
+            hideDlProgress();
+            if (hasBridge()) {
+              msg.innerHTML = '<a href="#" id="set-dl-link">有新版本 ' + latest + "，点击下载安装</a>";
+              msg.hidden = false;
+              bindDlLink(latest);
+            } else {
+              msg.innerHTML = '<a href="http://59.80.20.126:8080/releases/caishen-zhilu-v' +
+                latest + '.apk">有新版本 ' + latest + "，点击下载安装</a>";
+              msg.hidden = false;
+            }
           }
+          function startDownload(latest) {
+            if (dlState === "downloading") return;
+            var u = dlUrls(latest);
+            dlState = "downloading";
+            pendingLatest = latest;
+            var msg = $("set-update-msg");
+            clearTimeout(updateMsgTimer);
+            updateMsgTimer = null;
+            msg.innerHTML = '<span class="dl-ing">正在下载 0%</span>';
+            msg.hidden = false;
+            setDlProgress(0);
+            try {
+              window.Android.downloadApk(u.primary, u.fallback, u.name);
+            } catch (e) {
+              window.__dlError("下载启动失败");
+            }
+          }
+          // 壳下载回调：进度 / 完成（壳随后自动弹安装）/ 失败恢复可点重试
+          window.__dlProgress = function (pct) {
+            if (dlState !== "downloading") return;
+            pct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+            var msg = $("set-update-msg");
+            msg.innerHTML = '<span class="dl-ing">正在下载 ' + pct + "%</span>";
+            msg.hidden = false;
+            setDlProgress(pct);
+          };
+          window.__dlDone = function () {
+            dlState = "done";
+            var msg = $("set-update-msg");
+            msg.innerHTML = '<span class="dl-ing">下载完成，正在打开安装…</span>';
+            msg.hidden = false;
+            setDlProgress(100, "下载完成 100%");
+            // 用户取消安装时绿字恢复可再点（壳里已有完整包，再点直接弹安装）
+            clearTimeout(updateMsgTimer);
+            updateMsgTimer = setTimeout(function () {
+              if (dlState === "done") {
+                dlState = "";
+                if (pendingLatest) showNewVersion(pendingLatest);
+              }
+            }, 4000);
+          };
+          window.__dlError = function (reason) {
+            dlState = "";
+            hideDlProgress();
+            var msg = $("set-update-msg");
+            clearTimeout(updateMsgTimer);
+            updateMsgTimer = null;
+            var latest = pendingLatest;
+            msg.innerHTML = (reason ? String(reason) + "，" : "下载失败，") +
+              '<a href="#" id="set-dl-link">点击重试</a>';
+            msg.hidden = false;
+            if (latest) bindDlLink(latest);
+          };
           function hideUpdateMsg() {
+            if (dlState === "downloading") return;
             var msg = $("set-update-msg");
             clearTimeout(updateMsgTimer);
             updateMsgTimer = null;
             msg.hidden = true;
             msg.textContent = "";
+            hideDlProgress();
           }
           clearUpdateMsg = hideUpdateMsg;
           function checkForUpdate() {
-            if (updateChecking) return;
+            if (updateChecking || dlState === "downloading") return;
             var msg = $("set-update-msg");
             var installed = installedVersion();
             updateChecking = true;
