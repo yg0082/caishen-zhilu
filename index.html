@@ -2176,7 +2176,7 @@
       <div class="card">
         <h3>版本更新</h3>
         <div class="set-row">
-          <div class="t"><div class="h">模型版本 <span class="num" id="set-ver-model">—</span></div><div class="h" style="margin-top:4px;">已安装版本 <span class="num" id="set-ver-installed">网页版</span></div><div class="h" style="margin-top:4px;">最新版本 <span class="num" id="set-ver-app">—</span></div></div>
+          <div class="t"><div class="h">模型版本 <span class="num" id="set-ver-model">—</span></div><div class="h" style="margin-top:4px;">最新版本 <span class="num" id="set-ver-app">—</span></div></div>
           <a class="set-btn primary" id="set-download-update" href="#" hidden>有新版本，点击下载安装</a>
           <button type="button" class="set-btn" id="set-check-update">检查更新</button>
         </div>
@@ -2592,8 +2592,8 @@
       // 总体汇报「准确率口径」与两处「决策准确率」统计格都从这里渲染，模型升级只改这一处，不要再写死进正文。
       var MODEL_ACC = { version: "v6_holders", main: 0.4571, main2026: 0.4753, orig: 0.4126 };
 
-      // APP 最新版本号：发新版只改这一处，设置页「最新版本」与下载链接都从这里渲染，不要写死进正文。
-      // 已安装版本由 APP 壳打开网页时带的 ?app=版本号 参数传入（见设置页接线），没有参数即网页版。
+      // APP 内嵌兜底版本号：设置页「最新版本」先显示它，检查更新拉到后台 version.json 后
+      // 改显示后台版本号，拉不到仍显示它。发新版时这里与后台 version.json 一起改。
       var APP_VERSION = "3.9";
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按综合分从高到低排，
@@ -6253,10 +6253,12 @@
            和任何网络请求；这里只登记各栏目自己的渲染。currentPage 先接住小脚本
            已经切到的栏目，初始化末尾再补渲染（见文末）。 */
         var currentPage = window.__csCurrentPage || "home", recordRendered = false;
+        var autoCheckUpdate = null;   // 设置页接线时登记：自动检查开着时，进设置页查一次
         window.__csPageExtra = function (page) {
           currentPage = page;
           if (page === "watch") { renderWatch(); refreshWatchQuotes(); }
           if (page === "record" && !recordRendered) { renderRecords(); recordRendered = true; }
+          if (page === "settings" && autoCheckUpdate) autoCheckUpdate();
         };
 
         /* ---------- 自选数据：12 月 11 日分析快照的独有字段（撤退评级/六剑/三条线/持仓信号） ---------- */
@@ -7043,8 +7045,13 @@
         function initSettings() {
           var ver = (typeof MODEL_ACC !== "undefined" && MODEL_ACC.version) ? MODEL_ACC.version : "";
           $("set-ver-model").textContent = ver || "—";
-          // 版本区分：已安装读 APP 壳打开网页时带的 ?app=版本号（没有参数即网页版），最新读 APP_VERSION。
-          // 已安装低于最新才出下载按钮（链接里的版本号跟 APP_VERSION 走，不写死）；其余情况显示已是最新版本。
+          $("set-ver-app").textContent =
+            (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "—";
+          // 检查更新：已安装版本读 APP 壳打开网页时带的 ?app=版本号（没有参数即网页版，
+          // 同步过去就是新版，点检查显示已是最新版本）；最新版本现拉服务器上的
+          // version.json（{"version":"3.9"}，带时间戳防缓存）显示在「最新版本」行，
+          // 拉不到时该行显示页面内嵌的 APP_VERSION。已安装低于最新才出下载按钮；
+          // APP 里拉不到或格式不对显示检查失败。
           function cmpVersion(a, b) {
             var pa = a.split("."), pb = b.split(".");
             for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
@@ -7053,38 +7060,71 @@
             }
             return 0;
           }
-          function renderVersionUpdate() {
-            var latest = (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "";
-            $("set-ver-app").textContent = latest || "—";
-            var installed = "";
+          function installedVersion() {
             try {
               var raw = new URLSearchParams(location.search).get("app") || "";
               var m = /^v?(\d+(?:\.\d+)*)$/i.exec(raw.trim());
-              if (m) installed = m[1];
-            } catch (e) { installed = ""; }
-            $("set-ver-installed").textContent = installed || "网页版";
-            var dl = $("set-download-update"), chk = $("set-check-update"), msg = $("set-update-msg");
-            if (installed && latest && cmpVersion(installed, latest) < 0) {
-              dl.href = "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + latest + ".apk";
-              dl.hidden = false;
-              chk.hidden = true;
-              msg.hidden = true;
-              msg.innerHTML = "";
-            } else {
-              dl.hidden = true;
-              chk.hidden = false;
-              msg.hidden = false;
-              msg.innerHTML = "<b>已是最新版本。</b>";
-            }
+              return m ? m[1] : "";
+            } catch (e) { return ""; }
           }
-          renderVersionUpdate();
+          var updateChecking = false;
+          function checkForUpdate() {
+            if (updateChecking) return;
+            var dl = $("set-download-update"), chk = $("set-check-update"), msg = $("set-update-msg");
+            var installed = installedVersion();
+            updateChecking = true;
+            msg.hidden = false;
+            msg.textContent = "正在检查…";
+            var ctrl = new AbortController();
+            var timer = setTimeout(function () { ctrl.abort(); }, 8000);
+            fetch("https://caishen.yanggang.eu.org/version.json?t=" + Date.now(),
+                  { signal: ctrl.signal, cache: "no-store" })
+              .then(function (r) {
+                if (!r.ok) throw new Error("http");
+                return r.json();
+              })
+              .then(function (j) {
+                clearTimeout(timer);
+                updateChecking = false;
+                var raw = (j && j.version != null) ? String(j.version) : "";
+                var m = /^v?(\d+(?:\.\d+)*)$/i.exec(raw.trim());
+                if (!m) throw new Error("bad version");
+                var latest = m[1];
+                $("set-ver-app").textContent = latest;
+                if (installed && cmpVersion(installed, latest) < 0) {
+                  dl.href = "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + latest + ".apk";
+                  dl.textContent = "有新版本 " + latest + "，点击下载安装";
+                  dl.hidden = false;
+                  chk.hidden = true;
+                  msg.hidden = true;
+                  msg.textContent = "";
+                } else {
+                  dl.hidden = true;
+                  chk.hidden = false;
+                  msg.hidden = false;
+                  msg.innerHTML = "<b>已是最新版本。</b>";
+                }
+              })
+              .catch(function () {
+                clearTimeout(timer);
+                updateChecking = false;
+                $("set-ver-app").textContent =
+                  (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "—";
+                dl.hidden = true;
+                chk.hidden = false;
+                msg.hidden = false;
+                if (installed) msg.textContent = "检查失败，请稍后再试";
+                else msg.innerHTML = "<b>已是最新版本。</b>";
+              });
+          }
+          autoCheckUpdate = function () { if (SET.autoUpdate) checkForUpdate(); };
           syncSettingsUI();
           document.querySelectorAll("[data-acct]").forEach(function (b) {
             b.addEventListener("click", function () {
               toast("账号系统即将推出——第二步上线，届时登录即可把自选同步到云端。");
             });
           });
-          $("set-check-update").addEventListener("click", renderVersionUpdate);
+          $("set-check-update").addEventListener("click", checkForUpdate);
           function bindSwitch(id, key) {
             $(id).addEventListener("click", function () {
               SET[key] = !SET[key]; saveSettings(); syncSettingsUI();
