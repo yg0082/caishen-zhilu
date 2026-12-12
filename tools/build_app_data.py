@@ -297,7 +297,7 @@ def why_text(pick, charts):
         reach = "模型概率未出"
     else:
         prob_str = prob
-        reach = "已达 0.55 达标线" if prob >= 0.55 else "未达 0.55 达标线"
+        reach = "已达 55% 达标线" if prob >= 0.55 else "未达 55% 达标线"
     return (
         "六剑亮红 <b>%d 个</b>（%s），主力资金净流向 <b>%s</b>%s、近 14 日涨停 %d 次，%s；"
         "机构控盘度 %.2f，股价近 24 日从 %s 元涨到 %s 元。模型概率 %s，%s。"
