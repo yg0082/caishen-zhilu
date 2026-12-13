@@ -17,7 +17,7 @@ Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 �
 
 ```
 Altare 全量训练（每天 03:00）
-联通云  增量训练（每天 23.00）
+联通云  增量训练（每天 23:00）
   → 推送三件套到 models/live/（+ manifest.json）
   → 本地管线 check_new_model.py 自动下载、校验、换入 live_model/
   → 每日打分出明日名单 → tools/build_app_data.py 生成 data/
