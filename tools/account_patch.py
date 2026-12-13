@@ -13,8 +13,7 @@ import sys
 MARKER = "cs-acct-v40"
 
 CSS = r"""
-    <style id="cs-acct-style">
-      /* 账号系统 4.0 */
+      /* cs-acct-style 账号系统 4.0 */
       .acct-form { margin-top: 12px; display: grid; gap: 10px; }
       .acct-form label { font-size: 13.5px; font-weight: 700; display: grid; gap: 5px; }
       .acct-form input { width: 100%; font: inherit; font-size: 16px; color: var(--ink);
@@ -27,7 +26,7 @@ CSS = r"""
         padding: 14px 8px; border: 1px dashed var(--line); border-radius: 10px; margin: 10px 0; }
       .acct-note { font-size: 13.5px; color: var(--ink-2); margin: 6px 0 0; line-height: 1.6; }
       /* 未登录遮罩：重要信息模糊 + 「登录后查看」，点任意处去登录 */
-      html.cs-locked .cs-gate { position: relative; overflow: hidden; cursor: pointer; }
+      html.cs-locked .cs-gate { position: relative; overflow: hidden; cursor: pointer; color: transparent; }
       html.cs-locked .cs-gate > * { filter: blur(9px); pointer-events: none; user-select: none; }
       html.cs-locked .cs-gate::after { content: "登录后查看"; position: absolute; inset: 0;
         display: flex; align-items: center; justify-content: center; font-size: 16px;
@@ -35,7 +34,6 @@ CSS = r"""
       html.cs-locked .cs-gate-cell, html.cs-locked .wl-meta, html.cs-locked .r-meta,
       html.cs-locked [data-max-prob] { filter: blur(6px); user-select: none; }
       html.cs-locked #wl-add-top5 { display: none; }
-    </style>
 """
 
 JS = r"""
@@ -80,7 +78,7 @@ JS = r"""
         }
         function markGates() {
           function gate(el) { if (el && !el.classList.contains("cs-gate")) el.classList.add("cs-gate"); }
-          document.querySelectorAll("#picks .pick, .board-change-line, #board2 .alert, .b1-news, .b1-temp")
+          document.querySelectorAll("#picks .pick, .board-change-line, #board2 .alert, .b1-news, .b1-temp, .widget")
             .forEach(gate);
           document.querySelectorAll("#board4 > *, #board3 > *").forEach(function (el) {
             if (el.tagName !== "H2") gate(el);
@@ -332,7 +330,7 @@ def _once(html, old, new, what):
 def apply_account_patch(html, version="4.0"):
     if MARKER in html:
         # 已打过补丁：只断言关键件都在，不重复注入
-        for needle in ('id="acct-box"', 'id="cs-acct-style"', "cs-locked",
+        for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
@@ -375,7 +373,7 @@ def apply_account_patch(html, version="4.0"):
                  "          else { syncStatus = \"同步失败，稍后自动重试\"; renderAcctStatus(); }\n"
                  "        }); }",
                  "初始化调用")
-    for needle in ('id="acct-box"', 'id="cs-acct-style"', "cs-locked",
+    for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
