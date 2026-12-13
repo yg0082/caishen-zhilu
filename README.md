@@ -6,7 +6,8 @@
 - 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.2/caishen-zhilu-v4.2.apk
 - 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.2/caishen-zhilu-v4.2.exe
 
-Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 电脑版 APP。
+财神指路由
+Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 电脑版 APP组成
 
 全量训练 在 Altare 上训跑，**每天凌晨 3 点自动重训**；增量训练在联通云每天 23:00 自动重训；
 模型三件套发布到 `models/live/`，本地每日管线自动下载、校验、换新，
