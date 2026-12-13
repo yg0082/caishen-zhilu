@@ -211,6 +211,10 @@ async function handleApi(request, env, url) {
 export default { async fetch(request, env) {
   const url = new URL(request.url);
   if (url.pathname.startsWith('/api/')) return handleApi(request, env, url);
+  const exe = /^\/releases\/caishen-zhilu-v(\d+(?:\.\d+)*)\.exe$/.exec(url.pathname);
+  if (exe) return Response.redirect(
+    'https://github.com/yg0082/caishen-zhilu/releases/download/v' + exe[1] +
+    '/caishen-zhilu-v' + exe[1] + '.exe', 302);
   const origin = 'https://yg0082.github.io/caishen-zhilu' + url.pathname + url.search;
   const resp = await fetch(origin, { headers: { 'User-Agent': 'caishen-zhilu-proxy' }, cf: { cacheTtl: 60, cacheEverything: true } });
   const h = new Headers(resp.headers); h.set('Cache-Control', 'public, max-age=60');
