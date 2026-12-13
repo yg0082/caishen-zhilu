@@ -304,17 +304,156 @@ JS = r"""
 
 MARKER41 = "cs-acct-v41"
 
-CSS41 = r"""
+MARKER42 = "cs-acct-v42"
+
+CSS42 = r"""
+      /* cs-acct-v42 图形预设头像 + 上传按钮（不用字款） */
+      .acct-avatar-svg { width: 100%; height: 100%; display: block; }
+      .acct-avatar-opt { overflow: hidden; background: none; }
+      .acct-avatar-opt[aria-pressed="true"] {
+        border-color: var(--accent, #58a6ff);
+        box-shadow: 0 0 0 3px rgba(88,166,255,.35);
+      }
+      .acct-avatar-file { position: absolute; width: 1px; height: 1px;
+        opacity: 0; overflow: hidden; pointer-events: none; }
+"""
+
+# 8 个图形预设头像：纯 SVG（渐变 + 图形），无汉字/字母/emoji。
+# preset:0-7 旧值直接映射到同序号新图形，已选字款的用户自动换成图形。
+AVATAR_JS = r"""
+        /* cs-acct-v42 图形预设头像（日出/海浪/星空/松林/月湖/锦鲤/帆船/彩虹） */
+        function avatarSvg(i, uid) {
+          var g = "csav" + uid + "-" + i;
+          function grad(stops) {
+            return '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1">' +
+              stops + "</linearGradient></defs>";
+          }
+          function stop(off, color) { return '<stop offset="' + off + '" stop-color="' + color + '"/>'; }
+          var body = "";
+          if (i === 0) { /* 日出山峦 */
+            body = grad(stop(0, "#355c9a") + stop(.55, "#e76f8a") + stop(1, "#ffb36b")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<circle cx="32" cy="34" r="16" fill="#fff3b0" opacity=".35"/>' +
+              '<circle cx="32" cy="34" r="10.5" fill="#fff7cc"/>' +
+              '<path d="M0 48 L16 30 L28 43 L38 33 L64 52 L64 64 L0 64Z" fill="#4c3a69"/>' +
+              '<path d="M0 56 L20 40 L34 52 L46 43 L64 57 L64 64 L0 64Z" fill="#241b3a"/>' +
+              '<path d="M16 30 l4 5 -4 -1.6 -3.4 1.8Z" fill="#fff" opacity=".9"/>' +
+              '<path d="M46 43 l3.4 4 -3.4 -1.2 -2.8 1.4Z" fill="#fff" opacity=".85"/>';
+          } else if (i === 1) { /* 海浪 */
+            body = grad(stop(0, "#062a4a") + stop(1, "#0e7490")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<path d="M49 8a9 9 0 1 0 7 14A11 11 0 0 1 49 8Z" fill="#fef9c3"/>' +
+              '<circle cx="14" cy="13" r="1.6" fill="#fff"/><circle cx="24" cy="8" r="1.2" fill="#fff" opacity=".8"/>' +
+              '<path d="M0 34c8-7 16-7 24 0s16 7 24 0 12-5 16-2v32H0Z" fill="#0891b2" opacity=".75"/>' +
+              '<path d="M0 43c8-7 16-7 24 0s16 7 24 0 12-5 16-2v23H0Z" fill="#22d3ee" opacity=".8"/>' +
+              '<path d="M0 52c8-6 16-6 24 0s16 6 24 0 12-4 16-2v14H0Z" fill="#a5f3fc"/>' +
+              '<circle cx="13" cy="45" r="2" fill="#fff"/><circle cx="39" cy="50" r="1.7" fill="#fff"/><circle cx="54" cy="43" r="1.4" fill="#fff"/>';
+          } else if (i === 2) { /* 星空 */
+            body = grad(stop(0, "#111827") + stop(1, "#4338ca")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<circle cx="10" cy="12" r="1.7" fill="#fff"/><circle cx="22" cy="7" r="1.2" fill="#fde68a"/>' +
+              '<circle cx="34" cy="15" r="1.5" fill="#fff"/><circle cx="54" cy="10" r="1.3" fill="#fff"/>' +
+              '<circle cx="16" cy="25" r="1.1" fill="#bfdbfe"/><circle cx="58" cy="27" r="1.5" fill="#fde68a"/>' +
+              '<path d="M43 12a13 13 0 1 0 9 20A15 15 0 0 1 43 12Z" fill="#fde68a"/>' +
+              '<path d="M0 50c12-9 24-10 36-4s20 4 28-2v20H0Z" fill="#1e1b4b"/>' +
+              '<path d="M0 58c14-7 30-7 44-2 8 3 14 3 20 0v8H0Z" fill="#0f172a"/>';
+          } else if (i === 3) { /* 松林 */
+            body = grad(stop(0, "#a7f3d0") + stop(1, "#fef9c3")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<circle cx="48" cy="14" r="7" fill="#facc15"/>' +
+              '<path d="M0 42c14-10 28-11 42-5 9 4 16 4 22 0v27H0Z" fill="#86efac"/>' +
+              '<g fill="#166534"><path d="M14 22 L22 38 H17 L24 50 H4 L11 38 H6Z"/>' +
+              '<path d="M32 16 L41 34 H36 L44 48 H20 L28 34 H23Z"/>' +
+              '<path d="M49 25 L56 39 H52 L58 50 H40 L46 39 H42Z"/></g>' +
+              '<g fill="#78350f"><rect x="12.6" y="49" width="2.8" height="7"/><rect x="30.6" y="47" width="2.8" height="8"/><rect x="47.8" y="49" width="2.6" height="7"/></g>' +
+              '<path d="M0 57c16-5 34-5 64 0v7H0Z" fill="#15803d"/>';
+          } else if (i === 4) { /* 月湖 */
+            body = grad(stop(0, "#172554") + stop(1, "#155e75")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<circle cx="32" cy="22" r="15" fill="#fef9c3" opacity=".25"/>' +
+              '<circle cx="32" cy="22" r="10" fill="#fefce8"/>' +
+              '<circle cx="28" cy="19" r="2" fill="#fde68a" opacity=".7"/><circle cx="36" cy="26" r="1.5" fill="#fde68a" opacity=".6"/>' +
+              '<path d="M0 40 L18 27 L30 38 L44 28 L64 42 L64 48 L0 48Z" fill="#1e293b"/>' +
+              '<rect y="46" width="64" height="18" fill="#0e7490"/>' +
+              '<g stroke="#fef9c3" stroke-width="2" stroke-linecap="round" opacity=".85">' +
+              '<path d="M25 51h14"/><path d="M20 56h24" opacity=".6"/><path d="M27 61h10" opacity=".45"/></g>';
+          } else if (i === 5) { /* 锦鲤 */
+            body = grad(stop(0, "#083344") + stop(1, "#155e75")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<ellipse cx="13" cy="14" rx="10" ry="5" fill="#22c55e" opacity=".8" transform="rotate(-18 13 14)"/>' +
+              '<ellipse cx="54" cy="52" rx="11" ry="5.5" fill="#16a34a" opacity=".75" transform="rotate(14 54 52)"/>' +
+              '<path d="M18 45c10-14 24-20 34-16-3 11-14 20-27 21-5 0-9-2-7-5Z" fill="#fb923c"/>' +
+              '<path d="M18 45c-6 1-10 5-12 11 6 1 12-2 15-7Z" fill="#f97316"/>' +
+              '<path d="M31 34c5-4 12-6 18-5-3 5-9 8-15 8Z" fill="#fff7ed" opacity=".9"/>' +
+              '<path d="M35 45c-2 5-6 8-11 9 1-5 5-9 11-9Z" fill="#fdba74"/>' +
+              '<circle cx="47" cy="34" r="2" fill="#111827"/>' +
+              '<circle cx="12" cy="34" r="2" fill="none" stroke="#a5f3fc"/><circle cx="55" cy="18" r="2.6" fill="none" stroke="#a5f3fc"/><circle cx="48" cy="10" r="1.5" fill="none" stroke="#a5f3fc"/>';
+          } else if (i === 6) { /* 帆船 */
+            body = grad(stop(0, "#38bdf8") + stop(1, "#e0f2fe")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<circle cx="12" cy="12" r="6" fill="#fde047"/>' +
+              '<ellipse cx="47" cy="13" rx="10" ry="4.5" fill="#fff" opacity=".9"/>' +
+              '<path d="M33 10 L33 40 L50 40Z" fill="#fff"/>' +
+              '<path d="M30 15 L30 40 L17 40Z" fill="#fb923c"/>' +
+              '<rect x="31.4" y="8" width="2.2" height="35" rx="1" fill="#78350f"/>' +
+              '<path d="M13 43h38l-6 9H20Z" fill="#92400e"/>' +
+              '<path d="M0 54c8-5 16-5 24 0s16 5 24 0 12-4 16-1v11H0Z" fill="#0284c7"/>' +
+              '<path d="M0 59c8-4 16-4 24 0s16 4 24 0 12-3 16-1v6H0Z" fill="#38bdf8"/>';
+          } else { /* 彩虹 */
+            body = grad(stop(0, "#60a5fa") + stop(1, "#dbeafe")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<g fill="none" stroke-width="4.5"><path d="M10 46a22 22 0 0 1 44 0" stroke="#ef4444"/>' +
+              '<path d="M15 46a17 17 0 0 1 34 0" stroke="#f59e0b"/>' +
+              '<path d="M20 46a12 12 0 0 1 24 0" stroke="#22c55e"/>' +
+              '<path d="M25 46a7 7 0 0 1 14 0" stroke="#3b82f6"/></g>' +
+              '<ellipse cx="11" cy="47" rx="10" ry="5" fill="#fff"/><ellipse cx="53" cy="47" rx="10" ry="5" fill="#fff"/>' +
+              '<path d="M0 54c14-8 30-9 44-3 8 3 14 3 20 0v13H0Z" fill="#4ade80"/>' +
+              '<path d="M0 60c18-5 40-5 64 0v4H0Z" fill="#16a34a"/>' +
+              '<circle cx="16" cy="58" r="1.8" fill="#fda4af"/><circle cx="34" cy="61" r="1.6" fill="#fde047"/><circle cx="50" cy="58" r="1.8" fill="#fff"/>';
+          }
+          return '<svg class="acct-avatar-svg" viewBox="0 0 64 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + body + "</svg>";
+        }
+        function avatarInner() {
+          var a = (typeof SET !== "undefined" && SET.avatar) || "";
+          if (a.indexOf("data:image/") === 0) return '<img src="' + a + '" alt="头像">';
+          var m = /^preset:(\d)$/.exec(a);
+          if (m && +m[1] < 8) return avatarSvg(+m[1], "main");
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-3.6 4.2-5.4 8-5.4s6.8 1.8 8 5.4"/></svg>';
+        }
+        function avatarPickerHtml() {
+          var cur = SET.avatar || "";
+          var html = '<div class="acct-form"><label>选一个头像</label><div class="acct-avatar-grid">';
+          for (var i = 0; i < 8; i++) {
+            html += '<button type="button" class="acct-avatar-opt" data-avatar-preset="' + i +
+              '" aria-label="预设头像 ' + (i + 1) + '" aria-pressed="' + (cur === "preset:" + i) +
+              '">' + avatarSvg(i, "p" + i) + "</button>";
+          }
+          html += '</div><div class="acct-actions">' +
+            '<button type="button" class="set-btn" id="acct-avatar-upload">上传自己的图片</button>' +
+            '<input type="file" id="acct-avatar-file" class="acct-avatar-file" accept="image/*">' +
+            '<button type="button" class="acct-link" id="acct-avatar-default">恢复默认</button>' +
+            '<button type="button" class="acct-link" data-acct-mode="login">取消</button></div>' +
+            '<p class="acct-note">点头像也能换。上传的图片会自动裁成方形小图，跟账号一起同步，换手机、电脑版登录都是同一个头像。</p></div>';
+          return html;
+        }
+        document.addEventListener("click", function (e) {
+          if (!e.target.closest || !e.target.closest("#acct-avatar-upload")) return;
+          var input = $("acct-avatar-file");
+          if (!input) return;
+          input.value = "";
+          input.click();
+        });
+"""
+
+
+CSS41 = CSS42 + r"""
       /* cs-acct-v41 头像自选/上传 + 网页版下载入口 4.1 */
       .set-avatar { overflow: hidden; padding: 0; }
       .set-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-      .set-avatar .acct-avatar-char { font-size: 24px; font-weight: 800; color: #fff; line-height: 1; }
       button.set-avatar { cursor: pointer; font: inherit; }
       .acct-avatar-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
       .acct-avatar-opt { width: 52px; height: 52px; border-radius: 50%; border: 2px solid transparent;
         cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
-      .acct-avatar-opt[aria-pressed="true"] { border-color: var(--accent, #58a6ff); }
-      .acct-avatar-opt .acct-avatar-char { font-size: 24px; font-weight: 800; color: #fff; line-height: 1; }
       .cs-dl-card .cs-dl-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
       .cs-dl-btn { flex: 1 1 200px; text-align: center; text-decoration: none; font-weight: 800;
         font-size: 16px; padding: 13px 10px; border-radius: 10px; color: #fff;
@@ -326,43 +465,7 @@ CSS41 = r"""
 
 JS41 = r"""
         /* ================= 4.1：头像自选/上传 + 网页版下载入口 ================= */
-        var AVATAR_PRESETS = [
-          ["福", "linear-gradient(135deg,#d73a31,#f0883e)"],
-          ["禄", "linear-gradient(135deg,#1a7f37,#3fb950)"],
-          ["寿", "linear-gradient(135deg,#8250df,#bc8cff)"],
-          ["喜", "linear-gradient(135deg,#bf3989,#ff7bce)"],
-          ["财", "linear-gradient(135deg,#9e6a03,#e3b341)"],
-          ["吉", "linear-gradient(135deg,#0969da,#58a6ff)"],
-          ["祥", "linear-gradient(135deg,#0a7ea4,#39c5cf)"],
-          ["安", "linear-gradient(135deg,#57606a,#8b949e)"]
-        ];
-        function avatarInner() {
-          var a = (typeof SET !== "undefined" && SET.avatar) || "";
-          if (a.indexOf("data:image/") === 0) return '<img src="' + a + '" alt="头像">';
-          var m = /^preset:(\d)$/.exec(a);
-          if (m && AVATAR_PRESETS[+m[1]]) {
-            return '<span class="acct-avatar-char" style="display:flex;width:100%;height:100%;' +
-              'align-items:center;justify-content:center;background:' + AVATAR_PRESETS[+m[1]][1] +
-              ';">' + AVATAR_PRESETS[+m[1]][0] + "</span>";
-          }
-          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-3.6 4.2-5.4 8-5.4s6.8 1.8 8 5.4"/></svg>';
-        }
-        function avatarPickerHtml() {
-          var cur = SET.avatar || "";
-          var html = '<div class="acct-form"><label>选一个头像</label><div class="acct-avatar-grid">';
-          AVATAR_PRESETS.forEach(function (p, i) {
-            html += '<button type="button" class="acct-avatar-opt" data-avatar-preset="' + i +
-              '" aria-pressed="' + (cur === "preset:" + i) + '" style="background:' + p[1] +
-              ';"><span class="acct-avatar-char">' + p[0] + "</span></button>";
-          });
-          html += '</div><div class="acct-actions">' +
-            '<label class="set-btn" style="cursor:pointer;">上传自己的图片' +
-            '<input type="file" id="acct-avatar-file" accept="image/*" hidden></label>' +
-            '<button type="button" class="acct-link" id="acct-avatar-default">恢复默认</button>' +
-            '<button type="button" class="acct-link" data-acct-mode="login">取消</button></div>' +
-            '<p class="acct-note">点头像也能换。上传的图片会自动裁成方形小图，跟账号一起同步，换手机、电脑版登录都是同一个头像。</p></div>';
-          return html;
-        }
+""" + AVATAR_JS + r"""
         function setAvatar(val) {
           SET.avatar = val;
           saveSettings();
@@ -419,7 +522,7 @@ JS41 = r"""
           var anchor = $("set-check-update");
           var card = anchor && anchor.closest(".card");
           if (!card) return;
-          var ver = (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "4.1";
+          var ver = (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "4.2";
           function links(v) {
             return {
               apk: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".apk",
@@ -521,7 +624,7 @@ def _apply_v41(html, version):
             new_dl = "              var newer =" + new_dl.split("var newer =")[1].split("if (newer) {")[0] + "if (newer) {"
             html = html.replace(old_dl, new_dl, 1)
         return html
-    html = _once(html, "</style>", CSS41 + "    </style>", "</style>(4.1)")
+    html = html.replace("</style>", CSS41 + "    </style>", 1)  # 空间导出可能有多个 style，只插第一个
     html = _once(html, AVATAR_VAR_OLD, AVATAR_VAR_NEW, "头像渲染")
     html = _once(html, ACTIONS_OLD, ACTIONS_NEW, "账号操作行")
     # 云端设置没有头像时清掉本机旧头像，避免串账号
@@ -537,21 +640,57 @@ def _apply_v41(html, version):
     return html
 
 
-def apply_account_patch(html, version="4.1"):
+
+def _apply_v42(html):
+    """4.2 增量：图形预设头像（替字款）+ 上传按钮显式触发（幂等）。"""
+    html = html.replace(
+        ".acct-avatar-file { position: absolute; width: 1px; height: 1px;\n"
+        "        opacity: 0; overflow: hidden; }",
+        ".acct-avatar-file { position: absolute; width: 1px; height: 1px;\n"
+        "        opacity: 0; overflow: hidden; pointer-events: none; }")
+    # 旧字款 CSS 残留清掉（4.1 页面迁移/重复跑都幂等）
+    for _line in (
+        "      .set-avatar .acct-avatar-char { font-size: 24px; font-weight: 800; color: #fff; line-height: 1; }\n",
+        "      .acct-avatar-opt .acct-avatar-char { font-size: 24px; font-weight: 800; color: #fff; line-height: 1; }\n",
+    ):
+        html = html.replace(_line, "")
+    if MARKER42 in html:
+        for needle in (MARKER42, "avatarSvg", "acct-avatar-upload", "acct-avatar-file"):
+            if needle not in html:
+                raise SystemExit("account_patch failed: 已有 4.2 标记但缺 %s" % needle)
+        if '["福"' in html or "acct-avatar-char" in html:
+            raise SystemExit("account_patch failed: 4.2 后仍残留字款头像")
+        return html
+    if MARKER41 not in html:
+        raise SystemExit("account_patch failed: 缺 4.1 标记，无法叠 4.2")
+    html = html.replace("</style>", CSS42 + "    </style>", 1)
+    html, n = re.subn(
+        r"        var AVATAR_PRESETS = \[.*?        (?=function setAvatar)",
+        lambda m: AVATAR_JS.strip("\n") + "\n", html, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("account_patch failed: 旧字款头像块替换 %d 次" % n)
+    for needle in (MARKER42, "avatarSvg", "acct-avatar-upload", "acct-avatar-file"):
+        if needle not in html:
+            raise SystemExit("account_patch failed: 4.2 注入后缺 %s" % needle)
+    if '["福"' in html:
+        raise SystemExit("account_patch failed: 4.2 后仍残留字款头像")
+    return html
+
+def apply_account_patch(html, version="4.2"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v41(html, version)
+        return _apply_v42(_apply_v41(html, version))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
     if n != 1:
         raise SystemExit("account_patch failed: APP_VERSION 出现 %d 次" % n)
     # 2. CSS
-    html = _once(html, "</style>", CSS + "    </style>", "</style>")
+    html = html.replace("</style>", CSS + "    </style>", 1)
     # 3. 设置页账号卡
     html = _once(html, OLD_CARD, NEW_CARD, "账号占位卡")
     # 4. 自选说明文案
@@ -587,12 +726,12 @@ def apply_account_patch(html, version="4.1"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v41(html, version)
+    return _apply_v42(_apply_v41(html, version))
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.1"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.2"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
