@@ -6,25 +6,26 @@
 - 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.2/caishen-zhilu-v4.2.apk
 - 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.2/caishen-zhilu-v4.2.exe
 
-Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 APP。
+Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 电脑版 APP。
 
-全量训练在 Altare 上跑，**每天凌晨 3 点自动重训一次**；增量训练在联通云每天 23:00 跑作后备；
+全量训练 在 Altare 上训跑，**每天凌晨 3 点自动重训**；增量训练在联通云每天 23:00 自动重训；
 模型三件套发布到 `models/live/`，本地每日管线自动下载、校验、换新，
-打分与空间/APP 更新全程自动，不需要人工操作。
+打分与各平台 更新全程自动，不需要人工操作。
 
 ## 闭环
 
 ```
 Altare 全量训练（每天 03:00）
+联通云  增量训练（每天 23.00）
   → 推送三件套到 models/live/（+ manifest.json）
   → 本地管线 check_new_model.py 自动下载、校验、换入 live_model/
   → 每日打分出明日名单 → tools/build_app_data.py 生成 data/
-  → index.html（GitHub Pages）+ 财神指路空间 同步更新
+  → index.html（GitHub Pages）+ 财神指路各平台 同步更新
 ```
 
 ## 目录
 
-- `index.html` — APP 网页（GitHub Pages 直接发布）。由财神指路空间导出改成：
+- `index.html` — APP 网页（GitHub Pages 直接发布）：
   内嵌最新一期快照作回退，`data/app-data.js` 每天更新后自动接管显示。
 - `data/` — 每日生成的 APP 数据（`app-data.js`、`latest.json`、`YYYYMMDD.json`）。
   生成器：`tools/build_app_data.py`。详见 `data/README.md`。
@@ -57,4 +58,4 @@ Altare 全量训练（每天 03:00）
 
 ## 部署与发布
 
-见 `DEPLOY.md`：建仓库、推送、PAT、GitHub Pages 开通、以后发 Android 版的路线。
+见 `DEPLOY.md`：建仓库、推送、PAT、GitHub Pages 开通、以后发 各平台安装版的路线。
