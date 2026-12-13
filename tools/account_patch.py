@@ -302,6 +302,167 @@ JS = r"""
 
 """
 
+MARKER41 = "cs-acct-v41"
+
+CSS41 = r"""
+      /* cs-acct-v41 头像自选/上传 + 网页版下载入口 4.1 */
+      .set-avatar { overflow: hidden; padding: 0; }
+      .set-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .set-avatar .acct-avatar-char { font-size: 24px; font-weight: 800; color: #fff; line-height: 1; }
+      button.set-avatar { cursor: pointer; font: inherit; }
+      .acct-avatar-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+      .acct-avatar-opt { width: 52px; height: 52px; border-radius: 50%; border: 2px solid transparent;
+        cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+      .acct-avatar-opt[aria-pressed="true"] { border-color: var(--accent, #58a6ff); }
+      .acct-avatar-opt .acct-avatar-char { font-size: 24px; font-weight: 800; color: #fff; line-height: 1; }
+      .cs-dl-card .cs-dl-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+      .cs-dl-btn { flex: 1 1 200px; text-align: center; text-decoration: none; font-weight: 800;
+        font-size: 16px; padding: 13px 10px; border-radius: 10px; color: #fff;
+        background: var(--accent, #1f6feb); }
+      .cs-dl-btn.alt { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+      .cs-dl-note { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; line-height: 1.6; }
+      .cs-dl-note a { color: var(--accent, #58a6ff); }
+"""
+
+JS41 = r"""
+        /* ================= 4.1：头像自选/上传 + 网页版下载入口 ================= */
+        var AVATAR_PRESETS = [
+          ["福", "linear-gradient(135deg,#d73a31,#f0883e)"],
+          ["禄", "linear-gradient(135deg,#1a7f37,#3fb950)"],
+          ["寿", "linear-gradient(135deg,#8250df,#bc8cff)"],
+          ["喜", "linear-gradient(135deg,#bf3989,#ff7bce)"],
+          ["财", "linear-gradient(135deg,#9e6a03,#e3b341)"],
+          ["吉", "linear-gradient(135deg,#0969da,#58a6ff)"],
+          ["祥", "linear-gradient(135deg,#0a7ea4,#39c5cf)"],
+          ["安", "linear-gradient(135deg,#57606a,#8b949e)"]
+        ];
+        function avatarInner() {
+          var a = (typeof SET !== "undefined" && SET.avatar) || "";
+          if (a.indexOf("data:image/") === 0) return '<img src="' + a + '" alt="头像">';
+          var m = /^preset:(\d)$/.exec(a);
+          if (m && AVATAR_PRESETS[+m[1]]) {
+            return '<span class="acct-avatar-char" style="display:flex;width:100%;height:100%;' +
+              'align-items:center;justify-content:center;background:' + AVATAR_PRESETS[+m[1]][1] +
+              ';">' + AVATAR_PRESETS[+m[1]][0] + "</span>";
+          }
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-3.6 4.2-5.4 8-5.4s6.8 1.8 8 5.4"/></svg>';
+        }
+        function avatarPickerHtml() {
+          var cur = SET.avatar || "";
+          var html = '<div class="acct-form"><label>选一个头像</label><div class="acct-avatar-grid">';
+          AVATAR_PRESETS.forEach(function (p, i) {
+            html += '<button type="button" class="acct-avatar-opt" data-avatar-preset="' + i +
+              '" aria-pressed="' + (cur === "preset:" + i) + '" style="background:' + p[1] +
+              ';"><span class="acct-avatar-char">' + p[0] + "</span></button>";
+          });
+          html += '</div><div class="acct-actions">' +
+            '<label class="set-btn" style="cursor:pointer;">上传自己的图片' +
+            '<input type="file" id="acct-avatar-file" accept="image/*" hidden></label>' +
+            '<button type="button" class="acct-link" id="acct-avatar-default">恢复默认</button>' +
+            '<button type="button" class="acct-link" data-acct-mode="login">取消</button></div>' +
+            '<p class="acct-note">点头像也能换。上传的图片会自动裁成方形小图，跟账号一起同步，换手机、电脑版登录都是同一个头像。</p></div>';
+          return html;
+        }
+        function setAvatar(val) {
+          SET.avatar = val;
+          saveSettings();
+          acctMode = "login"; acctErr = "";
+          renderAcct();
+          toast(val ? "头像已换好，正在同步" : "已恢复默认头像");
+        }
+        document.addEventListener("click", function (e) {
+          if (!e.target.closest) return;
+          var p = e.target.closest("[data-avatar-preset]");
+          if (p && ACCT) { setAvatar("preset:" + p.getAttribute("data-avatar-preset")); return; }
+          if (e.target.closest("#acct-avatar-default") && ACCT) setAvatar("");
+        });
+        document.addEventListener("change", function (e) {
+          if (!e.target || e.target.id !== "acct-avatar-file" || !ACCT) return;
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              var side = Math.min(img.width, img.height);
+              var sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+              var sizes = [128, 96, 72], done = "";
+              for (var i = 0; i < sizes.length && !done; i++) {
+                var c = document.createElement("canvas");
+                c.width = c.height = sizes[i];
+                c.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, sizes[i], sizes[i]);
+                var url = c.toDataURL("image/jpeg", 0.82);
+                if (url.length <= 60000) done = url;
+              }
+              if (done) setAvatar(done);
+              else toast("这张图片太大了，换一张试试");
+            };
+            img.onerror = function () { toast("这张图片读不了，换一张试试"); };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        /* 网页版下载入口：手机 APP + 电脑版；APP/电脑版壳内隐藏 */
+        function isAppShell() {
+          try {
+            if (window.Android && typeof window.Android.downloadApk === "function") return true;
+            if (location.protocol === "file:") return true;
+            var q = new URLSearchParams(location.search);
+            if (q.get("app") || q.get("desktop")) return true;
+            if (/Electron/i.test(navigator.userAgent)) return true;
+          } catch (e) {}
+          return false;
+        }
+        function renderDownloadCard() {
+          if (isAppShell() || $("cs-dl-card")) return;
+          var anchor = $("set-check-update");
+          var card = anchor && anchor.closest(".card");
+          if (!card) return;
+          var ver = (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "4.1";
+          function links(v) {
+            return {
+              apk: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".apk",
+              apkAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".apk",
+              exe: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".exe",
+              exeAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".exe"
+            };
+          }
+          var u = links(ver);
+          var div = document.createElement("div");
+          div.className = "card cs-dl-card";
+          div.id = "cs-dl-card";
+          div.innerHTML = "<h3>下载 APP</h3>" +
+            '<div class="cs-dl-btns">' +
+            '<a class="cs-dl-btn" id="cs-dl-apk" href="' + u.apk + '">下载手机APP（安卓 <span class="num">' + ver + "</span>）</a>" +
+            '<a class="cs-dl-btn alt" id="cs-dl-exe" href="' + u.exe + '">下载电脑版（Windows <span class="num">' + ver + "</span>）</a></div>" +
+            '<p class="cs-dl-note">上面是国内线路，下载慢或打不开就用备用线路：' +
+            '<a id="cs-dl-apk-alt" href="' + u.apkAlt + '">手机APP备用</a> · ' +
+            '<a id="cs-dl-exe-alt" href="' + u.exeAlt + '">电脑版备用</a>。' +
+            "电脑版没做代码签名，Windows 第一次安装可能弹提示，点「更多信息 → 仍要运行」即可。</p>";
+          card.insertAdjacentElement("afterend", div);
+          fetch("https://caishen.yanggang.eu.org/version.json?t=" + Date.now())
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+              var newer = j && /^\d+(\.\d+)*$/.test(String(j.version)) &&
+                String(j.version).split(".").map(Number).join(".") !== ver &&
+                (function (a, b) {
+                  for (var i = 0; i < Math.max(a.length, b.length); i++) {
+                    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+                  }
+                  return false;
+                })(String(j.version).split(".").map(Number), ver.split(".").map(Number));
+              if (newer) {
+                var n = links(String(j.version));
+                $("cs-dl-apk").href = n.apk; $("cs-dl-exe").href = n.exe;
+                $("cs-dl-apk-alt").href = n.apkAlt; $("cs-dl-exe-alt").href = n.exeAlt;
+                div.querySelectorAll(".num").forEach(function (s) { s.textContent = String(j.version); });
+              }
+            }).catch(function () {});
+        }
+        renderDownloadCard();
+"""
+
 OLD_CARD = """        <div class="set-acct">
           <div class="set-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-3.6 4.2-5.4 8-5.4s6.8 1.8 8 5.4"/></svg></div>
           <div class="set-acct-main">
@@ -327,14 +488,63 @@ def _once(html, old, new, what):
     return html.replace(old, new, 1)
 
 
-def apply_account_patch(html, version="4.0"):
+AVATAR_VAR_OLD = """          var avatar = '<div class="set-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-3.6 4.2-5.4 8-5.4s6.8 1.8 8 5.4"/></svg></div>';"""
+AVATAR_VAR_NEW = """          var avatar = ACCT
+            ? '<button type="button" class="set-avatar" data-acct-mode="avatar" title="换头像" aria-label="换头像">' + avatarInner() + '</button>'
+            : '<div class="set-avatar" aria-hidden="true">' + avatarInner() + '</div>';"""
+
+ACTIONS_OLD = """            } else {
+              html += '<div class="acct-actions" style="margin-top:10px;">' +
+                '<button type="button" class="acct-link" data-acct-mode="change">改密码</button>' +"""
+ACTIONS_NEW = """            } else if (acctMode === "avatar") {
+              html += avatarPickerHtml();
+            } else {
+              html += '<div class="acct-actions" style="margin-top:10px;">' +
+                '<button type="button" class="acct-link" data-acct-mode="avatar">换头像</button>' +
+                '<button type="button" class="acct-link" data-acct-mode="change">改密码</button>' +"""
+
+
+def _apply_v41(html, version):
+    """4.1 增量：头像自选/上传 + 网页版下载入口（幂等）。"""
+    html, n = re.subn(r'var APP_VERSION = "[^"]+";',
+                      'var APP_VERSION = "%s";' % version, html, count=1)
+    if n != 1:
+        raise SystemExit("account_patch failed: APP_VERSION 出现 %d 次" % n)
+    if MARKER41 in html:
+        for needle in (MARKER41, "avatarPickerHtml", "cs-dl-card", "acct-avatar-file"):
+            if needle not in html:
+                raise SystemExit("account_patch failed: 已有 4.1 标记但缺 %s" % needle)
+        # 下载链接只许往新版走：旧版 JS41 无条件跟 version.json，换成只升不降
+        old_dl = '              if (j && /^\\d+(\\.\\d+)*$/.test(String(j.version)) && String(j.version) !== ver) {'
+        if old_dl in html:
+            new_dl = JS41.split("fetch(\"https://caishen.yanggang.eu.org/version.json")[1]
+            new_dl = "              var newer =" + new_dl.split("var newer =")[1].split("if (newer) {")[0] + "if (newer) {"
+            html = html.replace(old_dl, new_dl, 1)
+        return html
+    html = _once(html, "</style>", CSS41 + "    </style>", "</style>(4.1)")
+    html = _once(html, AVATAR_VAR_OLD, AVATAR_VAR_NEW, "头像渲染")
+    html = _once(html, ACTIONS_OLD, ACTIONS_NEW, "账号操作行")
+    # 云端设置没有头像时清掉本机旧头像，避免串账号
+    html = _once(html, "            Object.assign(SET, cloudSettings);",
+                 "            if (!(\"avatar\" in cloudSettings)) SET.avatar = \"\";\n"
+                 "            Object.assign(SET, cloudSettings);",
+                 "mergeCloud 头像")
+    html = _once(html, "        /* ---------- 初始化 ---------- */",
+                 JS41 + "        /* ---------- 初始化 ---------- */", "初始化锚点(4.1)")
+    for needle in (MARKER41, "avatarPickerHtml", "cs-dl-card", "acct-avatar-file"):
+        if needle not in html:
+            raise SystemExit("account_patch failed: 4.1 注入后缺 %s" % needle)
+    return html
+
+
+def apply_account_patch(html, version="4.1"):
     if MARKER in html:
-        # 已打过补丁：只断言关键件都在，不重复注入
+        # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return html
+        return _apply_v41(html, version)
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -377,12 +587,12 @@ def apply_account_patch(html, version="4.0"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return html
+    return _apply_v41(html, version)
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.0"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.1"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
