@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A股决策大模型 · live Alpha158 ranker 训练 v2 (train_live_alpha158_v2.py).
+"""财神指路 · live Alpha158 ranker 训练 v2 (train_live_alpha158_v2.py).
 
 v1 (train_live_alpha158.py) 的增量版, 供 ssbox 10 天自动重训用。
 训练集 = 冻结 memmap X_v5_alpha158.f32 (至 2026-11-30, 实际标注截止 11-27)
