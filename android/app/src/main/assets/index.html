@@ -1349,6 +1349,54 @@
         box-shadow: 0 10px 30px rgba(0,0,0,.4); text-align: center;
       }
       .v4-toast[hidden] { display: none; }
+    
+      /* cs-acct-style 账号系统 4.0 */
+      .acct-form { margin-top: 12px; display: grid; gap: 10px; }
+      .acct-form label { font-size: 13.5px; font-weight: 700; display: grid; gap: 5px; }
+      .acct-form input { width: 100%; font: inherit; font-size: 16px; color: var(--ink);
+        background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; }
+      .acct-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .acct-link { background: none; border: none; color: var(--accent, #58a6ff);
+        font: inherit; font-size: 13.5px; padding: 6px 2px; cursor: pointer; }
+      .acct-err { color: #f85149; font-size: 13.5px; margin: 0; }
+      .acct-sync-code { font-size: 22px; font-weight: 800; letter-spacing: 2px; text-align: center;
+        padding: 14px 8px; border: 1px dashed var(--line); border-radius: 10px; margin: 10px 0; }
+      .acct-note { font-size: 13.5px; color: var(--ink-2); margin: 6px 0 0; line-height: 1.6; }
+      /* 未登录遮罩：重要信息模糊 + 「登录后查看」，点任意处去登录 */
+      html.cs-locked .cs-gate { position: relative; overflow: hidden; cursor: pointer; color: transparent; }
+      html.cs-locked .cs-gate > * { filter: blur(9px); pointer-events: none; user-select: none; }
+      html.cs-locked .cs-gate::after { content: "登录后查看"; position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center; font-size: 16px;
+        font-weight: 800; color: var(--ink); background: rgba(13,17,23,.25); z-index: 3; }
+      html.cs-locked .cs-gate-cell, html.cs-locked .wl-meta, html.cs-locked .r-meta,
+      html.cs-locked [data-max-prob] { filter: blur(6px); user-select: none; }
+      html.cs-locked #wl-add-top5 { display: none; }
+    
+      /* cs-acct-v41 头像自选/上传 + 网页版下载入口 4.1 */
+      .set-avatar { overflow: hidden; padding: 0; }
+      .set-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      button.set-avatar { cursor: pointer; font: inherit; }
+      .acct-avatar-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+      .acct-avatar-opt { width: 52px; height: 52px; border-radius: 50%; border: 2px solid transparent;
+        cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+      .acct-avatar-opt[aria-pressed="true"] { border-color: var(--accent, #58a6ff); }
+      .cs-dl-card .cs-dl-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+      .cs-dl-btn { flex: 1 1 200px; text-align: center; text-decoration: none; font-weight: 800;
+        font-size: 16px; padding: 13px 10px; border-radius: 10px; color: #fff;
+        background: var(--accent, #1f6feb); }
+      .cs-dl-btn.alt { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+      .cs-dl-note { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; line-height: 1.6; }
+      .cs-dl-note a { color: var(--accent, #58a6ff); }
+    
+      /* cs-acct-v42 图形预设头像 + 上传按钮（不用字款） */
+      .acct-avatar-svg { width: 100%; height: 100%; display: block; }
+      .acct-avatar-opt { overflow: hidden; background: none; }
+      .acct-avatar-opt[aria-pressed="true"] {
+        border-color: var(--accent, #58a6ff);
+        box-shadow: 0 0 0 3px rgba(88,166,255,.35);
+      }
+      .acct-avatar-file { position: absolute; width: 1px; height: 1px;
+        opacity: 0; overflow: hidden; pointer-events: none; }
     </style>
   </head>
   <body>
@@ -2101,7 +2149,7 @@
             style="width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px;" />
           <div class="sim-results" id="wl-results" hidden></div>
         </div>
-        <p class="sim-help">在优选推荐、今日强势里，点股票旁边的「＋自选」也能加入。自选存在这台设备上；账号系统（第二步）上线后可同步到云端，换手机不丢。</p>
+        <p class="sim-help">在优选推荐、今日强势里，点股票旁边的「＋自选」也能加入。未登录时自选存在这台设备上；登录后同步到云端，换手机不丢。</p>
       </div>
       <div class="wl-sortbar" role="group" aria-label="自选排序">
         <span class="lab">排序</span>
@@ -2169,14 +2217,7 @@
       <h2>设置</h2>
 
       <div class="card">
-        <div class="set-acct">
-          <div class="set-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-3.6 4.2-5.4 8-5.4s6.8 1.8 8 5.4"/></svg></div>
-          <div class="set-acct-main">
-            <div class="set-acct-name">未登录</div>
-            <div class="set-acct-sub">账号系统第二步上线：登录后自选同步到云端，换手机不丢。</div>
-          </div>
-          <button type="button" class="set-btn primary" data-acct>登录 / 注册</button>
-        </div>
+        <div id="acct-box"><!-- cs-acct-v40 账号区由脚本渲染 --></div>
       </div>
 
       <div class="card">
@@ -2665,7 +2706,7 @@
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "3.21";
+      var APP_VERSION = "4.2";
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按综合分从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -6284,7 +6325,7 @@
           theme: "navy", bg: "#0d1117", ink: "#e6edf3", font: "medium",
           refresh: 30, autoUpdate: true, remindDrop: true, remindHit: false
         }, storeGet("cs_settings_v1", {}));
-        function saveSettings() { storeSet("cs_settings_v1", SET); }
+        function saveSettings() { storeSet("cs_settings_v1", SET); if (window.__csScheduleSync) window.__csScheduleSync(); }
         function applySettings() {
           var root = document.documentElement;
           if (SET.theme === "navy") root.removeAttribute("data-theme");
@@ -6342,7 +6383,7 @@
         if (!Array.isArray(watchList)) watchList = [];
         var wlQuotes = {};   // code -> {price, pct}
         var wlSort = { key: "default", dir: -1 };
-        function saveWatch() { storeSet("cs_watch_v1", watchList); }
+        function saveWatch() { storeSet("cs_watch_v1", watchList); if (window.__csScheduleSync) window.__csScheduleSync(); }
         function watchIndex(code) {
           for (var i = 0; i < watchList.length; i++) if (watchList[i].c === code) return i;
           return -1;
@@ -7331,11 +7372,7 @@
           }
           autoCheckUpdate = function () { if (SET.autoUpdate) checkForUpdate(); };
           syncSettingsUI();
-          document.querySelectorAll("[data-acct]").forEach(function (b) {
-            b.addEventListener("click", function () {
-              toast("账号系统即将推出——第二步上线，届时登录即可把自选同步到云端。");
-            });
-          });
+
           $("set-check-update").addEventListener("click", checkForUpdate);
           function bindSwitch(id, key) {
             $(id).addEventListener("click", function () {
@@ -7374,9 +7411,509 @@
           });
         }
 
+
+        /* ================= 账号系统 4.0（2026-12-13：用户名+密码 + 同步码） =================
+           未登录：重要信息遮罩（前5/持仓/独有指标/人工模拟/战绩详情），自选本机用。
+           已登录：全部解锁，自选与设置云同步。接口走 https（CF Worker + D1）。 */
+        var ACCT_API = "https://caishen.yanggang.eu.org";
+        var ACCT = storeGet("cs_acct_v1", null);
+        if (!ACCT || !ACCT.token || !ACCT.username) ACCT = null;
+        var acctMode = "login";        // login | register | recover | change | regen | syncshow
+        var acctSyncCode = "";
+        var acctErr = "";
+        var syncTimer = null, syncPending = false, syncStatus = "";
+
+        function acctApi(path, data) {
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, 15000);
+          var headers = { "Content-Type": "application/json" };
+          if (ACCT && ACCT.token) headers["Authorization"] = "Bearer " + ACCT.token;
+          return fetch(ACCT_API + path, { method: "POST", headers: headers,
+            body: JSON.stringify(data || {}), signal: ctrl.signal })
+            .then(function (r) {
+              clearTimeout(timer);
+              return r.json().catch(function () { return {}; }).then(function (j) {
+                if (!r.ok || !j.ok) throw new Error(j.error || "网络不好，请稍后再试");
+                return j;
+              });
+            })
+            .catch(function (e) {
+              clearTimeout(timer);
+              if (e && e.name === "AbortError") throw new Error("网络超时，请稍后再试");
+              throw e;
+            });
+        }
+        function saveAcct() {
+          if (ACCT) storeSet("cs_acct_v1", ACCT);
+          else { try { localStorage.removeItem("cs_acct_v1"); } catch (e) {} }
+        }
+        function applyGate() {
+          document.documentElement.classList.toggle("cs-locked", !ACCT);
+          markGates();
+        }
+        function markGates() {
+          function gate(el) { if (el && !el.classList.contains("cs-gate")) el.classList.add("cs-gate"); }
+          document.querySelectorAll("#picks .pick, .board-change-line, #board2 .alert, .b1-news, .b1-temp, .widget")
+            .forEach(gate);
+          document.querySelectorAll("#board4 > *, #board3 > *").forEach(function (el) {
+            if (el.tagName !== "H2") gate(el);
+          });
+          ["rec-groups", "rec-days", "rec-stocks", "rec-hold"].forEach(function (id) {
+            var el = $(id); if (el) gate(el.closest(".card") || el);
+          });
+          gate($("wd-unique"));
+          document.querySelectorAll("#an-body .an-sec").forEach(function (sec) {
+            var h = sec.querySelector("h3");
+            if (!h || h.textContent.indexOf("K线") !== 0) gate(sec);
+          });
+          document.querySelectorAll("#cand-body tr").forEach(function (tr) {
+            [3, 4, 5, 6].forEach(function (i) {
+              if (tr.cells[i]) tr.cells[i].classList.add("cs-gate-cell");
+            });
+          });
+        }
+        if (window.MutationObserver) {
+          var gateObs = new MutationObserver(function () { markGates(); });
+          gateObs.observe(document.body, { childList: true, subtree: true });
+        }
+        document.addEventListener("click", function (e) {
+          if (ACCT || !e.target.closest) return;
+          if (e.target.closest(".cs-gate")) {
+            e.preventDefault(); e.stopPropagation();
+            if (window.__csNav) window.__csNav.goPage("settings");
+            setTimeout(function () {
+              var u = $("acct-username"); if (u) u.focus();
+            }, 60);
+          }
+        }, true);
+
+        function mergeCloud(cloudWatch, cloudSettings) {
+          var seen = {}, merged = [];
+          watchList.forEach(function (e) { if (!seen[e.c]) { seen[e.c] = 1; merged.push(e); } });
+          (cloudWatch || []).forEach(function (e) {
+            if (e && e.c && !seen[e.c]) { seen[e.c] = 1; merged.push({ c: e.c, n: e.n || e.c }); }
+          });
+          watchList = merged;
+          storeSet("cs_watch_v1", watchList);
+          if (cloudSettings && Object.keys(cloudSettings).length) {
+            if (!("avatar" in cloudSettings)) SET.avatar = "";
+            Object.assign(SET, cloudSettings);
+            storeSet("cs_settings_v1", SET);
+            applySettings(); syncSettingsUI();
+          }
+          renderWatch(); syncFavButtons();
+        }
+        function pushSync() {
+          if (!ACCT) return;
+          syncStatus = "同步中…"; renderAcctStatus();
+          acctApi("/api/sync_put", { watch: watchList, settings: SET }).then(function () {
+            syncPending = false; syncStatus = "已同步到云端"; renderAcctStatus();
+          }).catch(function (e) {
+            if (/登录已过期/.test(e.message)) { acctLogout(true); return; }
+            syncPending = true; syncStatus = "同步失败，稍后自动重试"; renderAcctStatus();
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(pushSync, 30000);
+          });
+        }
+        function scheduleSync() {
+          if (!ACCT) return;
+          clearTimeout(syncTimer);
+          syncTimer = setTimeout(pushSync, 800);
+        }
+        window.__csScheduleSync = scheduleSync;
+
+        function acctLoginDone(j, syncCodeToShow) {
+          ACCT = { username: j.username, token: j.token };
+          saveAcct();
+          mergeCloud(j.watch, j.settings);
+          applyGate();
+          if (syncCodeToShow) { acctSyncCode = syncCodeToShow; acctMode = "syncshow"; }
+          else acctMode = "login";
+          acctErr = ""; renderAcct();
+          pushSync();
+        }
+        function acctLogout(expired) {
+          var old = ACCT;
+          ACCT = null; saveAcct(); applyGate();
+          acctMode = "login"; acctErr = expired ? "登录已过期，请重新登录" : "";
+          syncStatus = ""; renderAcct();
+          if (old && !expired) {
+            fetch(ACCT_API + "/api/logout", { method: "POST",
+              headers: { "Content-Type": "application/json",
+                         "Authorization": "Bearer " + old.token }, body: "{}" })
+              .catch(function () {});
+          }
+        }
+        function renderAcctStatus() {
+          var el = $("acct-sync-status");
+          if (el) el.textContent = syncStatus;
+        }
+        function acctField(id, label, type, ph, autocomplete) {
+          return '<label>' + label + '<input id="' + id + '" type="' + type +
+            '" placeholder="' + ph + '" autocomplete="' + autocomplete + '"></label>';
+        }
+        function renderAcct() {
+          var box = $("acct-box");
+          if (!box) return;
+          var avatar = ACCT
+            ? '<button type="button" class="set-avatar" data-acct-mode="avatar" title="换头像" aria-label="换头像">' + avatarInner() + '</button>'
+            : '<div class="set-avatar" aria-hidden="true">' + avatarInner() + '</div>';
+          var html = "";
+          if (ACCT && acctMode === "syncshow") {
+            html = '<div class="set-acct">' + avatar + '<div class="set-acct-main">' +
+              '<div class="set-acct-name">' + esc(ACCT.username) + '</div>' +
+              '<div class="set-acct-sub">注册成功，这是你的同步码</div></div></div>' +
+              '<div class="acct-sync-code num">' + esc(acctSyncCode) + '</div>' +
+              '<p class="acct-note">把同步码记下来保存好（截图或抄下来）。忘密码、换手机时靠它找回；它只显示这一次，丢了就找不回来。</p>' +
+              '<div class="acct-actions" style="margin-top:10px;">' +
+              '<button type="button" class="set-btn primary" id="acct-sync-ok">我已保存</button></div>';
+          } else if (ACCT) {
+            html = '<div class="set-acct">' + avatar + '<div class="set-acct-main">' +
+              '<div class="set-acct-name">' + esc(ACCT.username) + '</div>' +
+              '<div class="set-acct-sub">已登录 · 自选同步到云端，换手机不丢 <span id="acct-sync-status">' +
+              esc(syncStatus) + '</span></div></div>' +
+              '<button type="button" class="set-btn" id="acct-logout">退出登录</button></div>';
+            if (acctMode === "change") {
+              html += '<div class="acct-form">' +
+                acctField("acct-old-pw", "原密码", "password", "输入原密码", "current-password") +
+                acctField("acct-new-pw", "新密码（至少 6 位）", "password", "输入新密码", "new-password") +
+                (acctErr ? '<p class="acct-err">' + esc(acctErr) + '</p>' : "") +
+                '<div class="acct-actions"><button type="button" class="set-btn primary" id="acct-change-go">确认改密码</button>' +
+                '<button type="button" class="acct-link" data-acct-mode="login">取消</button></div></div>';
+            } else if (acctMode === "regen") {
+              html += '<div class="acct-form">' +
+                acctField("acct-regen-pw", "输入密码确认", "password", "重新生成后旧同步码作废", "current-password") +
+                (acctErr ? '<p class="acct-err">' + esc(acctErr) + '</p>' : "") +
+                '<div class="acct-actions"><button type="button" class="set-btn primary" id="acct-regen-go">重新生成同步码</button>' +
+                '<button type="button" class="acct-link" data-acct-mode="login">取消</button></div></div>';
+            } else if (acctMode === "avatar") {
+              html += avatarPickerHtml();
+            } else {
+              html += '<div class="acct-actions" style="margin-top:10px;">' +
+                '<button type="button" class="acct-link" data-acct-mode="avatar">换头像</button>' +
+                '<button type="button" class="acct-link" data-acct-mode="change">改密码</button>' +
+                '<button type="button" class="acct-link" data-acct-mode="regen">重新生成同步码</button></div>';
+            }
+          } else {
+            html = '<div class="set-acct">' + avatar + '<div class="set-acct-main">' +
+              '<div class="set-acct-name">未登录</div>' +
+              '<div class="set-acct-sub">登录后看优选前五、持仓跟踪和全部指标，自选同步云端。</div></div></div>';
+            if (acctMode === "register") {
+              html += '<div class="acct-form">' +
+                acctField("acct-username", "用户名（3-20 位，汉字字母数字）", "text", "自己起一个用户名", "username") +
+                acctField("acct-password", "密码（至少 6 位）", "password", "设一个密码", "new-password") +
+                (acctErr ? '<p class="acct-err">' + esc(acctErr) + '</p>' : "") +
+                '<div class="acct-actions"><button type="button" class="set-btn primary" id="acct-register-go">注册</button>' +
+                '<button type="button" class="acct-link" data-acct-mode="login">已有账号，去登录</button></div>' +
+                '<p class="acct-note">不用手机号、不用邮箱。注册后会发一串同步码，保存好，忘密码靠它找回。</p></div>';
+            } else if (acctMode === "recover") {
+              html += '<div class="acct-form">' +
+                acctField("acct-username", "用户名", "text", "输入用户名", "username") +
+                acctField("acct-sync-input", "同步码", "text", "输入注册时保存的同步码", "off") +
+                acctField("acct-new-pw", "新密码（至少 6 位）", "password", "设一个新密码", "new-password") +
+                (acctErr ? '<p class="acct-err">' + esc(acctErr) + '</p>' : "") +
+                '<div class="acct-actions"><button type="button" class="set-btn primary" id="acct-recover-go">找回并登录</button>' +
+                '<button type="button" class="acct-link" data-acct-mode="login">返回登录</button></div></div>';
+            } else {
+              html += '<div class="acct-form">' +
+                acctField("acct-username", "用户名", "text", "输入用户名", "username") +
+                acctField("acct-password", "密码", "password", "输入密码", "current-password") +
+                (acctErr ? '<p class="acct-err">' + esc(acctErr) + '</p>' : "") +
+                '<div class="acct-actions"><button type="button" class="set-btn primary" id="acct-login-go">登录</button>' +
+                '<button type="button" class="acct-link" data-acct-mode="register">没有账号，去注册</button>' +
+                '<button type="button" class="acct-link" data-acct-mode="recover">忘密码用同步码找回</button></div></div>';
+            }
+          }
+          box.innerHTML = html;
+          box.querySelectorAll("[data-acct-mode]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              acctMode = b.getAttribute("data-acct-mode"); acctErr = ""; renderAcct();
+            });
+          });
+          function on(id, fn) { var el = $(id); if (el) el.addEventListener("click", fn); }
+          function val(id) { var el = $(id); return el ? el.value.trim() : ""; }
+          function busy(btn, fn) {
+            btn.disabled = true; var old = btn.textContent; btn.textContent = "请稍等…";
+            fn().catch(function (e) {
+              acctErr = e.message || "网络不好，请稍后再试"; renderAcct();
+            }).then(function () { btn.disabled = false; btn.textContent = old; });
+          }
+          on("acct-login-go", function () {
+            busy(this, function () {
+              return acctApi("/api/login", { username: val("acct-username"),
+                password: val("acct-password") }).then(function (j) {
+                acctLoginDone(j); toast("已登录，自选已同步");
+              });
+            });
+          });
+          on("acct-register-go", function () {
+            busy(this, function () {
+              return acctApi("/api/register", { username: val("acct-username"),
+                password: val("acct-password") }).then(function (j) {
+                acctLoginDone(j, j.sync_code);
+              });
+            });
+          });
+          on("acct-recover-go", function () {
+            busy(this, function () {
+              return acctApi("/api/recover", { username: val("acct-username"),
+                sync_code: val("acct-sync-input"), new_password: val("acct-new-pw") })
+                .then(function (j) { acctLoginDone(j); toast("密码已重置，已登录"); });
+            });
+          });
+          on("acct-logout", function () { acctLogout(false); toast("已退出登录"); });
+          on("acct-sync-ok", function () { acctMode = "login"; acctSyncCode = ""; renderAcct(); });
+          on("acct-change-go", function () {
+            busy(this, function () {
+              return acctApi("/api/change_password", { old_password: val("acct-old-pw"),
+                new_password: val("acct-new-pw") }).then(function () {
+                acctMode = "login"; acctErr = ""; renderAcct(); toast("密码已改好");
+              });
+            });
+          });
+          on("acct-regen-go", function () {
+            busy(this, function () {
+              return acctApi("/api/regen_sync", { password: val("acct-regen-pw") })
+                .then(function (j) {
+                  acctSyncCode = j.sync_code; acctMode = "syncshow"; acctErr = ""; renderAcct();
+                });
+            });
+          });
+        }
+
+
+        /* ================= 4.1：头像自选/上传 + 网页版下载入口 ================= */
+        /* cs-acct-v42 图形预设头像（日出/海浪/星空/松林/月湖/锦鲤/帆船/彩虹） */
+        function avatarSvg(i, uid) {
+          var g = "csav" + uid + "-" + i;
+          function grad(stops) {
+            return '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1">' +
+              stops + "</linearGradient></defs>";
+          }
+          function stop(off, color) { return '<stop offset="' + off + '" stop-color="' + color + '"/>'; }
+          var body = "";
+          if (i === 0) { /* 日出山峦 */
+            body = grad(stop(0, "#355c9a") + stop(.55, "#e76f8a") + stop(1, "#ffb36b")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<circle cx="32" cy="34" r="16" fill="#fff3b0" opacity=".35"/>' +
+              '<circle cx="32" cy="34" r="10.5" fill="#fff7cc"/>' +
+              '<path d="M0 48 L16 30 L28 43 L38 33 L64 52 L64 64 L0 64Z" fill="#4c3a69"/>' +
+              '<path d="M0 56 L20 40 L34 52 L46 43 L64 57 L64 64 L0 64Z" fill="#241b3a"/>' +
+              '<path d="M16 30 l4 5 -4 -1.6 -3.4 1.8Z" fill="#fff" opacity=".9"/>' +
+              '<path d="M46 43 l3.4 4 -3.4 -1.2 -2.8 1.4Z" fill="#fff" opacity=".85"/>';
+          } else if (i === 1) { /* 海浪 */
+            body = grad(stop(0, "#062a4a") + stop(1, "#0e7490")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<path d="M49 8a9 9 0 1 0 7 14A11 11 0 0 1 49 8Z" fill="#fef9c3"/>' +
+              '<circle cx="14" cy="13" r="1.6" fill="#fff"/><circle cx="24" cy="8" r="1.2" fill="#fff" opacity=".8"/>' +
+              '<path d="M0 34c8-7 16-7 24 0s16 7 24 0 12-5 16-2v32H0Z" fill="#0891b2" opacity=".75"/>' +
+              '<path d="M0 43c8-7 16-7 24 0s16 7 24 0 12-5 16-2v23H0Z" fill="#22d3ee" opacity=".8"/>' +
+              '<path d="M0 52c8-6 16-6 24 0s16 6 24 0 12-4 16-2v14H0Z" fill="#a5f3fc"/>' +
+              '<circle cx="13" cy="45" r="2" fill="#fff"/><circle cx="39" cy="50" r="1.7" fill="#fff"/><circle cx="54" cy="43" r="1.4" fill="#fff"/>';
+          } else if (i === 2) { /* 星空 */
+            body = grad(stop(0, "#111827") + stop(1, "#4338ca")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<circle cx="10" cy="12" r="1.7" fill="#fff"/><circle cx="22" cy="7" r="1.2" fill="#fde68a"/>' +
+              '<circle cx="34" cy="15" r="1.5" fill="#fff"/><circle cx="54" cy="10" r="1.3" fill="#fff"/>' +
+              '<circle cx="16" cy="25" r="1.1" fill="#bfdbfe"/><circle cx="58" cy="27" r="1.5" fill="#fde68a"/>' +
+              '<path d="M43 12a13 13 0 1 0 9 20A15 15 0 0 1 43 12Z" fill="#fde68a"/>' +
+              '<path d="M0 50c12-9 24-10 36-4s20 4 28-2v20H0Z" fill="#1e1b4b"/>' +
+              '<path d="M0 58c14-7 30-7 44-2 8 3 14 3 20 0v8H0Z" fill="#0f172a"/>';
+          } else if (i === 3) { /* 松林 */
+            body = grad(stop(0, "#a7f3d0") + stop(1, "#fef9c3")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<circle cx="48" cy="14" r="7" fill="#facc15"/>' +
+              '<path d="M0 42c14-10 28-11 42-5 9 4 16 4 22 0v27H0Z" fill="#86efac"/>' +
+              '<g fill="#166534"><path d="M14 22 L22 38 H17 L24 50 H4 L11 38 H6Z"/>' +
+              '<path d="M32 16 L41 34 H36 L44 48 H20 L28 34 H23Z"/>' +
+              '<path d="M49 25 L56 39 H52 L58 50 H40 L46 39 H42Z"/></g>' +
+              '<g fill="#78350f"><rect x="12.6" y="49" width="2.8" height="7"/><rect x="30.6" y="47" width="2.8" height="8"/><rect x="47.8" y="49" width="2.6" height="7"/></g>' +
+              '<path d="M0 57c16-5 34-5 64 0v7H0Z" fill="#15803d"/>';
+          } else if (i === 4) { /* 月湖 */
+            body = grad(stop(0, "#172554") + stop(1, "#155e75")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<circle cx="32" cy="22" r="15" fill="#fef9c3" opacity=".25"/>' +
+              '<circle cx="32" cy="22" r="10" fill="#fefce8"/>' +
+              '<circle cx="28" cy="19" r="2" fill="#fde68a" opacity=".7"/><circle cx="36" cy="26" r="1.5" fill="#fde68a" opacity=".6"/>' +
+              '<path d="M0 40 L18 27 L30 38 L44 28 L64 42 L64 48 L0 48Z" fill="#1e293b"/>' +
+              '<rect y="46" width="64" height="18" fill="#0e7490"/>' +
+              '<g stroke="#fef9c3" stroke-width="2" stroke-linecap="round" opacity=".85">' +
+              '<path d="M25 51h14"/><path d="M20 56h24" opacity=".6"/><path d="M27 61h10" opacity=".45"/></g>';
+          } else if (i === 5) { /* 锦鲤 */
+            body = grad(stop(0, "#083344") + stop(1, "#155e75")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<ellipse cx="13" cy="14" rx="10" ry="5" fill="#22c55e" opacity=".8" transform="rotate(-18 13 14)"/>' +
+              '<ellipse cx="54" cy="52" rx="11" ry="5.5" fill="#16a34a" opacity=".75" transform="rotate(14 54 52)"/>' +
+              '<path d="M18 45c10-14 24-20 34-16-3 11-14 20-27 21-5 0-9-2-7-5Z" fill="#fb923c"/>' +
+              '<path d="M18 45c-6 1-10 5-12 11 6 1 12-2 15-7Z" fill="#f97316"/>' +
+              '<path d="M31 34c5-4 12-6 18-5-3 5-9 8-15 8Z" fill="#fff7ed" opacity=".9"/>' +
+              '<path d="M35 45c-2 5-6 8-11 9 1-5 5-9 11-9Z" fill="#fdba74"/>' +
+              '<circle cx="47" cy="34" r="2" fill="#111827"/>' +
+              '<circle cx="12" cy="34" r="2" fill="none" stroke="#a5f3fc"/><circle cx="55" cy="18" r="2.6" fill="none" stroke="#a5f3fc"/><circle cx="48" cy="10" r="1.5" fill="none" stroke="#a5f3fc"/>';
+          } else if (i === 6) { /* 帆船 */
+            body = grad(stop(0, "#38bdf8") + stop(1, "#e0f2fe")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<circle cx="12" cy="12" r="6" fill="#fde047"/>' +
+              '<ellipse cx="47" cy="13" rx="10" ry="4.5" fill="#fff" opacity=".9"/>' +
+              '<path d="M33 10 L33 40 L50 40Z" fill="#fff"/>' +
+              '<path d="M30 15 L30 40 L17 40Z" fill="#fb923c"/>' +
+              '<rect x="31.4" y="8" width="2.2" height="35" rx="1" fill="#78350f"/>' +
+              '<path d="M13 43h38l-6 9H20Z" fill="#92400e"/>' +
+              '<path d="M0 54c8-5 16-5 24 0s16 5 24 0 12-4 16-1v11H0Z" fill="#0284c7"/>' +
+              '<path d="M0 59c8-4 16-4 24 0s16 4 24 0 12-3 16-1v6H0Z" fill="#38bdf8"/>';
+          } else { /* 彩虹 */
+            body = grad(stop(0, "#60a5fa") + stop(1, "#dbeafe")) +
+              '<rect width="64" height="64" fill="url(#' + g + ')"/>' +
+              '<g fill="none" stroke-width="4.5"><path d="M10 46a22 22 0 0 1 44 0" stroke="#ef4444"/>' +
+              '<path d="M15 46a17 17 0 0 1 34 0" stroke="#f59e0b"/>' +
+              '<path d="M20 46a12 12 0 0 1 24 0" stroke="#22c55e"/>' +
+              '<path d="M25 46a7 7 0 0 1 14 0" stroke="#3b82f6"/></g>' +
+              '<ellipse cx="11" cy="47" rx="10" ry="5" fill="#fff"/><ellipse cx="53" cy="47" rx="10" ry="5" fill="#fff"/>' +
+              '<path d="M0 54c14-8 30-9 44-3 8 3 14 3 20 0v13H0Z" fill="#4ade80"/>' +
+              '<path d="M0 60c18-5 40-5 64 0v4H0Z" fill="#16a34a"/>' +
+              '<circle cx="16" cy="58" r="1.8" fill="#fda4af"/><circle cx="34" cy="61" r="1.6" fill="#fde047"/><circle cx="50" cy="58" r="1.8" fill="#fff"/>';
+          }
+          return '<svg class="acct-avatar-svg" viewBox="0 0 64 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + body + "</svg>";
+        }
+        function avatarInner() {
+          var a = (typeof SET !== "undefined" && SET.avatar) || "";
+          if (a.indexOf("data:image/") === 0) return '<img src="' + a + '" alt="头像">';
+          var m = /^preset:(\d)$/.exec(a);
+          if (m && +m[1] < 8) return avatarSvg(+m[1], "main");
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-3.6 4.2-5.4 8-5.4s6.8 1.8 8 5.4"/></svg>';
+        }
+        function avatarPickerHtml() {
+          var cur = SET.avatar || "";
+          var html = '<div class="acct-form"><label>选一个头像</label><div class="acct-avatar-grid">';
+          for (var i = 0; i < 8; i++) {
+            html += '<button type="button" class="acct-avatar-opt" data-avatar-preset="' + i +
+              '" aria-label="预设头像 ' + (i + 1) + '" aria-pressed="' + (cur === "preset:" + i) +
+              '">' + avatarSvg(i, "p" + i) + "</button>";
+          }
+          html += '</div><div class="acct-actions">' +
+            '<button type="button" class="set-btn" id="acct-avatar-upload">上传自己的图片</button>' +
+            '<input type="file" id="acct-avatar-file" class="acct-avatar-file" accept="image/*">' +
+            '<button type="button" class="acct-link" id="acct-avatar-default">恢复默认</button>' +
+            '<button type="button" class="acct-link" data-acct-mode="login">取消</button></div>' +
+            '<p class="acct-note">点头像也能换。上传的图片会自动裁成方形小图，跟账号一起同步，换手机、电脑版登录都是同一个头像。</p></div>';
+          return html;
+        }
+        document.addEventListener("click", function (e) {
+          if (!e.target.closest || !e.target.closest("#acct-avatar-upload")) return;
+          var input = $("acct-avatar-file");
+          if (!input) return;
+          input.value = "";
+          input.click();
+        });
+function setAvatar(val) {
+          SET.avatar = val;
+          saveSettings();
+          acctMode = "login"; acctErr = "";
+          renderAcct();
+          toast(val ? "头像已换好，正在同步" : "已恢复默认头像");
+        }
+        document.addEventListener("click", function (e) {
+          if (!e.target.closest) return;
+          var p = e.target.closest("[data-avatar-preset]");
+          if (p && ACCT) { setAvatar("preset:" + p.getAttribute("data-avatar-preset")); return; }
+          if (e.target.closest("#acct-avatar-default") && ACCT) setAvatar("");
+        });
+        document.addEventListener("change", function (e) {
+          if (!e.target || e.target.id !== "acct-avatar-file" || !ACCT) return;
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              var side = Math.min(img.width, img.height);
+              var sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+              var sizes = [128, 96, 72], done = "";
+              for (var i = 0; i < sizes.length && !done; i++) {
+                var c = document.createElement("canvas");
+                c.width = c.height = sizes[i];
+                c.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, sizes[i], sizes[i]);
+                var url = c.toDataURL("image/jpeg", 0.82);
+                if (url.length <= 60000) done = url;
+              }
+              if (done) setAvatar(done);
+              else toast("这张图片太大了，换一张试试");
+            };
+            img.onerror = function () { toast("这张图片读不了，换一张试试"); };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        /* 网页版下载入口：手机 APP + 电脑版；APP/电脑版壳内隐藏 */
+        function isAppShell() {
+          try {
+            if (window.Android && typeof window.Android.downloadApk === "function") return true;
+            if (location.protocol === "file:") return true;
+            var q = new URLSearchParams(location.search);
+            if (q.get("app") || q.get("desktop")) return true;
+            if (/Electron/i.test(navigator.userAgent)) return true;
+          } catch (e) {}
+          return false;
+        }
+        function renderDownloadCard() {
+          if (isAppShell() || $("cs-dl-card")) return;
+          var anchor = $("set-check-update");
+          var card = anchor && anchor.closest(".card");
+          if (!card) return;
+          var ver = (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "4.1";
+          function links(v) {
+            return {
+              apk: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".apk",
+              apkAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".apk",
+              exe: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".exe",
+              exeAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".exe"
+            };
+          }
+          var u = links(ver);
+          var div = document.createElement("div");
+          div.className = "card cs-dl-card";
+          div.id = "cs-dl-card";
+          div.innerHTML = "<h3>下载 APP</h3>" +
+            '<div class="cs-dl-btns">' +
+            '<a class="cs-dl-btn" id="cs-dl-apk" href="' + u.apk + '">下载手机APP（安卓 <span class="num">' + ver + "</span>）</a>" +
+            '<a class="cs-dl-btn alt" id="cs-dl-exe" href="' + u.exe + '">下载电脑版（Windows <span class="num">' + ver + "</span>）</a></div>" +
+            '<p class="cs-dl-note">上面是国内线路，下载慢或打不开就用备用线路：' +
+            '<a id="cs-dl-apk-alt" href="' + u.apkAlt + '">手机APP备用</a> · ' +
+            '<a id="cs-dl-exe-alt" href="' + u.exeAlt + '">电脑版备用</a>。' +
+            "电脑版没做代码签名，Windows 第一次安装可能弹提示，点「更多信息 → 仍要运行」即可。</p>";
+          card.insertAdjacentElement("afterend", div);
+          fetch("https://caishen.yanggang.eu.org/version.json?t=" + Date.now())
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+              var newer = j && /^\d+(\.\d+)*$/.test(String(j.version)) &&
+                String(j.version).split(".").map(Number).join(".") !== ver &&
+                (function (a, b) {
+                  for (var i = 0; i < Math.max(a.length, b.length); i++) {
+                    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+                  }
+                  return false;
+                })(String(j.version).split(".").map(Number), ver.split(".").map(Number));
+              if (newer) {
+                var n = links(String(j.version));
+                $("cs-dl-apk").href = n.apk; $("cs-dl-exe").href = n.exe;
+                $("cs-dl-apk-alt").href = n.apkAlt; $("cs-dl-exe-alt").href = n.exeAlt;
+                div.querySelectorAll(".num").forEach(function (s) { s.textContent = String(j.version); });
+              }
+            }).catch(function () {});
+        }
+        renderDownloadCard();
         /* ---------- 初始化 ---------- */
         injectFavButtons();
         initSettings();
+        renderAcct();
+        applyGate();
+        if (ACCT) { acctApi("/api/sync_get", {}).then(function (j) {
+          mergeCloud(j.watch, j.settings); pushSync();
+        }).catch(function (e) {
+          if (/登录已过期/.test(e.message)) acctLogout(true);
+          else { syncStatus = "同步失败，稍后自动重试"; renderAcctStatus(); }
+        }); }
         renderWatch();
         /* 小脚本先切过去的栏目（本脚本登记前用户已点）在这里补渲染 */
         if (currentPage !== "home") window.__csPageExtra(currentPage);
