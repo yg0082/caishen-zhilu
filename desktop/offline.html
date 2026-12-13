@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>财神指路</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #121212; color: #e8e8e8;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card { text-align: center; padding: 40px 48px; max-width: 520px; }
+  .logo {
+    width: 84px; height: 84px; margin: 0 auto 22px;
+    background: #c0392b; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; font-weight: bold; color: #f7c948;
+  }
+  h1 { font-size: 24px; margin: 0 0 12px; font-weight: 600; }
+  p { font-size: 15px; line-height: 1.7; color: #b5b5b5; margin: 0 0 8px; }
+  .reason { font-size: 13px; color: #777; margin-bottom: 26px; word-break: break-all; }
+  button {
+    font-family: inherit; font-size: 16px; cursor: pointer;
+    background: #c0392b; color: #fff; border: none;
+    padding: 12px 44px; border-radius: 8px;
+  }
+  button:hover { background: #a93226; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">财</div>
+    <h1>暂时连不上财神指路</h1>
+    <p>可能是网络断开了，或服务器暂时没有响应。<br>请检查网络连接后重试。</p>
+    <p class="reason" id="reason"></p>
+    <button id="retry">重新连接</button>
+  </div>
+<script>
+  var params = new URLSearchParams(location.search);
+  var reason = params.get('reason');
+  if (reason) document.getElementById('reason').textContent = '（' + reason + '）';
+  function retry() { location.href = 'https://caishen.yanggang.eu.org/?desktop=1'; }
+  document.getElementById('retry').addEventListener('click', retry);
+  // 网络恢复时自动重试一次
+  window.addEventListener('online', retry);
+</script>
+</body>
+</html>
