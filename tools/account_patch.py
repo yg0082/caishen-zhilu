@@ -306,6 +306,16 @@ MARKER41 = "cs-acct-v41"
 
 MARKER42 = "cs-acct-v42"
 
+MARKER43 = "cs-disclaimer-v43"
+
+# 用户亲写免责声明（2026-12-13），一字不改；设置页底部显示，未登录/已登录都可见。
+DISCLAIMER = "免责声明：本模型只做数据推演，不构成实际投资指导，如使用本项目遇经济损失，概与本项目无关，请慎重，特此声明。"
+
+CSS43 = r"""
+      /* cs-disclaimer-v43 设置页免责声明 */
+      .cs-disclaimer-text { font-size: 14px; line-height: 1.75; color: var(--ink-2); margin: 0; }
+"""
+
 CSS42 = r"""
       /* cs-acct-v42 图形预设头像 + 上传按钮（不用字款） */
       .acct-avatar-svg { width: 100%; height: 100%; display: block; }
@@ -676,14 +686,34 @@ def _apply_v42(html):
         raise SystemExit("account_patch failed: 4.2 后仍残留字款头像")
     return html
 
-def apply_account_patch(html, version="4.2"):
+def _apply_v43(html):
+    """4.3 增量：设置页底部免责声明（用户原文，幂等）。"""
+    if MARKER43 in html:
+        if DISCLAIMER not in html:
+            raise SystemExit("account_patch failed: 已有 4.3 标记但免责声明原文缺失/被改")
+        return html
+    if MARKER42 not in html:
+        raise SystemExit("account_patch failed: 缺 4.2 标记，无法叠 4.3")
+    html = html.replace("</style>", CSS43 + "    </style>", 1)
+    anchor = "    </div>\n\n    <!-- 底部四栏目导航 -->"
+    card = ('      <div class="card cs-disclaimer-card" id="cs-disclaimer">'
+            "<!-- " + MARKER43 + " -->\n"
+            '        <p class="cs-disclaimer-text">' + DISCLAIMER + "</p>\n"
+            "      </div>\n")
+    html = _once(html, anchor, card + anchor, "设置页底部锚点(4.3)")
+    if MARKER43 not in html or DISCLAIMER not in html:
+        raise SystemExit("account_patch failed: 4.3 注入后免责声明缺失")
+    return html
+
+
+def apply_account_patch(html, version="4.3"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v42(_apply_v41(html, version))
+        return _apply_v43(_apply_v42(_apply_v41(html, version)))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -726,12 +756,12 @@ def apply_account_patch(html, version="4.2"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v42(_apply_v41(html, version))
+    return _apply_v43(_apply_v42(_apply_v41(html, version)))
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.2"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.3"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
