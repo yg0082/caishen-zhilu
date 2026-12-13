@@ -1,4 +1,4 @@
-# 财神指路 · A股决策大模型
+# 财神指路
 
 网页版：https://caishen.yanggang.eu.org/
 
