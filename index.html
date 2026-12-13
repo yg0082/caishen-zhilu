@@ -1371,6 +1371,24 @@
       html.cs-locked .cs-gate-cell, html.cs-locked .wl-meta, html.cs-locked .r-meta,
       html.cs-locked [data-max-prob] { filter: blur(6px); user-select: none; }
       html.cs-locked #wl-add-top5 { display: none; }
+    
+      /* cs-acct-v41 头像自选/上传 + 网页版下载入口 4.1 */
+      .set-avatar { overflow: hidden; padding: 0; }
+      .set-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .set-avatar .acct-avatar-char { font-size: 24px; font-weight: 800; color: #fff; line-height: 1; }
+      button.set-avatar { cursor: pointer; font: inherit; }
+      .acct-avatar-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+      .acct-avatar-opt { width: 52px; height: 52px; border-radius: 50%; border: 2px solid transparent;
+        cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+      .acct-avatar-opt[aria-pressed="true"] { border-color: var(--accent, #58a6ff); }
+      .acct-avatar-opt .acct-avatar-char { font-size: 24px; font-weight: 800; color: #fff; line-height: 1; }
+      .cs-dl-card .cs-dl-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+      .cs-dl-btn { flex: 1 1 200px; text-align: center; text-decoration: none; font-weight: 800;
+        font-size: 16px; padding: 13px 10px; border-radius: 10px; color: #fff;
+        background: var(--accent, #1f6feb); }
+      .cs-dl-btn.alt { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+      .cs-dl-note { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; line-height: 1.6; }
+      .cs-dl-note a { color: var(--accent, #58a6ff); }
     </style>
   </head>
   <body>
@@ -2680,7 +2698,7 @@
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "4.0";
+      var APP_VERSION = "4.1";
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按综合分从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -7470,6 +7488,7 @@
           watchList = merged;
           storeSet("cs_watch_v1", watchList);
           if (cloudSettings && Object.keys(cloudSettings).length) {
+            if (!("avatar" in cloudSettings)) SET.avatar = "";
             Object.assign(SET, cloudSettings);
             storeSet("cs_settings_v1", SET);
             applySettings(); syncSettingsUI();
@@ -7528,7 +7547,9 @@
         function renderAcct() {
           var box = $("acct-box");
           if (!box) return;
-          var avatar = '<div class="set-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-3.6 4.2-5.4 8-5.4s6.8 1.8 8 5.4"/></svg></div>';
+          var avatar = ACCT
+            ? '<button type="button" class="set-avatar" data-acct-mode="avatar" title="换头像" aria-label="换头像">' + avatarInner() + '</button>'
+            : '<div class="set-avatar" aria-hidden="true">' + avatarInner() + '</div>';
           var html = "";
           if (ACCT && acctMode === "syncshow") {
             html = '<div class="set-acct">' + avatar + '<div class="set-acct-main">' +
@@ -7557,8 +7578,11 @@
                 (acctErr ? '<p class="acct-err">' + esc(acctErr) + '</p>' : "") +
                 '<div class="acct-actions"><button type="button" class="set-btn primary" id="acct-regen-go">重新生成同步码</button>' +
                 '<button type="button" class="acct-link" data-acct-mode="login">取消</button></div></div>';
+            } else if (acctMode === "avatar") {
+              html += avatarPickerHtml();
             } else {
               html += '<div class="acct-actions" style="margin-top:10px;">' +
+                '<button type="button" class="acct-link" data-acct-mode="avatar">换头像</button>' +
                 '<button type="button" class="acct-link" data-acct-mode="change">改密码</button>' +
                 '<button type="button" class="acct-link" data-acct-mode="regen">重新生成同步码</button></div>';
             }
@@ -7649,6 +7673,143 @@
           });
         }
 
+
+        /* ================= 4.1：头像自选/上传 + 网页版下载入口 ================= */
+        var AVATAR_PRESETS = [
+          ["福", "linear-gradient(135deg,#d73a31,#f0883e)"],
+          ["禄", "linear-gradient(135deg,#1a7f37,#3fb950)"],
+          ["寿", "linear-gradient(135deg,#8250df,#bc8cff)"],
+          ["喜", "linear-gradient(135deg,#bf3989,#ff7bce)"],
+          ["财", "linear-gradient(135deg,#9e6a03,#e3b341)"],
+          ["吉", "linear-gradient(135deg,#0969da,#58a6ff)"],
+          ["祥", "linear-gradient(135deg,#0a7ea4,#39c5cf)"],
+          ["安", "linear-gradient(135deg,#57606a,#8b949e)"]
+        ];
+        function avatarInner() {
+          var a = (typeof SET !== "undefined" && SET.avatar) || "";
+          if (a.indexOf("data:image/") === 0) return '<img src="' + a + '" alt="头像">';
+          var m = /^preset:(\d)$/.exec(a);
+          if (m && AVATAR_PRESETS[+m[1]]) {
+            return '<span class="acct-avatar-char" style="display:flex;width:100%;height:100%;' +
+              'align-items:center;justify-content:center;background:' + AVATAR_PRESETS[+m[1]][1] +
+              ';">' + AVATAR_PRESETS[+m[1]][0] + "</span>";
+          }
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-3.6 4.2-5.4 8-5.4s6.8 1.8 8 5.4"/></svg>';
+        }
+        function avatarPickerHtml() {
+          var cur = SET.avatar || "";
+          var html = '<div class="acct-form"><label>选一个头像</label><div class="acct-avatar-grid">';
+          AVATAR_PRESETS.forEach(function (p, i) {
+            html += '<button type="button" class="acct-avatar-opt" data-avatar-preset="' + i +
+              '" aria-pressed="' + (cur === "preset:" + i) + '" style="background:' + p[1] +
+              ';"><span class="acct-avatar-char">' + p[0] + "</span></button>";
+          });
+          html += '</div><div class="acct-actions">' +
+            '<label class="set-btn" style="cursor:pointer;">上传自己的图片' +
+            '<input type="file" id="acct-avatar-file" accept="image/*" hidden></label>' +
+            '<button type="button" class="acct-link" id="acct-avatar-default">恢复默认</button>' +
+            '<button type="button" class="acct-link" data-acct-mode="login">取消</button></div>' +
+            '<p class="acct-note">点头像也能换。上传的图片会自动裁成方形小图，跟账号一起同步，换手机、电脑版登录都是同一个头像。</p></div>';
+          return html;
+        }
+        function setAvatar(val) {
+          SET.avatar = val;
+          saveSettings();
+          acctMode = "login"; acctErr = "";
+          renderAcct();
+          toast(val ? "头像已换好，正在同步" : "已恢复默认头像");
+        }
+        document.addEventListener("click", function (e) {
+          if (!e.target.closest) return;
+          var p = e.target.closest("[data-avatar-preset]");
+          if (p && ACCT) { setAvatar("preset:" + p.getAttribute("data-avatar-preset")); return; }
+          if (e.target.closest("#acct-avatar-default") && ACCT) setAvatar("");
+        });
+        document.addEventListener("change", function (e) {
+          if (!e.target || e.target.id !== "acct-avatar-file" || !ACCT) return;
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              var side = Math.min(img.width, img.height);
+              var sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+              var sizes = [128, 96, 72], done = "";
+              for (var i = 0; i < sizes.length && !done; i++) {
+                var c = document.createElement("canvas");
+                c.width = c.height = sizes[i];
+                c.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, sizes[i], sizes[i]);
+                var url = c.toDataURL("image/jpeg", 0.82);
+                if (url.length <= 60000) done = url;
+              }
+              if (done) setAvatar(done);
+              else toast("这张图片太大了，换一张试试");
+            };
+            img.onerror = function () { toast("这张图片读不了，换一张试试"); };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        /* 网页版下载入口：手机 APP + 电脑版；APP/电脑版壳内隐藏 */
+        function isAppShell() {
+          try {
+            if (window.Android && typeof window.Android.downloadApk === "function") return true;
+            if (location.protocol === "file:") return true;
+            var q = new URLSearchParams(location.search);
+            if (q.get("app") || q.get("desktop")) return true;
+            if (/Electron/i.test(navigator.userAgent)) return true;
+          } catch (e) {}
+          return false;
+        }
+        function renderDownloadCard() {
+          if (isAppShell() || $("cs-dl-card")) return;
+          var anchor = $("set-check-update");
+          var card = anchor && anchor.closest(".card");
+          if (!card) return;
+          var ver = (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "4.1";
+          function links(v) {
+            return {
+              apk: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".apk",
+              apkAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".apk",
+              exe: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".exe",
+              exeAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".exe"
+            };
+          }
+          var u = links(ver);
+          var div = document.createElement("div");
+          div.className = "card cs-dl-card";
+          div.id = "cs-dl-card";
+          div.innerHTML = "<h3>下载 APP</h3>" +
+            '<div class="cs-dl-btns">' +
+            '<a class="cs-dl-btn" id="cs-dl-apk" href="' + u.apk + '">下载手机APP（安卓 <span class="num">' + ver + "</span>）</a>" +
+            '<a class="cs-dl-btn alt" id="cs-dl-exe" href="' + u.exe + '">下载电脑版（Windows <span class="num">' + ver + "</span>）</a></div>" +
+            '<p class="cs-dl-note">上面是国内线路，下载慢或打不开就用备用线路：' +
+            '<a id="cs-dl-apk-alt" href="' + u.apkAlt + '">手机APP备用</a> · ' +
+            '<a id="cs-dl-exe-alt" href="' + u.exeAlt + '">电脑版备用</a>。' +
+            "电脑版没做代码签名，Windows 第一次安装可能弹提示，点「更多信息 → 仍要运行」即可。</p>";
+          card.insertAdjacentElement("afterend", div);
+          fetch("https://caishen.yanggang.eu.org/version.json?t=" + Date.now())
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+              var newer = j && /^\d+(\.\d+)*$/.test(String(j.version)) &&
+                String(j.version).split(".").map(Number).join(".") !== ver &&
+                (function (a, b) {
+                  for (var i = 0; i < Math.max(a.length, b.length); i++) {
+                    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+                  }
+                  return false;
+                })(String(j.version).split(".").map(Number), ver.split(".").map(Number));
+              if (newer) {
+                var n = links(String(j.version));
+                $("cs-dl-apk").href = n.apk; $("cs-dl-exe").href = n.exe;
+                $("cs-dl-apk-alt").href = n.apkAlt; $("cs-dl-exe-alt").href = n.exeAlt;
+                div.querySelectorAll(".num").forEach(function (s) { s.textContent = String(j.version); });
+              }
+            }).catch(function () {});
+        }
+        renderDownloadCard();
         /* ---------- 初始化 ---------- */
         injectFavButtons();
         initSettings();
