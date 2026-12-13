@@ -1,0 +1,63 @@
+{
+  "author": "财神指路",
+  "build": {
+    "afterPack": "build/afterPack.js",
+    "appId": "com.yg0082.caishenzhilu",
+    "asar": true,
+    "compression": "maximum",
+    "copyright": "财神指路",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "offline.html",
+      "package.json"
+    ],
+    "nsis": {
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "installerHeaderIcon": "build/icon.ico",
+      "installerIcon": "build/icon.ico",
+      "oneClick": false,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "shortcutName": "财神指路",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "productName": "财神指路",
+    "win": {
+      "artifactName": "caishen-zhilu-v4.1.exe",
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "nsis"
+        }
+      ]
+    }
+  },
+  "description": "财神指路 Windows 电脑版（桌面壳，加载线上网页版）",
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "resedit": "^2.0.2"
+  },
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "name": "caishen-zhilu-desktop",
+  "private": true,
+  "scripts": {
+    "dist:win": "node build/patch-nsis.js && electron-builder --win nsis --x64",
+    "icon": "python3 build/make_icon.py",
+    "start": "electron ."
+  },
+  "version": "4.1.0"
+}
