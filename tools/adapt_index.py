@@ -20,6 +20,8 @@
      并断言最终只有一处正确标签（绿色「已是最新版本。」提示不受影响）。
   7. 字体大小小/大档必须全页 zoom 缩放：只改 body font-size 时写死 px 的元素几乎不变，
      用户实测点小/标准/大没反应；空间导出若是旧 CSS，固定补上 zoom 并断言。
+  8. 账号系统 4.0（2026-12-13）：调用 account_patch.apply_account_patch 注入
+     登录/注册/同步码、自选云同步、未登录遮罩并断言，防每日刷新冲掉。
 
 用法：venv/bin/python tools/adapt_index.py [--export PATH] [--out PATH]
 """
@@ -325,6 +327,11 @@ def main():
         '<div class="d">正文基准字号，调完即时生效。</div>',
         '<div class="d">全页字体一起放大缩小，调完即时生效并记住。</div>',
     )
+
+    # 8. 账号系统 4.0 防冲掉（空间导出没有就注入，有就断言齐全）
+    sys.path.insert(0, HERE)
+    from account_patch import apply_account_patch
+    html = apply_account_patch(html)
 
     with open(out, "w", encoding="utf-8") as f:
         f.write(html)
