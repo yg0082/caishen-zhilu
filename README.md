@@ -1,12 +1,12 @@
 # 财神指路 · A股决策大模型
 
-Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 APP。
-
 网页版：https://caishen.yanggang.eu.org/
 
 下载（4.2）：
 - 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.2/caishen-zhilu-v4.2.apk
 - 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.2/caishen-zhilu-v4.2.exe
+
+Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 APP。
 
 全量训练在 Altare 上跑，**每天凌晨 3 点自动重训一次**；增量训练在联通云每天 23:00 跑作后备；
 模型三件套发布到 `models/live/`，本地每日管线自动下载、校验、换新，
