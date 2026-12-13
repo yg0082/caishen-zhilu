@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -55,6 +56,9 @@ public class MainActivity extends Activity {
     private TextView errorText;
     private boolean pageFailed = false;
     private boolean contentShown = false;
+    // 4.2 头像上传：WebView 文件选择回调（取消时回 null，不卡死）
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int FILE_CHOOSER_REQUEST = 1001;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -174,7 +178,28 @@ public class MainActivity extends Activity {
                         + "\n请检查手机网络，或开代理再点重试。");
             }
         });
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            // 4.2：实现文件选择，页面点「上传自己的图片」才能弹相册/文件
+            // （空 WebChromeClient 时安卓 WebView 点 file input 无反应）。
+            @Override
+            public boolean onShowFileChooser(WebView view,
+                    ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                try {
+                    Intent intent = params.createIntent();
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    startActivityForResult(intent, FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (Throwable t) {
+                    filePathCallback = null;
+                    callback.onReceiveValue(null);
+                    return false;
+                }
+            }
+        });
         webView.setDownloadListener(new DownloadListener() {
             @Override public void onDownloadStart(String url, String userAgent,
                     String contentDisposition, String mimeType, long contentLength) {
@@ -202,7 +227,7 @@ public class MainActivity extends Activity {
     // 下次打开自动用新版（数据仍由页面里的 app-data 更新器拉取）。
     private void loadLocalPage() {
         // 页面随安装包走，改版只推送版本消息、客户端安装新版（用户 2026-12-12 定）
-        webView.loadUrl("file:///android_asset/index.html?app=4.1");
+        webView.loadUrl("file:///android_asset/index.html?app=4.2");
     }
 
     // 3.17：页面点绿字 -> 桥接后台下载 APK（国内 8080 优先，失败自动换国外
@@ -343,6 +368,17 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER_REQUEST && filePathCallback != null) {
+            // 选中回 Uri 数组，取消/无结果 parseResult 回 null，页面不卡死
+            filePathCallback.onReceiveValue(
+                    WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            filePathCallback = null;
+        }
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         if (webView != null) {
@@ -370,6 +406,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (filePathCallback != null) {
+            filePathCallback.onReceiveValue(null);
+            filePathCallback = null;
+        }
         if (webView != null) {
             webView.destroy();
         }
