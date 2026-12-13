@@ -10,7 +10,7 @@ Electron 壳，打开加载线上网页版 `https://caishen.yanggang.eu.org/?des
 python3 build/make_icon.py     # 按安卓 adaptive-icon 矢量原图重绘 build/icon.ico
 npm install
 npm run dist:win               # = node build/patch-nsis.js && electron-builder --win nsis --x64
-# 产物: dist/caishen-zhilu-v4.1.exe
+# 产物: dist/caishen-zhilu-v4.2.exe
 ```
 
 - 版本 4.1（package.json 4.1.0），appId `com.yg0082.caishenzhilu`（与安卓版一致）
