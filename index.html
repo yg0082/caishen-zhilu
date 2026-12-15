@@ -2358,8 +2358,18 @@ window.TRACK = window.APP_DATA.track;
         urls.push('https://caishen.yanggang.eu.org/data/app-data.js?t=' + Date.now());
         urls.push('https://yg0082.github.io/caishen-zhilu/data/app-data.js?t=' + Date.now());
         var i = 0;
+        function staleWarn() {
+          try {
+            if (document.getElementById('cs-stale-warn')) return;
+            var b = document.createElement('div');
+            b.id = 'cs-stale-warn';
+            b.textContent = '数据未更新到最新，当前显示 ' + (base || '未知日期') + ' 数据，请检查网络后重开';
+            b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b91c1c;color:#fff;font-size:14px;padding:10px 14px;text-align:center';
+            document.body.appendChild(b);
+          } catch (e) {}
+        }
         (function next() {
-          if (i >= urls.length) return;
+          if (i >= urls.length) { staleWarn(); return; }
           fetchText(urls[i++], 8000).then(function (t) {
             var d = dateOf(t);
             if (d && d > base && t.length < 2000000 && t.indexOf('window.APP_DATA') >= 0) {
@@ -2727,7 +2737,7 @@ window.TRACK = window.APP_DATA.track;
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "4.3";
+      var APP_VERSION = "4.4";
 
       // 全部可买股 3,002 只（2026-12-11，沪深主板、非ST、非当日涨停），已按模型概率从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
