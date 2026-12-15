@@ -706,7 +706,7 @@ def _apply_v43(html):
     return html
 
 
-def apply_account_patch(html, version="4.4"):
+def apply_account_patch(html, version="4.5"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
@@ -761,7 +761,7 @@ def apply_account_patch(html, version="4.4"):
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.4"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.5"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
