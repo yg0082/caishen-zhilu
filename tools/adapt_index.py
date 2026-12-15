@@ -36,7 +36,19 @@ DEFAULT_EXPORT = os.path.expanduser(
     "agu-jue-ce-da-mo-xing-ke-shi-hua.html"
 )
 DEFAULT_OUT = os.path.join(APP_ROOT, "index.html")
-EMBEDDED_DATE = "2026-12-11"
+def _embedded_date():
+    """内嵌日期跟 app-data 走，不写死（2026-12-15 快照事故）。"""
+    try:
+        t = open(os.path.join(APP_ROOT, "data", "app-data.js"), encoding="utf-8").read()
+        m = re.search(r'"date"\s*:\s*"(\d{4})(\d{2})(\d{2})"', t)
+        if m:
+            return "%s-%s-%s" % m.groups()
+    except OSError:
+        pass
+    return "2026-12-11"
+
+
+EMBEDDED_DATE = _embedded_date()
 
 UPDATER = r"""
 <script>
@@ -53,7 +65,7 @@ UPDATER = r"""
      直接字符串比会把同日误判成更新、每次加载都重排持仓卡片（2026-12-09 网页版
      持仓卡片被挪到撤退预警下面、用户说顶部持有/观望不见了，就是这个 bug）。 */
   var embNorm = embDate.replace(/-/g, '');
-  if (!d.date || !embNorm || d.date <= embNorm) return;  /* 同日或更旧不刷新 */
+  if (!d.date || !embNorm || d.date < embNorm) return;  /* 更旧不刷新；同日刷静态钩子（内嵌快照跟着数据走） */
   var $ = function (s) { return document.querySelector(s); };
   var pct = function (v) { return (v * 100).toFixed(2) + '%'; };
   var fmtDate = function (yyyymmdd) {
@@ -79,11 +91,44 @@ UPDATER = r"""
   /* 日期与状态 */
   var sub = $('[data-issue-date]');
   if (sub && d.date_md && d.candidates) {
-    sub.innerHTML = '综合分（满分 10）· ' + d.date_md + '一期 · 候选股 <b class="num">' +
+    sub.innerHTML = '模型概率排序 · ' + d.date_md + '一期 · 候选股 <b class="num">' +
       d.candidates.length + '</b> 只';
   }
   var st = $('[data-model-status]');
   if (st && d.model_status) st.textContent = d.model_status;
+  /* 新进/掉出前5（2026-12-15）：只认 app-data 的 board_change（生成器
+     按当期与上一期 top5 自动对比），查不到上一期整段隐藏，绝不沿用
+     内嵌快照里的旧文案（12-11 文案曾挂在 12-14 名单上）。 */
+  var bcLine = $('.board-change-line');
+  if (bcLine) {
+    var bc = d.board_change;
+    if (!bc) {
+      bcLine.style.display = 'none';
+    } else {
+      var names = function (rows) {
+        return (rows && rows.length)
+          ? rows.map(function (r) { return r.name; }).join('、') : '无';
+      };
+      bcLine.style.display = '';
+      bcLine.textContent = '';
+      var b1 = document.createElement('b'); b1.textContent = '新进前5：';
+      var b2 = document.createElement('b'); b2.textContent = '掉出前5：';
+      bcLine.appendChild(b1);
+      bcLine.appendChild(document.createTextNode(names(bc.new_top5) + '；'));
+      bcLine.appendChild(b2);
+      bcLine.appendChild(document.createTextNode(names(bc.dropped_top5) + '。'));
+    }
+  }
+  /* 优选速览 widget（2026-12-15 综合分废除）：第 1 名名字 + 模型概率，
+     原静态写死综合分最高分、更新器从不刷新，曾挂旧名旧分。 */
+  var wt = $('.widget .w-title'), wb = $('.widget .w-big');
+  if (wt && wb && d.picks && d.picks.length && d.candidates) {
+    var top1 = d.candidates[d.picks[0].cand || 0];
+    if (top1) {
+      wt.textContent = '优选第 1 名 · ' + top1.name;
+      wb.innerHTML = (top1.prob * 100).toFixed(1) + '<small>% 模型概率</small>';
+    }
+  }
   var hd = $('[data-hold-date]');
   if (hd && d.date_zh) hd.textContent = '信号更新于 ' + d.date_zh + '收盘后';
   var ts = document.getElementById('track-status');
@@ -208,10 +253,21 @@ LOADER = r"""    <script>
         var urls = [];
         if (location.protocol !== 'https:') urls.push('http://59.80.20.126:8080/data/app-data.js?t=' + Date.now());
         urls.push('https://caishen.yanggang.eu.org/data/app-data.js?t=' + Date.now());
+        urls.push('https://yg0082.github.io/caishen-zhilu/data/app-data.js?t=' + Date.now());
         var i = 0;
+        function staleWarn() {
+          try {
+            if (document.getElementById('cs-stale-warn')) return;
+            var b = document.createElement('div');
+            b.id = 'cs-stale-warn';
+            b.textContent = '数据未更新到最新，当前显示 ' + (base || '未知日期') + ' 数据，请检查网络后重开';
+            b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b91c1c;color:#fff;font-size:14px;padding:10px 14px;text-align:center';
+            document.body.appendChild(b);
+          } catch (e) {}
+        }
         (function next() {
-          if (i >= urls.length) return;
-          fetchText(urls[i++], 3000).then(function (t) {
+          if (i >= urls.length) { staleWarn(); return; }
+          fetchText(urls[i++], 8000).then(function (t) {
             var d = dateOf(t);
             if (d && d > base && t.length < 2000000 && t.indexOf('window.APP_DATA') >= 0) {
               var saved = false;
@@ -225,6 +281,8 @@ LOADER = r"""    <script>
       }
       if (document.readyState === 'complete') setTimeout(tryLoad, 300);
       else window.addEventListener('load', function () { setTimeout(tryLoad, 300); });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(tryLoad, 300); });
+      setInterval(tryLoad, 10 * 60 * 1000);
     })();
     </script>
 """
@@ -234,6 +292,134 @@ def replace_once(html, old, new, label):
     if html.count(old) != 1:
         raise SystemExit("adapt failed: %s 出现 %d 次（应为 1 次）: %r" % (label, html.count(old), old[:80]))
     return html.replace(old, new, 1)
+
+
+def strip_composite(html):
+    """2026-12-15 用户拍板：综合分废除，整个 APP 按模型概率。
+    空间导出若仍带综合分展示/字段，这里逐处改成概率或去掉，
+    成品断言无「综合分」、无 .comp 引用，防每日刷新带回来。
+    回测依据：概率排前五主口径 46.43%，综合分排 38.37%。"""
+    reps = [
+        # 候选表：去掉综合分列（表头+单元格），概率列保留
+        ('<th scope="col" class="num">综合分</th>', ''),
+        ("""          '<td class="num c-meta" data-label="综合分">' + c.comp.toFixed(1) + "</td>" +\n""", ''),
+        # 优选卡片右上角：综合分 -> 模型概率%
+        ("""'<span class="pick-score"><span class="s num">' + c.comp.toFixed(1) + '<small> 分</small></span><br><span class="l">综合分 / 10</span></span>'""",
+         """'<span class="pick-score"><span class="s num">' + (c.prob * 100).toFixed(1) + '<small>%</small></span><br><span class="l">模型概率</span></span>'"""),
+        # 漏斗行 / 模拟搜索行：分数 -> 概率%
+        ("""'<span class="fs-side"><span class="fs-comp num">' + stock.comp.toFixed(1) + "<small> 分</small></span>" """,
+         """'<span class="fs-side"><span class="fs-comp num">' + (stock.prob * 100).toFixed(1) + "<small>%</small></span>" """),
+        ("""'<span class="r-comp num">' + st.comp.toFixed(1) + " 分<small>可买排名第 " + st.rank + "</small></span></button>";""",
+         """'<span class="r-comp num">' + (st.prob * 100).toFixed(1) + "%<small>可买排名第 " + st.rank + "</small></span></button>";"""),
+        # 人工模拟漂移与文案
+        ("var drift = (stock.comp / 10 - 0.52)", "var drift = (stock.prob - 0.52)"),
+        ('"；综合分 " + stock.comp.toFixed(1) + "，模型概率 " + fmtProb(stock.prob) +',
+         '"；模型概率 " + fmtProb(stock.prob) +'),
+        ('"对照优选：它本身就是优选第 " + stock.rank + " 名（综合分 " + stock.comp.toFixed(1) + "）。"',
+         '"对照优选：它本身就是优选第 " + stock.rank + " 名（模型概率 " + fmtProb(stock.prob) + "）。"'),
+        ('"对照优选：它在候选池第 " + stock.rank + " 名（综合分 " + stock.comp.toFixed(1) +',
+         '"对照优选：它在候选池第 " + stock.rank + " 名（模型概率 " + fmtProb(stock.prob) +'),
+        ('"对照优选：它不在候选池前 " + FUNNEL.candidateTop30 + "\\u00A0里（综合分 " + stock.comp.toFixed(1) +',
+         '"对照优选：它不在候选池前 " + FUNNEL.candidateTop30 + "\\u00A0里（模型概率 " + fmtProb(stock.prob) +'),
+        ('"），优选第 " + FUNNEL.top5 + " 名是 " + SIM_STOCKS[FUNNEL.top5 - 1].comp.toFixed(1) + " 分。";',
+         '"），优选第 " + FUNNEL.top5 + " 名模型概率 " + fmtProb(SIM_STOCKS[FUNNEL.top5 - 1].prob) + "。";'),
+        ('"），优选第 " + FUNNEL.top5 + " 名是 " + SIM_STOCKS[FUNNEL.top5 - 1].comp.toFixed(1) + " 分。";',
+         '"），优选第 " + FUNNEL.top5 + " 名模型概率 " + fmtProb(SIM_STOCKS[FUNNEL.top5 - 1].prob) + "。";'),
+        ('"，模型概率 " + fmtProb(stock.prob) + "，综合分 " + stock.comp.toFixed(1) + "分";',
+         '"，模型概率 " + fmtProb(stock.prob);'),
+        # 个股详情 chips / 逐条评分 / 自选
+        ("""          if (a.comp != null) chips += '<span class="an-chip">综合分 <b class="num">' + a.comp.toFixed(1) + " / 10</b></span>";\n""", ''),
+        ('(a.comp != null ? "；综合分 " + a.comp.toFixed(1) + " / 10" : "") +', '"" +'),
+        ("            a.comp = sim.comp;\n", ""),
+        ("chipsHtml(sim ? { comp: sim.comp, prob: sim.prob } : {}, meta.ctx)",
+         "chipsHtml(sim ? { prob: sim.prob } : {}, meta.ctx)"),
+        ("                return st ? st.comp : -1;", "                return st ? st.prob : -1;"),
+        ('                (st ? "<span>综合分 " + st.comp.toFixed(1) + "</span>" : "") + "</span>" +',
+         '                "</span>" +'),
+        ('\'<span class="r-meta">模型概率 \' + fmtProb(st.prob) + " · 综合分 " + st.comp.toFixed(1) + "</span></span>" +',
+         '\'<span class="r-meta">模型概率 \' + fmtProb(st.prob) + "</span></span>" +'),
+        ("""            '<div class="an-fund"><div class="l">综合分</div><div class="v num">' + (st ? st.comp.toFixed(1) + " 分" : "—") + '</div><div class="s">' + (st ? "可买排名第 " + st.rank : "—") + "</div></div>" +""",
+         """            '<div class="an-fund"><div class="l">可买排名</div><div class="v num">' + (st ? "第 " + st.rank + " 名" : "—") + '</div><div class="s">按模型概率</div></div>' +"""),
+        ('        <button type="button" class="ind-tab" data-wl-sort="comp" aria-pressed="false">综合分</button>\n', ''),
+        # 内嵌快照字段
+        ("          code: r[0], name: r[1], comp: r[2],", "          code: r[0], name: r[1],"),
+    ]
+    for old, new in reps:
+        html = html.replace(old, new)
+    html = re.sub(r'\bcomp: [0-9.]+, ', '', html)          # 内嵌 CANDIDATES/PICKS
+    html = re.sub(r'"comp":(?:[0-9.]+|null),', '', html)             # 内嵌 ANALYSIS
+    # 优选速览 widget 静态兜底：大字原是综合分最高分，改内嵌第一名模型概率
+    _m = re.search(r'var CANDIDATES = (?:window\.CANDIDATES \|\| )+\[\s*\{ name: "([^"]+)", code: "[0-9]+", (?:comp: [0-9.]+, )?prob: ([0-9.]+)', html)
+    if _m:
+        html = re.sub(r'(<p class="w-title">)优选第 1 名 · [^<]+(</p>)',
+                      r'\g<1>优选第 1 名 · ' + _m.group(1) + r'\g<2>', html, count=1)
+        html = re.sub(r'(<div class="w-big num">)[0-9.]+<small> 分</small>(</div>)',
+                      r'\g<1>' + ('%.1f' % (float(_m.group(2)) * 100)) +
+                      r'<small>% 模型概率</small>\g<2>', html, count=1)
+    html = re.sub(r'本期综合分 [0-9.]+ 分 · 模型概率', '本期模型概率', html)
+    html = re.sub(r'综合分[0-9.]+，模型概率', '模型概率', html)
+    # 静态说明文案：排序口径改概率（快照文字，今晚刷新同步）
+    prose = [
+        ("综合分（满分 10）·", "模型概率排序 ·"),
+        ("再按七项指标打综合分排序，综合分最高的前 30", "再按模型概率排序，概率最高的前 30"),
+        ("指标综合分前 30", "模型概率前 30"),
+        ("候选股按七项指标综合分排（同分按模型概率", "候选股按模型概率排（概率相同按代码"),
+        ("再按七项指标综合分排；", "再按模型概率排；"),
+        ("候选股按综合分从高到低取前 30，综合分相同按模型概率高低", "候选股按模型概率从高到低取前 30"),
+        ("综合分是当日相对排名分（1–10 分，当天最好的 10 分），绝对强弱要看优选推荐候选表里的原始指标——比如主力资金到底是流入还是流出。",
+         "绝对强弱要看优选推荐候选表里的原始指标——比如主力资金到底是流入还是流出。"),
+        ("本名单按指标综合分排，非模型选股；综合分相同按模型概率", "本名单按模型概率排"),
+        ("本名单按指标综合分排，非模型选股；", "本名单按模型概率排；"),
+        ("模型概率已坍缩（当日最高分", "当日最高模型概率"),
+        ("综合分最高 <b>9.3 分</b>（电子城、厦门港务），爱柯迪 <b>9.0 分</b>，光洋股份、新坐标均为 <b>8.6 分</b>；",
+         "模型概率最高的是荣联科技；"),
+        ("综合分最高 9.3 分（电子城、厦门港务），", ""),
+        ("名单按指标综合分排。", "名单按模型概率排。"),
+        ("12 月 11 日指标综合分前 30", "12 月 11 日模型概率前 30"),
+        ("综合分相同按模型概率", "按模型概率"),
+        ("综合分是当日相对排名分，绝对强弱看原始指标；", "绝对强弱看原始指标；"),
+        ("这一期综合分最高 <b>9.3 分</b>（电子城、厦门港务），爱柯迪 <b>9.0 分</b>、光洋股份与新坐标 <b>8.6 分</b>，",
+         "这一期模型概率最高的是荣联科技，"),
+        ("这 5&nbsp;只是按指标综合分排的「相对最好」", "这 5&nbsp;只是按模型概率排的「相对最好」"),
+        ("再按七项指标综合分排序（同分按模型概率", "再按模型概率排序（概率相同按代码"),
+        ("综合分是当日相对排名分（1–10 分，当天最好的 10 分），排名按综合分从高到低、同分按模型概率",
+         "排名按模型概率从高到低"),
+        ("按<b>综合分最高</b>补进", "按<b>模型概率最高</b>补进"),
+        ("按综合分（当日相对排名）从高到低", "按模型概率从高到低"),
+        ("名单按指标综合分排，综合分相同按模型概率决胜", "名单按模型概率排"),
+        ("已按综合分从高到低排", "已按模型概率从高到低排"),
+        ("每行：[代码, 名字, 综合分,", "每行：[代码, 名字, 占位,"),
+        ("排序：综合分从高到低，综合分相同按模型概率从高到低决胜。", "排序：模型概率从高到低。"),
+        ("按指标综合分排。", "按模型概率排。"),
+        ("综合分9.3，", ""), ("综合分8.6，", ""),
+    ]
+    for old, new in prose:
+        html = html.replace(old, new)
+    prose += [
+        ("按指标综合分排", "按模型概率排"),
+        ("七项指标打综合分排序", "模型概率排序"),
+        ("七项指标综合分", "模型概率"),
+        ("指标综合分", "模型概率"),
+        ("综合分最高", "模型概率最高"),
+        ("综合分从高到低", "模型概率从高到低"),
+        ("综合分、模型概率", "模型概率"),
+        ("综合分是当日相对排名分（1–10 分，当天最好的 10 分），", ""),
+        ("综合分是当日相对排名分，", ""),
+        ("按综合分", "按模型概率"),
+        ("综合分", "模型概率"),
+    ]
+    for old, new in prose:
+        html = html.replace(old, new)
+    html = re.sub(r'SIM_STOCKS\[FUNNEL\.top5 - 1\]\.comp\.toFixed\(1\) \+ " 分',
+                  'fmtProb(SIM_STOCKS[FUNNEL.top5 - 1].prob) + "', html)
+    html = html.replace('" 名是 " + fmtProb', '" 名模型概率 " + fmtProb')
+    _bad = re.findall(r'综合分|\.comp(?![A-Za-z])|"comp":', html)
+    if _bad:
+        left = [m.start() for m in re.finditer(r'综合分|\.comp(?![A-Za-z])|"comp":', html)][:5]
+        raise SystemExit("adapt failed: 综合分残留 %d 处，首处上下文 %r"
+                         % (len(_bad),
+                            html[max(0, left[0]-60):left[0]+60]))
+    return html
 
 
 def main():
@@ -328,10 +514,22 @@ def main():
         '<div class="d">全页字体一起放大缩小，调完即时生效并记住。</div>',
     )
 
+    # 7.5 综合分废除（2026-12-15）：展示与字段全改模型概率并断言
+    html = strip_composite(html)
+
     # 8. 账号系统 4.0 防冲掉（空间导出没有就注入，有就断言齐全）
     sys.path.insert(0, HERE)
     from account_patch import apply_account_patch
     html = apply_account_patch(html)
+
+    # 9. JS 安全断言（2026-12-15）：空间 PRICES0 缺失值曾被写成 Python
+    #    None 字面量，浏览器报错、页签全点不动。成品里不许有裸
+    #    None/NaN/Infinity 出现在数据位置，缺失一律 null。
+    bad = re.findall(r"[\[,:]\s*(None|NaN|Infinity)\s*[\],}]", html)
+    if bad:
+        raise SystemExit(
+            "adapt failed: 成品含裸 %s（%d 处），缺失值必须写 null"
+            % (bad[0], len(bad)))
 
     with open(out, "w", encoding="utf-8") as f:
         f.write(html)
