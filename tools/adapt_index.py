@@ -71,9 +71,13 @@ UPDATER = r"""
   var fmtDate = function (yyyymmdd) {
     return yyyymmdd.slice(0, 4) + '-' + yyyymmdd.slice(4, 6) + '-' + yyyymmdd.slice(6);
   };
-  /* 准确率：标题数字 + 口径说明（实盘结算放前面，v3 回测放后面） */
+  /* 准确率：widget/统计格「决策准确率」是样本外主口径（model_accuracy
+     唯一数据源），绝不能用实盘单期 oc 改写（2026-12-15 曾被改成 0.00%）；
+     实盘结算只进口径说明。 */
   var acc = $('[data-acc="oc"]');
-  if (acc && d.accuracy_live) acc.textContent = pct(d.accuracy_live.oc);
+  if (acc && d.accuracy_backtest) acc.textContent = d.accuracy_backtest.oc.toFixed(2) + '%';
+  var accNum = $('[data-model-acc="mainNum"]');
+  if (accNum && d.accuracy_backtest) accNum.textContent = d.accuracy_backtest.oc.toFixed(2);
   var note = $('[data-note="accuracy"]');
   if (note && d.accuracy_live && d.accuracy_backtest) {
     note.innerHTML = '<b>准确率口径：</b>实盘结算（' + fmtDate(d.accuracy_live.settle_date) +
@@ -129,6 +133,26 @@ UPDATER = r"""
       wb.innerHTML = (top1.prob * 100).toFixed(1) + '<small>% 模型概率</small>';
     }
   }
+
+  /* 静态写死块当日现算（2026-12-15）：资讯/温度/先说清/导语/候选说明/
+     一句话/撤退导语/日期钩子/漏斗，全部认 app-data.static_blocks，
+     查不到就隐藏，绝不留旧本期文案。 */
+  var sb = d.static_blocks || {};
+  var setHtml = function (sel, html) { var el = $(sel); if (el && html) el.innerHTML = html; };
+  setHtml('.b1-news .news', sb.news);
+  setHtml('.b1-temp .temp-grid', sb.temp);
+  setHtml('.alert', sb.alert);
+  setHtml('.list-note', sb.cand_note);
+  setHtml('.exit-intro', sb.exit_intro);
+  var leadEl = document.querySelector('#board1 .lead');
+  if (leadEl && sb.lead) leadEl.innerHTML = sb.lead;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-date-md]'), function (el) { el.textContent = d.date_md; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-date-zh]'), function (el) { el.textContent = d.date_zh; });
+  if (sb.funnel) Object.keys(sb.funnel).forEach(function (k) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-funnel="' + k + '"]'), function (el) {
+      if (sb.funnel[k] != null) el.textContent = Number(sb.funnel[k]).toLocaleString('en-US');
+    });
+  });
   var hd = $('[data-hold-date]');
   if (hd && d.date_zh) hd.textContent = '信号更新于 ' + d.date_zh + '收盘后';
   var ts = document.getElementById('track-status');
@@ -186,7 +210,11 @@ UPDATER = r"""
         var pair = document.createElement('div');
         pair.className = 'track-pair';
         pair.appendChild(card);
-        if (code && exitByCode[code]) pair.appendChild(exitByCode[code]);
+        if (code && d.hold_exit_html && d.hold_exit_html[code]) {
+          var exTmp = document.createElement('div');
+          exTmp.innerHTML = d.hold_exit_html[code];
+          while (exTmp.firstChild) pair.appendChild(exTmp.firstChild);
+        } else if (code && exitByCode[code]) pair.appendChild(exitByCode[code]);
         h3.parentNode.insertBefore(pair, h3);
       });
     }
@@ -196,13 +224,50 @@ UPDATER = r"""
       while (tmp.firstChild) h3.parentNode.insertBefore(tmp.firstChild, ref);
     }
   }
-  /* 页脚 */
+  /* 全板块当日更新（2026-12-15）：今日强势/打新/大盘/走势/掉出前30/
+     表头/统计格/信号结算，全部认 app-data 现算块，查不到不留旧期。 */
+  if (d.hot && d.hot.html) { var b5 = document.getElementById('board5'); if (b5) b5.innerHTML = d.hot.html; }
+  if (d.ipo && d.ipo.html) { var b6 = document.getElementById('board6'); if (b6) b6.innerHTML = d.ipo.html; }
+  if (d.market && d.market.html) { var mg = document.getElementById('mkt-grid'); if (mg) mg.innerHTML = d.market.html; }
+  var ms = document.getElementById('mkt-status');
+  if (ms && d.date_md) ms.textContent = '大盘 · ' + d.date_md + '收盘';
+  if (sb.market_line) {
+    var ml = $('.b1-market-line');
+    if (ml) { ml.hidden = false; ml.textContent = sb.market_line; }
+  }
+  if (sb.acc_trend) setHtml('.b1-acc', sb.acc_trend);
+  if (sb.dropped30 != null) {
+    Array.prototype.forEach.call(document.querySelectorAll('.list-note'), function (el) {
+      if (el.textContent.indexOf('掉出前30') === 0) el.textContent = sb.dropped30;
+    });
+  }
+  if (sb.cand_ret_header) {
+    Array.prototype.forEach.call(document.querySelectorAll('th'), function (el) {
+      if (/^\d\d-\d\d 涨幅$/.test(el.textContent.trim())) el.textContent = sb.cand_ret_header;
+    });
+  }
+  if (d.excluded_limit_up != null) {
+    Array.prototype.forEach.call(document.querySelectorAll('.stat-grid .n, .b1-stats .n'), function (el) {
+      var lab = el.parentNode && el.parentNode.querySelector('.l');
+      if (lab && lab.textContent.indexOf('已去掉当日涨停') >= 0) el.textContent = d.excluded_limit_up;
+    });
+  }
+  if (d.record && d.record.hold) {
+    Array.prototype.forEach.call(document.querySelectorAll('#board4 .lead'), function (el) {
+      if (el.textContent.indexOf('信号结算') === 0) {
+        el.innerHTML = '信号结算：持有 <b class="num">' + d.record.hold.holdRight + '/' + d.record.hold.holdN +
+          '</b>；卖出 <b class="num">' + d.record.hold.sellRight + '/' + d.record.hold.sellN + '</b>。';
+      }
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.list-note'), function (el) {
+    el.innerHTML = el.innerHTML.replace(/（\d+ 月 \d+ 日资金流）/g, '（' + d.date_md + '资金流）')
+      .replace('主力净流入、概念、公告三项待接入，暂按0分', '概念、公告两项待接入，暂按0分');
+  });
+  /* 页脚：用户锁定原文，只换日期，其余一字不改（2026-12-15 巡检）。 */
   var ft = $('[data-updated]');
   if (ft && d.date) {
-    var fd = fmtDate(d.date);
-    ft.textContent = '数据为 ' + fd + ' 核实的快照（最新一期 ' + fd +
-      ' 选股，图形为近 24 个交易日真实日线与模型指标；本期次日结果待下一交易日收盘后结算）；' +
-      '每个交易日收盘后自动补数据、重训、出新名单。本页只做模拟跟踪，不构成投资建议。';
+    ft.textContent = '数据为' + fmtDate(d.date) + '最新一期；图形为近24个交易日真实日线与模型指标选取；每个交易日收盘后自动补数据、重训、出新名单。每个指数、每只个股下面各有一张自己的K线(分时/日K/周K/月K/60分等，手动选周期)，默认收起，点展开/收起按钮打开或收起；打开时拉取行情绘制；模型推演，不构成实际投资建议，请谨慎！';
   }
   /* 新卡片里的实时价重新拉一遍 */
   if (typeof quoteRefresh === 'function') quoteRefresh();
@@ -454,7 +519,10 @@ def main():
     html = html[:second] + '<script src="data/app-data.js"></script>\n' + LOADER + '    ' + html[second:]
 
     # 3. 六个数据变量加 window.X || 守卫
-    for name in ["CANDIDATES", "PRICES0", "INST0", "CHARTS", "PICKS", "TRACK"]:
+    for name in ["CANDIDATES", "PRICES0", "INST0", "CHARTS", "PICKS", "TRACK",
+                 "SIM_UNIVERSE_RAW", "FUNNEL", "ANALYSIS", "WD_DATA",
+                 "SIX_GRADE", "INTERP", "PAN_SIGNAL", "HOLDING_CODES",
+                 "STAYED_CODES"]:
         html = replace_once(html, "var %s = " % name, "var %s = window.%s || " % (name, name), "var %s" % name)
 
     # 4. 静态内容钩子
