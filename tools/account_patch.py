@@ -5,7 +5,7 @@
 把账号登录/注册/同步码找回、自选云同步、未登录遮罩注入页面。
 index.html 直接跑本文件打补丁；adapt_index.py 在空间导出改造后调用
 apply_account_patch()，防止每日刷新把账号功能冲掉。幂等：已有标记则跳过
-注入、只做断言。
+注入、只做断言；遮罩修复（cs-gate-v2）例外，逐项幂等升级存量页面。
 """
 import re
 import sys
@@ -75,6 +75,8 @@ JS = r"""
         function applyGate() {
           document.documentElement.classList.toggle("cs-locked", !ACCT);
           markGates();
+          /* cs-gate-v2 登录状态变了，通知 K线重画（未登录不画压力/支撑/持股成本线） */
+          try { window.dispatchEvent(new Event("resize")); } catch (e) {}
         }
         function markGates() {
           function gate(el) { if (el && !el.classList.contains("cs-gate")) el.classList.add("cs-gate"); }
@@ -87,6 +89,8 @@ JS = r"""
             var el = $(id); if (el) gate(el.closest(".card") || el);
           });
           gate($("wd-unique"));
+          /* cs-gate-v2 深度分析顶部 chips（模型概率/撤退总评级/持仓信号+原始概率）在 .an-sec 之外，一并遮 */
+          document.querySelectorAll("#an-body .an-chips").forEach(gate);
           document.querySelectorAll("#an-body .an-sec").forEach(function (sec) {
             var h = sec.querySelector("h3");
             if (!h || h.textContent.indexOf("K线") !== 0) gate(sec);
@@ -706,6 +710,77 @@ def _apply_v43(html):
     return html
 
 
+# 遮罩修复 cs-gate-v2（2026-12-15 巡检）：深度分析顶部 chips 在 .an-sec 之外
+# 未遮（模型概率/撤退总评级/持仓信号+原始概率），K线 canvas 的压力/支撑/
+# 持股成本虚线带价格也露。逐项幂等升级：新注入页（模板已含 A/E）、存量页
+# （全旧）、已手动同步同款改动的页面（全新）都能跑；锚点缺失大声失败。
+# 画图代码与账号模块不在同一脚本段，读不到 ACCT，登录状态以 html.cs-locked 为准。
+_GATE_FIXES = [
+    # A. chips 纳入遮罩（markGates）
+    ('          gate($("wd-unique"));',
+     '          gate($("wd-unique"));\n'
+     '          /* cs-gate-v2 深度分析顶部 chips（模型概率/撤退总评级/持仓信号+原始概率）在 .an-sec 之外，一并遮 */\n'
+     '          document.querySelectorAll("#an-body .an-chips").forEach(gate);',
+     "chips 遮罩(markGates)"),
+    # B. K线三条虚线未登录不画（drawChart）
+    ('          dashLine(a.lines.pressure.price, "#f0883e", "压力", false, true);\n'
+     '          dashLine(a.lines.support.price, "#58a6ff", "支撑", true);\n'
+     '          if (a.lines.holding_cost) dashLine(a.lines.holding_cost.price, "#e3c341", "持股成本", true);',
+     '          /* cs-gate-v2 未登录不画压力/支撑/持股成本虚线（带价格，属敏感指标） */\n'
+     '          if (!document.documentElement.classList.contains("cs-locked")) {\n'
+     '            dashLine(a.lines.pressure.price, "#f0883e", "压力", false, true);\n'
+     '            dashLine(a.lines.support.price, "#58a6ff", "支撑", true);\n'
+     '            if (a.lines.holding_cost) dashLine(a.lines.holding_cost.price, "#e3c341", "持股成本", true);\n'
+     '          }',
+     "K线三线未登录不画(drawChart)"),
+    # C. 未登录持股成本不参与纵轴范围，免得从刻度反推（drawChart）
+    ('          if (a.lines.holding_cost) {\n'
+     '            hi = Math.max(hi, a.lines.holding_cost.price);\n'
+     '            lo = Math.min(lo, a.lines.holding_cost.price);\n'
+     '          }',
+     '          /* cs-gate-v2 未登录持股成本不参与纵轴范围，免得从刻度反推 */\n'
+     '          if (a.lines.holding_cost && !document.documentElement.classList.contains("cs-locked")) {\n'
+     '            hi = Math.max(hi, a.lines.holding_cost.price);\n'
+     '            lo = Math.min(lo, a.lines.holding_cost.price);\n'
+     '          }',
+     "持股成本纵轴范围(drawChart)"),
+    # D. 未登录不提金色虚线说明（线没画，说明会误导）（render）
+    ('            (a.lines && a.lines.holding_cost ? "；金色虚线为持股成本线" : "") +',
+     '            (a.lines && a.lines.holding_cost && !document.documentElement.classList.contains("cs-locked") ? "；金色虚线为持股成本线" : "") +',
+     "金色虚线说明(render)"),
+    # E. 登录状态变化通知 K线重画（applyGate；画图段监听 resize 重画）
+    ('        function applyGate() {\n'
+     '          document.documentElement.classList.toggle("cs-locked", !ACCT);\n'
+     '          markGates();\n'
+     '        }',
+     '        function applyGate() {\n'
+     '          document.documentElement.classList.toggle("cs-locked", !ACCT);\n'
+     '          markGates();\n'
+     '          /* cs-gate-v2 登录状态变了，通知 K线重画（未登录不画压力/支撑/持股成本线） */\n'
+     '          try { window.dispatchEvent(new Event("resize")); } catch (e) {}\n'
+     '        }',
+     "登录状态变化重画K线(applyGate)"),
+]
+
+# 模板 JS 必须与 A/E 的新文本逐字一致，否则新注入页会被误判为未升级而重复改
+assert _GATE_FIXES[0][1] in JS and _GATE_FIXES[4][1] in JS, \
+    "account_patch: JS 模板与 cs-gate-v2 A/E 新文本不一致"
+
+
+def _apply_gate_fix(html):
+    """遮罩修复 cs-gate-v2：逐项幂等升级存量页面（见 _GATE_FIXES 注释）。"""
+    for old, new, what in _GATE_FIXES:
+        if new in html:
+            if html.count(new) != 1:
+                raise SystemExit("account_patch failed: %s 新文本出现 %d 次（应为 1）"
+                                 % (what, html.count(new)))
+            continue
+        html = _once(html, old, new, what)
+    if "cs-gate-v2" not in html or "#an-body .an-chips" not in html:
+        raise SystemExit("account_patch failed: cs-gate-v2 升级后标记/chips 遮罩缺失")
+    return html
+
+
 def apply_account_patch(html, version="4.5"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
@@ -713,7 +788,7 @@ def apply_account_patch(html, version="4.5"):
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v43(_apply_v42(_apply_v41(html, version)))
+        return _apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -756,7 +831,7 @@ def apply_account_patch(html, version="4.5"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v43(_apply_v42(_apply_v41(html, version)))
+    return _apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))
 
 
 if __name__ == "__main__":
