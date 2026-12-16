@@ -1,6 +1,6 @@
 {
  "date": "20261216",
- "fp": "4a0958e6108da69f",
+ "fp": "6aae9d365fcbb02e",
  "date_md": "12 月 16 日",
  "date_zh": "2026 年 12 月 16 日",
  "universe": 3025,
@@ -3050,7 +3050,78 @@
  },
  "hot": {
   "date": "20261216",
-  "concept": [],
+  "concept": [
+   {
+    "name": "同花顺果指数",
+    "pct": 2.28,
+    "leader": "中石科技",
+    "leader_pct": 6.52,
+    "leader_code": ""
+   },
+   {
+    "name": "智能音箱",
+    "pct": 1.49,
+    "leader": "智度股份",
+    "leader_pct": 10.05,
+    "leader_code": ""
+   },
+   {
+    "name": "EDR概念",
+    "pct": 1.33,
+    "leader": "天融信",
+    "leader_pct": 9.94,
+    "leader_code": ""
+   },
+   {
+    "name": "共封装光学(CPO)",
+    "pct": 1.31,
+    "leader": "源杰科技",
+    "leader_pct": 11.96,
+    "leader_code": ""
+   },
+   {
+    "name": "电子身份证",
+    "pct": 1.26,
+    "leader": "思特奇",
+    "leader_pct": 19.98,
+    "leader_code": ""
+   },
+   {
+    "name": "财税数字化",
+    "pct": 1.2,
+    "leader": "思特奇",
+    "leader_pct": 19.98,
+    "leader_code": ""
+   },
+   {
+    "name": "AI手机",
+    "pct": 1.19,
+    "leader": "中京电子",
+    "leader_pct": 5.96,
+    "leader_code": ""
+   },
+   {
+    "name": "无线耳机",
+    "pct": 1.08,
+    "leader": "国光电器",
+    "leader_pct": 9.98,
+    "leader_code": ""
+   },
+   {
+    "name": "富士康概念",
+    "pct": 1.03,
+    "leader": "雷赛智能",
+    "leader_pct": 10.0,
+    "leader_code": ""
+   },
+   {
+    "name": "F5G概念",
+    "pct": 0.98,
+    "leader": "剑桥科技",
+    "leader_pct": 7.54,
+    "leader_code": ""
+   }
+  ],
   "gainers": [
    {
     "code": "300152",
@@ -3373,11 +3444,9 @@
    "flat": 109,
    "total": 5222
   },
-  "pending": [
-   "热门概念源未到（东财概念板块）"
-  ],
-  "source": "概念/三池=东财(akshare)；涨幅榜=本地全市场日线；主力流入=本地主板资金流；机构=本地龙虎榜席位",
-  "html": "<h2 id=\"b5-h\">今日强势 <span class=\"sub\">12月16日</span></h2><p class=\"list-note\">部分数据待同步（热门概念源未到（东财概念板块）），下面只显示已到的当日数据，不拿旧日期冒充。</p>\n        <div class=\"card\"><h3>涨幅榜 · 前20</h3><p style=\"font-size:13px;color:var(--ink-3);margin:-4px 0 6px;\">剔除东财涨停池32只后的涨幅前20（全市场日线）</p><ol class=\"rank-list\"><li><span class=\"rank-no num\">1</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"300152\" title=\"打开*ST动力深度分析\">*ST动力 <span class=\"dim num\">300152</span></button></span><span class=\"rank-val up num\">0.94元 +20.51%</span></li><li><span class=\"rank-no num\">2</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"301133\" title=\"打开金钟股份深度分析\">金钟股份 <span class=\"dim num\">301133</span></button></span><span class=\"rank-val up num\">24.97元 +14.54%</span></li><li><span class=\"rank-no num\">3</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688360\" title=\"打开德马科技深度分析\">德马科技 <span class=\"dim num\">688360</span></button></span><span class=\"rank-val up num\">19.49元 +12.14%</span></li><li><span class=\"rank-no num\">4</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688498\" title=\"打开源杰科技深度分析\">源杰科技 <span class=\"dim num\">688498</span></button></span><span class=\"rank-val up num\">816.00元 +11.96%</span></li><li><span class=\"rank-no num\">5</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"301629\" title=\"打开矽电股份深度分析\">矽电股份 <span class=\"dim num\">301629</span></button></span><span class=\"rank-val up num\">205.53元 +11.59%</span></li><li><span class=\"rank-no num\">6</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"300977\" title=\"打开深圳瑞捷深度分析\">深圳瑞捷 <span class=\"dim num\">300977</span></button></span><span class=\"rank-val up num\">22.70元 +11.27%</span></li><li><span class=\"rank-no num\">7</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688103\" title=\"打开国力电子深度分析\">国力电子 <span class=\"dim num\">688103</span></button></span><span class=\"rank-val up num\">78.17元 +10.90%</span></li><li><span class=\"rank-no num\">8</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"300913\" title=\"打开兆龙互连深度分析\">兆龙互连 <span class=\"dim num\">300913</span></button></span><span class=\"rank-val up num\">35.85元 +10.41%</span></li><li><span class=\"rank-no num\">9</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688685\" title=\"打开迈信林深度分析\">迈信林 <span class=\"dim num\">688685</span></button></span><span class=\"rank-val up num\">26.80元 +10.11%</span></li><li><span class=\"rank-no num\">10</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"605336\" title=\"打开*ST帅电深度分析\">*ST帅电 <span class=\"dim num\">605336</span></button></span><span class=\"rank-val up num\">9.06元 +9.95%</span></li><li><span class=\"rank-no num\">11</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603272\" title=\"打开*ST联翔深度分析\">*ST联翔 <span class=\"dim num\">603272</span></button></span><span class=\"rank-val up num\">12.15元 +9.86%</span></li><li><span class=\"rank-no num\">12</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688160\" title=\"打开步科股份深度分析\">步科股份 <span class=\"dim num\">688160</span></button></span><span class=\"rank-val up num\">108.76元 +9.31%</span></li><li><span class=\"rank-no num\">13</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603232\" title=\"打开格尔软件深度分析\">格尔软件 <span class=\"dim num\">603232</span></button></span><span class=\"rank-val up num\">20.38元 +9.10%</span></li><li><span class=\"rank-no num\">14</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688489\" title=\"打开三未信安深度分析\">三未信安 <span class=\"dim num\">688489</span></button></span><span class=\"rank-val up num\">43.31元 +9.09%</span></li><li><span class=\"rank-no num\">15</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"300686\" title=\"打开智动力深度分析\">智动力 <span class=\"dim num\">300686</span></button></span><span class=\"rank-val up num\">16.00元 +8.70%</span></li><li><span class=\"rank-no num\">16</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"600375\" title=\"打开汉马科技深度分析\">汉马科技 <span class=\"dim num\">600375</span></button></span><span class=\"rank-val up num\">3.43元 +8.54%</span></li><li><span class=\"rank-no num\">17</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688025\" title=\"打开杰普特深度分析\">杰普特 <span class=\"dim num\">688025</span></button></span><span class=\"rank-val up num\">327.23元 +8.13%</span></li><li><span class=\"rank-no num\">18</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688678\" title=\"打开福立旺深度分析\">福立旺 <span class=\"dim num\">688678</span></button></span><span class=\"rank-val up num\">20.03元 +8.09%</span></li><li><span class=\"rank-no num\">19</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"301287\" title=\"打开康力源深度分析\">康力源 <span class=\"dim num\">301287</span></button></span><span class=\"rank-val up num\">54.58元 +8.08%</span></li><li><span class=\"rank-no num\">20</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688797\" title=\"打开臻宝科技深度分析\">臻宝科技 <span class=\"dim num\">688797</span></button></span><span class=\"rank-val up num\">208.32元 +8.05%</span></li></ol></div>\n        <div class=\"card\"><h3>主力流入 · 前20（主力净流入）</h3><p style=\"font-size:13px;color:var(--ink-3);margin:-4px 0 6px;\">沪深主板资金流口径（本地采集范围）</p><ol class=\"rank-list\"><li><span class=\"rank-no num\">1</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002384\" title=\"打开东山精密深度分析\">东山精密 <span class=\"dim num\">002384</span></button></span><span class=\"rank-val up num\">+10.48亿</span></li><li><span class=\"rank-no num\">2</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002050\" title=\"打开三花智控深度分析\">三花智控 <span class=\"dim num\">002050</span></button></span><span class=\"rank-val up num\">+8.34亿</span></li><li><span class=\"rank-no num\">3</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002475\" title=\"打开立讯精密深度分析\">立讯精密 <span class=\"dim num\">002475</span></button></span><span class=\"rank-val up num\">+8.02亿</span></li><li><span class=\"rank-no num\">4</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"600103\" title=\"打开青山纸业深度分析\">青山纸业 <span class=\"dim num\">600103</span></button></span><span class=\"rank-val up num\">+5.52亿</span></li><li><span class=\"rank-no num\">5</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"000823\" title=\"打开超声电子深度分析\">超声电子 <span class=\"dim num\">000823</span></button></span><span class=\"rank-val up num\">+5.35亿</span></li><li><span class=\"rank-no num\">6</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"601138\" title=\"打开工业富联深度分析\">工业富联 <span class=\"dim num\">601138</span></button></span><span class=\"rank-val up num\">+5.07亿</span></li><li><span class=\"rank-no num\">7</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"601689\" title=\"打开拓普集团深度分析\">拓普集团 <span class=\"dim num\">601689</span></button></span><span class=\"rank-val up num\">+4.89亿</span></li><li><span class=\"rank-no num\">8</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603083\" title=\"打开剑桥科技深度分析\">剑桥科技 <span class=\"dim num\">603083</span></button></span><span class=\"rank-val up num\">+3.97亿</span></li><li><span class=\"rank-no num\">9</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002472\" title=\"打开双环传动深度分析\">双环传动 <span class=\"dim num\">002472</span></button></span><span class=\"rank-val up num\">+3.94亿</span></li><li><span class=\"rank-no num\">10</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002579\" title=\"打开中京电子深度分析\">中京电子 <span class=\"dim num\">002579</span></button></span><span class=\"rank-val up num\">+3.73亿</span></li><li><span class=\"rank-no num\">11</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603259\" title=\"打开药明康德深度分析\">药明康德 <span class=\"dim num\">603259</span></button></span><span class=\"rank-val up num\">+3.71亿</span></li><li><span class=\"rank-no num\">12</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002241\" title=\"打开歌尔股份深度分析\">歌尔股份 <span class=\"dim num\">002241</span></button></span><span class=\"rank-val up num\">+3.65亿</span></li><li><span class=\"rank-no num\">13</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"601398\" title=\"打开工商银行深度分析\">工商银行 <span class=\"dim num\">601398</span></button></span><span class=\"rank-val up num\">+3.55亿</span></li><li><span class=\"rank-no num\">14</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603501\" title=\"打开豪威集团深度分析\">豪威集团 <span class=\"dim num\">603501</span></button></span><span class=\"rank-val up num\">+3.07亿</span></li><li><span class=\"rank-no num\">15</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"003006\" title=\"打开百亚股份深度分析\">百亚股份 <span class=\"dim num\">003006</span></button></span><span class=\"rank-val up num\">+2.93亿</span></li><li><span class=\"rank-no num\">16</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603728\" title=\"打开鸣志电器深度分析\">鸣志电器 <span class=\"dim num\">603728</span></button></span><span class=\"rank-val up num\">+2.82亿</span></li><li><span class=\"rank-no num\">17</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"000676\" title=\"打开智度股份深度分析\">智度股份 <span class=\"dim num\">000676</span></button></span><span class=\"rank-val up num\">+2.81亿</span></li><li><span class=\"rank-no num\">18</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002212\" title=\"打开天融信深度分析\">天融信 <span class=\"dim num\">002212</span></button></span><span class=\"rank-val up num\">+2.78亿</span></li><li><span class=\"rank-no num\">19</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002979\" title=\"打开雷赛智能深度分析\">雷赛智能 <span class=\"dim num\">002979</span></button></span><span class=\"rank-val up num\">+2.72亿</span></li><li><span class=\"rank-no num\">20</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"601869\" title=\"打开长飞光纤深度分析\">长飞光纤 <span class=\"dim num\">601869</span></button></span><span class=\"rank-val up num\">+2.61亿</span></li></ol></div>\n        <div class=\"card\"><h3>风险面</h3><p style=\"font-size:14px;color:var(--ink-2);margin:0;\">今日跌停 <b class=\"num\">25</b> 家（封死跌停，东财跌停池），炸板 <b class=\"num\">21</b> 家（东财炸板池），涨停 <b class=\"num\">32</b> 家（东财涨停池）。</p></div>\n        <div class=\"card\"><h3>机构净买入 · 前10（龙虎榜机构专用席位净买入）</h3><ol class=\"rank-list\"><li><span class=\"rank-no num\">1</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"301313\" title=\"打开凡拓数创深度分析\">凡拓数创 <span class=\"dim num\">301313</span></button></span><span class=\"rank-val up num\">+2.81亿</span></li><li><span class=\"rank-no num\">2</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"003021\" title=\"打开兆威机电深度分析\">兆威机电 <span class=\"dim num\">003021</span></button></span><span class=\"rank-val up num\">+1.01亿</span></li><li><span class=\"rank-no num\">3</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"300508\" title=\"打开维宏股份深度分析\">维宏股份 <span class=\"dim num\">300508</span></button></span><span class=\"rank-val up num\">+1.00亿</span></li><li><span class=\"rank-no num\">4</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"000978\" title=\"打开桂林旅游深度分析\">桂林旅游 <span class=\"dim num\">000978</span></button></span><span class=\"rank-val up num\">+0.84亿</span></li><li><span class=\"rank-no num\">5</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603926\" title=\"打开铁流股份深度分析\">铁流股份 <span class=\"dim num\">603926</span></button></span><span class=\"rank-val up num\">+0.83亿</span></li><li><span class=\"rank-no num\">6</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"301391\" title=\"打开卡莱特深度分析\">卡莱特 <span class=\"dim num\">301391</span></button></span><span class=\"rank-val up num\">+0.78亿</span></li><li><span class=\"rank-no num\">7</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"000888\" title=\"打开峨眉山Ａ深度分析\">峨眉山Ａ <span class=\"dim num\">000888</span></button></span><span class=\"rank-val up num\">+0.57亿</span></li><li><span class=\"rank-no num\">8</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002197\" title=\"打开证通电子深度分析\">证通电子 <span class=\"dim num\">002197</span></button></span><span class=\"rank-val up num\">+0.45亿</span></li><li><span class=\"rank-no num\">9</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002017\" title=\"打开东信和平深度分析\">东信和平 <span class=\"dim num\">002017</span></button></span><span class=\"rank-val up num\">+0.45亿</span></li><li><span class=\"rank-no num\">10</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002472\" title=\"打开双环传动深度分析\">双环传动 <span class=\"dim num\">002472</span></button></span><span class=\"rank-val up num\">+0.37亿</span></li></ol></div>"
+  "pending": [],
+  "source": "概念=同花顺概念资金流(东财限流备用)；三池=东财(akshare)；涨幅榜=本地全市场日线；主力流入=本地主板资金流；机构=本地龙虎榜席位",
+  "html": "<h2 id=\"b5-h\">今日强势 <span class=\"sub\">12月16日</span></h2>\n        <div class=\"card\"><h3>热门概念 · 前10</h3><ol class=\"rank-list\"><li><span class=\"rank-no num\">1</span><span class=\"rank-name\">同花顺果指数</span><span class=\"rank-val up num\">+2.28%</span><span class=\"rank-extra num\">领涨 中石科技 +6.52%</span></li><li><span class=\"rank-no num\">2</span><span class=\"rank-name\">智能音箱</span><span class=\"rank-val up num\">+1.49%</span><span class=\"rank-extra num\">领涨 智度股份 +10.05%</span></li><li><span class=\"rank-no num\">3</span><span class=\"rank-name\">EDR概念</span><span class=\"rank-val up num\">+1.33%</span><span class=\"rank-extra num\">领涨 天融信 +9.94%</span></li><li><span class=\"rank-no num\">4</span><span class=\"rank-name\">共封装光学(CPO)</span><span class=\"rank-val up num\">+1.31%</span><span class=\"rank-extra num\">领涨 源杰科技 +11.96%</span></li><li><span class=\"rank-no num\">5</span><span class=\"rank-name\">电子身份证</span><span class=\"rank-val up num\">+1.26%</span><span class=\"rank-extra num\">领涨 思特奇 +19.98%</span></li><li><span class=\"rank-no num\">6</span><span class=\"rank-name\">财税数字化</span><span class=\"rank-val up num\">+1.20%</span><span class=\"rank-extra num\">领涨 思特奇 +19.98%</span></li><li><span class=\"rank-no num\">7</span><span class=\"rank-name\">AI手机</span><span class=\"rank-val up num\">+1.19%</span><span class=\"rank-extra num\">领涨 中京电子 +5.96%</span></li><li><span class=\"rank-no num\">8</span><span class=\"rank-name\">无线耳机</span><span class=\"rank-val up num\">+1.08%</span><span class=\"rank-extra num\">领涨 国光电器 +9.98%</span></li><li><span class=\"rank-no num\">9</span><span class=\"rank-name\">富士康概念</span><span class=\"rank-val up num\">+1.03%</span><span class=\"rank-extra num\">领涨 雷赛智能 +10.00%</span></li><li><span class=\"rank-no num\">10</span><span class=\"rank-name\">F5G概念</span><span class=\"rank-val up num\">+0.98%</span><span class=\"rank-extra num\">领涨 剑桥科技 +7.54%</span></li></ol></div>\n        <div class=\"card\"><h3>涨幅榜 · 前20</h3><p style=\"font-size:13px;color:var(--ink-3);margin:-4px 0 6px;\">剔除东财涨停池32只后的涨幅前20（全市场日线）</p><ol class=\"rank-list\"><li><span class=\"rank-no num\">1</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"300152\" title=\"打开*ST动力深度分析\">*ST动力 <span class=\"dim num\">300152</span></button></span><span class=\"rank-val up num\">0.94元 +20.51%</span></li><li><span class=\"rank-no num\">2</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"301133\" title=\"打开金钟股份深度分析\">金钟股份 <span class=\"dim num\">301133</span></button></span><span class=\"rank-val up num\">24.97元 +14.54%</span></li><li><span class=\"rank-no num\">3</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688360\" title=\"打开德马科技深度分析\">德马科技 <span class=\"dim num\">688360</span></button></span><span class=\"rank-val up num\">19.49元 +12.14%</span></li><li><span class=\"rank-no num\">4</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688498\" title=\"打开源杰科技深度分析\">源杰科技 <span class=\"dim num\">688498</span></button></span><span class=\"rank-val up num\">816.00元 +11.96%</span></li><li><span class=\"rank-no num\">5</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"301629\" title=\"打开矽电股份深度分析\">矽电股份 <span class=\"dim num\">301629</span></button></span><span class=\"rank-val up num\">205.53元 +11.59%</span></li><li><span class=\"rank-no num\">6</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"300977\" title=\"打开深圳瑞捷深度分析\">深圳瑞捷 <span class=\"dim num\">300977</span></button></span><span class=\"rank-val up num\">22.70元 +11.27%</span></li><li><span class=\"rank-no num\">7</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688103\" title=\"打开国力电子深度分析\">国力电子 <span class=\"dim num\">688103</span></button></span><span class=\"rank-val up num\">78.17元 +10.90%</span></li><li><span class=\"rank-no num\">8</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"300913\" title=\"打开兆龙互连深度分析\">兆龙互连 <span class=\"dim num\">300913</span></button></span><span class=\"rank-val up num\">35.85元 +10.41%</span></li><li><span class=\"rank-no num\">9</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688685\" title=\"打开迈信林深度分析\">迈信林 <span class=\"dim num\">688685</span></button></span><span class=\"rank-val up num\">26.80元 +10.11%</span></li><li><span class=\"rank-no num\">10</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"605336\" title=\"打开*ST帅电深度分析\">*ST帅电 <span class=\"dim num\">605336</span></button></span><span class=\"rank-val up num\">9.06元 +9.95%</span></li><li><span class=\"rank-no num\">11</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603272\" title=\"打开*ST联翔深度分析\">*ST联翔 <span class=\"dim num\">603272</span></button></span><span class=\"rank-val up num\">12.15元 +9.86%</span></li><li><span class=\"rank-no num\">12</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688160\" title=\"打开步科股份深度分析\">步科股份 <span class=\"dim num\">688160</span></button></span><span class=\"rank-val up num\">108.76元 +9.31%</span></li><li><span class=\"rank-no num\">13</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603232\" title=\"打开格尔软件深度分析\">格尔软件 <span class=\"dim num\">603232</span></button></span><span class=\"rank-val up num\">20.38元 +9.10%</span></li><li><span class=\"rank-no num\">14</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688489\" title=\"打开三未信安深度分析\">三未信安 <span class=\"dim num\">688489</span></button></span><span class=\"rank-val up num\">43.31元 +9.09%</span></li><li><span class=\"rank-no num\">15</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"300686\" title=\"打开智动力深度分析\">智动力 <span class=\"dim num\">300686</span></button></span><span class=\"rank-val up num\">16.00元 +8.70%</span></li><li><span class=\"rank-no num\">16</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"600375\" title=\"打开汉马科技深度分析\">汉马科技 <span class=\"dim num\">600375</span></button></span><span class=\"rank-val up num\">3.43元 +8.54%</span></li><li><span class=\"rank-no num\">17</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688025\" title=\"打开杰普特深度分析\">杰普特 <span class=\"dim num\">688025</span></button></span><span class=\"rank-val up num\">327.23元 +8.13%</span></li><li><span class=\"rank-no num\">18</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688678\" title=\"打开福立旺深度分析\">福立旺 <span class=\"dim num\">688678</span></button></span><span class=\"rank-val up num\">20.03元 +8.09%</span></li><li><span class=\"rank-no num\">19</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"301287\" title=\"打开康力源深度分析\">康力源 <span class=\"dim num\">301287</span></button></span><span class=\"rank-val up num\">54.58元 +8.08%</span></li><li><span class=\"rank-no num\">20</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"688797\" title=\"打开臻宝科技深度分析\">臻宝科技 <span class=\"dim num\">688797</span></button></span><span class=\"rank-val up num\">208.32元 +8.05%</span></li></ol></div>\n        <div class=\"card\"><h3>主力流入 · 前20（主力净流入）</h3><p style=\"font-size:13px;color:var(--ink-3);margin:-4px 0 6px;\">沪深主板资金流口径（本地采集范围）</p><ol class=\"rank-list\"><li><span class=\"rank-no num\">1</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002384\" title=\"打开东山精密深度分析\">东山精密 <span class=\"dim num\">002384</span></button></span><span class=\"rank-val up num\">+10.48亿</span></li><li><span class=\"rank-no num\">2</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002050\" title=\"打开三花智控深度分析\">三花智控 <span class=\"dim num\">002050</span></button></span><span class=\"rank-val up num\">+8.34亿</span></li><li><span class=\"rank-no num\">3</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002475\" title=\"打开立讯精密深度分析\">立讯精密 <span class=\"dim num\">002475</span></button></span><span class=\"rank-val up num\">+8.02亿</span></li><li><span class=\"rank-no num\">4</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"600103\" title=\"打开青山纸业深度分析\">青山纸业 <span class=\"dim num\">600103</span></button></span><span class=\"rank-val up num\">+5.52亿</span></li><li><span class=\"rank-no num\">5</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"000823\" title=\"打开超声电子深度分析\">超声电子 <span class=\"dim num\">000823</span></button></span><span class=\"rank-val up num\">+5.35亿</span></li><li><span class=\"rank-no num\">6</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"601138\" title=\"打开工业富联深度分析\">工业富联 <span class=\"dim num\">601138</span></button></span><span class=\"rank-val up num\">+5.07亿</span></li><li><span class=\"rank-no num\">7</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"601689\" title=\"打开拓普集团深度分析\">拓普集团 <span class=\"dim num\">601689</span></button></span><span class=\"rank-val up num\">+4.89亿</span></li><li><span class=\"rank-no num\">8</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603083\" title=\"打开剑桥科技深度分析\">剑桥科技 <span class=\"dim num\">603083</span></button></span><span class=\"rank-val up num\">+3.97亿</span></li><li><span class=\"rank-no num\">9</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002472\" title=\"打开双环传动深度分析\">双环传动 <span class=\"dim num\">002472</span></button></span><span class=\"rank-val up num\">+3.94亿</span></li><li><span class=\"rank-no num\">10</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002579\" title=\"打开中京电子深度分析\">中京电子 <span class=\"dim num\">002579</span></button></span><span class=\"rank-val up num\">+3.73亿</span></li><li><span class=\"rank-no num\">11</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603259\" title=\"打开药明康德深度分析\">药明康德 <span class=\"dim num\">603259</span></button></span><span class=\"rank-val up num\">+3.71亿</span></li><li><span class=\"rank-no num\">12</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002241\" title=\"打开歌尔股份深度分析\">歌尔股份 <span class=\"dim num\">002241</span></button></span><span class=\"rank-val up num\">+3.65亿</span></li><li><span class=\"rank-no num\">13</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"601398\" title=\"打开工商银行深度分析\">工商银行 <span class=\"dim num\">601398</span></button></span><span class=\"rank-val up num\">+3.55亿</span></li><li><span class=\"rank-no num\">14</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603501\" title=\"打开豪威集团深度分析\">豪威集团 <span class=\"dim num\">603501</span></button></span><span class=\"rank-val up num\">+3.07亿</span></li><li><span class=\"rank-no num\">15</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"003006\" title=\"打开百亚股份深度分析\">百亚股份 <span class=\"dim num\">003006</span></button></span><span class=\"rank-val up num\">+2.93亿</span></li><li><span class=\"rank-no num\">16</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603728\" title=\"打开鸣志电器深度分析\">鸣志电器 <span class=\"dim num\">603728</span></button></span><span class=\"rank-val up num\">+2.82亿</span></li><li><span class=\"rank-no num\">17</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"000676\" title=\"打开智度股份深度分析\">智度股份 <span class=\"dim num\">000676</span></button></span><span class=\"rank-val up num\">+2.81亿</span></li><li><span class=\"rank-no num\">18</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002212\" title=\"打开天融信深度分析\">天融信 <span class=\"dim num\">002212</span></button></span><span class=\"rank-val up num\">+2.78亿</span></li><li><span class=\"rank-no num\">19</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002979\" title=\"打开雷赛智能深度分析\">雷赛智能 <span class=\"dim num\">002979</span></button></span><span class=\"rank-val up num\">+2.72亿</span></li><li><span class=\"rank-no num\">20</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"601869\" title=\"打开长飞光纤深度分析\">长飞光纤 <span class=\"dim num\">601869</span></button></span><span class=\"rank-val up num\">+2.61亿</span></li></ol></div>\n        <div class=\"card\"><h3>风险面</h3><p style=\"font-size:14px;color:var(--ink-2);margin:0;\">今日跌停 <b class=\"num\">25</b> 家（封死跌停，东财跌停池），炸板 <b class=\"num\">21</b> 家（东财炸板池），涨停 <b class=\"num\">32</b> 家（东财涨停池）。</p></div>\n        <div class=\"card\"><h3>机构净买入 · 前10（龙虎榜机构专用席位净买入）</h3><ol class=\"rank-list\"><li><span class=\"rank-no num\">1</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"301313\" title=\"打开凡拓数创深度分析\">凡拓数创 <span class=\"dim num\">301313</span></button></span><span class=\"rank-val up num\">+2.81亿</span></li><li><span class=\"rank-no num\">2</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"003021\" title=\"打开兆威机电深度分析\">兆威机电 <span class=\"dim num\">003021</span></button></span><span class=\"rank-val up num\">+1.01亿</span></li><li><span class=\"rank-no num\">3</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"300508\" title=\"打开维宏股份深度分析\">维宏股份 <span class=\"dim num\">300508</span></button></span><span class=\"rank-val up num\">+1.00亿</span></li><li><span class=\"rank-no num\">4</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"000978\" title=\"打开桂林旅游深度分析\">桂林旅游 <span class=\"dim num\">000978</span></button></span><span class=\"rank-val up num\">+0.84亿</span></li><li><span class=\"rank-no num\">5</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"603926\" title=\"打开铁流股份深度分析\">铁流股份 <span class=\"dim num\">603926</span></button></span><span class=\"rank-val up num\">+0.83亿</span></li><li><span class=\"rank-no num\">6</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"301391\" title=\"打开卡莱特深度分析\">卡莱特 <span class=\"dim num\">301391</span></button></span><span class=\"rank-val up num\">+0.78亿</span></li><li><span class=\"rank-no num\">7</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"000888\" title=\"打开峨眉山Ａ深度分析\">峨眉山Ａ <span class=\"dim num\">000888</span></button></span><span class=\"rank-val up num\">+0.57亿</span></li><li><span class=\"rank-no num\">8</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002197\" title=\"打开证通电子深度分析\">证通电子 <span class=\"dim num\">002197</span></button></span><span class=\"rank-val up num\">+0.45亿</span></li><li><span class=\"rank-no num\">9</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002017\" title=\"打开东信和平深度分析\">东信和平 <span class=\"dim num\">002017</span></button></span><span class=\"rank-val up num\">+0.45亿</span></li><li><span class=\"rank-no num\">10</span><span class=\"rank-name\"><button type=\"button\" class=\"stock-open rank-stock-btn\" data-analysis-code=\"002472\" title=\"打开双环传动深度分析\">双环传动 <span class=\"dim num\">002472</span></button></span><span class=\"rank-val up num\">+0.37亿</span></li></ol></div>"
  },
  "ipo": {
   "date": "20261216",
@@ -3497,18 +3566,30 @@
  },
  "market": {
   "date": "2026-12-16",
-  "indices": [],
-  "pending": [
-   "上证指数指数日线未到",
-   "深证成指指数日线未到"
+  "indices": [
+   {
+    "key": "sh000001",
+    "name": "上证指数",
+    "close": 3622.14,
+    "chg": -5.42,
+    "pct": -0.15
+   },
+   {
+    "key": "sz399001",
+    "name": "深证成指",
+    "close": 10806.19,
+    "chg": 34.32,
+    "pct": 0.32
+   }
   ],
+  "pending": [],
   "breadth": {
    "up": 1415,
    "down": 3698,
    "flat": 109,
    "total": 5222
   },
-  "html": "",
+  "html": "<div class=\"mkt-card\"><div class=\"mkt-name\">上证指数</div><div class=\"mkt-val num down\" data-mkt=\"sh000001\">3622.14</div><div class=\"mkt-sub num down\"><span data-mkt-pct=\"sh000001\">−0.15%</span><span data-mkt-chg=\"sh000001\">−5.42</span></div></div><div class=\"mkt-card\"><div class=\"mkt-name\">深证成指</div><div class=\"mkt-val num up\" data-mkt=\"sz399001\">10806.19</div><div class=\"mkt-sub num up\"><span data-mkt-pct=\"sz399001\">+0.32%</span><span data-mkt-chg=\"sz399001\">+34.32</span></div></div>",
   "line": "大盘涨跌家数（2026-12-16 全市场 5,222 只）：上涨 1,415 家 · 下跌 3,698 家 · 平盘 109 家。"
  },
  "analysis_date": "2026-12-16",
@@ -78477,7 +78558,7 @@
    {
     "signal": "2026-12-01",
     "settle": "2026-12-02",
-    "idx": null,
+    "idx": 3667.76,
     "picks": [
      [
       "002579",
@@ -78519,7 +78600,7 @@
    {
     "signal": "2026-12-02",
     "settle": "2026-12-03",
-    "idx": null,
+    "idx": 3664.02,
     "picks": [
      [
       "603960",
@@ -78561,7 +78642,7 @@
    {
     "signal": "2026-12-03",
     "settle": "2026-12-04",
-    "idx": null,
+    "idx": 3618.69,
     "picks": [
      [
       "600227",
@@ -78603,7 +78684,7 @@
    {
     "signal": "2026-12-04",
     "settle": "2026-12-07",
-    "idx": null,
+    "idx": 3600.62,
     "picks": [
      [
       "000158",
@@ -78645,7 +78726,7 @@
    {
     "signal": "2026-12-07",
     "settle": "2026-12-08",
-    "idx": null,
+    "idx": 3639.59,
     "picks": [
      [
       "002197",
@@ -78687,7 +78768,7 @@
    {
     "signal": "2026-12-08",
     "settle": "2026-12-09",
-    "idx": null,
+    "idx": 3635.07,
     "picks": [
      [
       "003029",
@@ -78729,7 +78810,7 @@
    {
     "signal": "2026-12-09",
     "settle": "2026-12-10",
-    "idx": null,
+    "idx": 3652.71,
     "picks": [
      [
       "600255",
@@ -78771,7 +78852,7 @@
    {
     "signal": "2026-12-10",
     "settle": "2026-12-11",
-    "idx": null,
+    "idx": 3629.1,
     "picks": [
      [
       "603232",
@@ -78813,7 +78894,7 @@
    {
     "signal": "2026-12-11",
     "settle": "2026-12-14",
-    "idx": null,
+    "idx": 3632.59,
     "picks": [
      [
       "600658",
@@ -78855,7 +78936,7 @@
    {
     "signal": "2026-12-14",
     "settle": "2026-12-15",
-    "idx": null,
+    "idx": 3627.56,
     "picks": [
      [
       "000555",
@@ -78897,7 +78978,7 @@
    {
     "signal": "2026-12-15",
     "settle": "2026-12-16",
-    "idx": null,
+    "idx": 3622.14,
     "picks": [
      [
       "000721",
@@ -79035,7 +79116,7 @@
     ]
    ]
   },
-  "idx_base": null
+  "idx_base": 3653.22
  },
  "hold_exit_html": {
   "603040": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"603040\" title=\"打开新坐标深度分析\"><span class=\"exit-stock-name\">新坐标 <span class=\"track-code num\">603040</span> · 资金撤退预警</span><span class=\"an-level lv-warn\">撤退总评级：警惕</span><span class=\"an-level lv-warn\">持仓信号：持有</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：警惕（量价背离）；持仓信号：持有——继续持有</b> · 已触发 红 0 · 橙 0 · 黄 1</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日主力净流入 0.47亿，昨日净流出 0.09亿，未翻转。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日超大单净买入 0.38亿，未到近5日均量 0.26亿的 2 倍。（买一到买五托单数据待接入）</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未见机构专用席位（今日未上榜或无机构席位数据）。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 9.7万手，近20日最大 13.5万手，当日涨跌 +9.99%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日涨停未炸板，封板资金 0.26亿，最后封板 144851。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">日内最高涨 +9.99%，收盘 53.83 元站上当日均价线 51.06 元，未同时满足冲高回落破均价（收盘站上均价线）。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">股价创近5日新高，但主力净流入、成交量都不如前高那天。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月16日收盘后更新）</b>5号今日涨停未炸板，封板资金 0.26亿，最后封板 144851。；6号日内最高涨 +9.99%，收盘 53.83 元站上当日均价线 51.06 元，未同时满足冲高回落破均价（收盘站上均价线）。；7号待接入：需要板块数据。；主力资金今日净流向+0.47亿。</div>",
