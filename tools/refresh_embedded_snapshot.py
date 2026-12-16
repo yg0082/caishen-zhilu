@@ -404,7 +404,7 @@ def main():
         html = f.read()
 
     sys.path.insert(0, HERE)
-    from adapt_index import strip_composite, UPDATER
+    from adapt_index import strip_composite, UPDATER, LOADER
     html = strip_composite(html)
     # 页面更新器模板跟 adapt_index 走（2026-12-15 全板块更新器）：
     # index 末尾的更新器脚本整块换成模板，防两处更新器漂移。
@@ -418,7 +418,25 @@ def main():
     html = html.replace("if (!d.date || !embNorm || d.date <= embNorm) return;",
                         "if (!d.date || !embNorm || d.date < embNorm) return;")
 
+    # 加载器模板跟 adapt_index 走（2026-12-16 指纹加载器）：整块换掉，
+    # 防 index 里的旧加载器只比日期、拉不到同日修订版。
+    _lm = re.search(r"    <script>\s*/\* 每日数据国内优先自动拉取.*?</script>\n",
+                    html, re.S)
+    if not _lm:
+        raise SystemExit("refresh_embedded: 加载器脚本未找到")
+    html = html[:_lm.start()] + LOADER + html[_lm.end():]
+
     iso = f"{date[:4]}-{date[4:6]}-{date[6:]}"
+    fp = data.get("fp") or ""
+    if '<meta name="app-embedded-fp"' in html:
+        html, _n = re.subn(r'<meta name="app-embedded-fp" content="[^"]*">',
+                           f'<meta name="app-embedded-fp" content="{fp}">', html, count=1)
+    else:
+        html, _n = re.subn(r'(<meta name="app-embedded-date" content="[^"]*">)',
+                           r'\g<1>' + f'\n    <meta name="app-embedded-fp" content="{fp}">',
+                           html, count=1)
+        if _n != 1:
+            raise SystemExit("refresh_embedded: app-embedded-date meta 缺失(fp)")
     html, n = re.subn(r'<meta name="app-embedded-date" content="[^"]*">',
                       f'<meta name="app-embedded-date" content="{iso}">', html, count=1)
     if n != 1:
