@@ -31,7 +31,7 @@
     },
     "productName": "财神指路",
     "win": {
-      "artifactName": "caishen-zhilu-v4.5.exe",
+      "artifactName": "caishen-zhilu-v4.9.exe",
       "icon": "build/icon.ico",
       "signAndEditExecutable": false,
       "target": [
