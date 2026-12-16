@@ -40,6 +40,16 @@
       "packaged_at": "2026-12-08 11:27:07",
       "uploaded_drive_id": "1z-lriOQabo_ZZJuMkWEH2XglBIn6AWjc",
       "uploaded_at": "2026-12-08 13:55:28"
+    },
+    "2026-12-09": {
+      "file": "inc_20261209.parquet",
+      "rows": 3054,
+      "sha256": "a7d251cb8d72b0e64b37890b4172df7517d046430830cf7d3a2e79feb583bc21",
+      "packaged_at": "2026-12-16 16:32:58",
+      "n_features": 379,
+      "feature_list": "model_feature_list_v3_holders.json",
+      "uploaded_drive_id": null,
+      "uploaded_at": null
     }
   }
 }
