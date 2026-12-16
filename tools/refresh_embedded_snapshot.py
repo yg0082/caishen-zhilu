@@ -50,6 +50,12 @@ def apply_static_blocks(html, data):
     html = re.sub(r'(<[^>]*data-date-md[^>]*>)[^<]*(</)', lambda m: m.group(1)+date_md+m.group(2), html)
     html = re.sub(r'(<[^>]*data-date-zh[^>]*>)[^<]*(</)', lambda m: m.group(1)+date_zh+m.group(2), html)
     html = re.sub(r'(<[^>]*data-date-iso[^>]*>)[^<]*(</)', lambda m: m.group(1)+iso+m.group(2), html)
+    # 最高概率静态兜底跟当日走（2026-12-16 巡检：span 停在上期 47.8%，
+    # JS 加载后才覆盖，静态/无 JS 时是旧数）
+    if data.get("max_prob") is not None:
+        mp_txt = "%.1f%%" % (float(data["max_prob"]) * 100)
+        html = re.sub(r'(<span data-max-prob>)[^<]*(</span>)',
+                      lambda m: m.group(1) + mp_txt + m.group(2), html)
     html = re.sub(r'(<[^>]*data-issue-date[^>]*>).*?(</)', lambda m: m.group(1)+f"模型概率排序 · {date_md}一期 · 候选股 <b class=\"num\">{len(data.get('candidates') or [])}</b> 只"+m.group(2), html, count=1, flags=re.S)
     fn = sb.get("funnel") or {}
     for k, v in fn.items():
@@ -143,7 +149,7 @@ def _balanced_end(html, start):
                         return i + 1
             i += 1
         raise SystemExit("refresh_embedded: 字面量未闭合")
-    m = re.match(r"-?[\d.]+", html[start:])
+    m = re.match(r"-?[\d.]+|null|true|false", html[start:])
     if not m:
         raise SystemExit("refresh_embedded: 无法识别字面量 %r"
                          % html[start:start + 30])
