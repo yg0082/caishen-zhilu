@@ -781,14 +781,58 @@ def _apply_gate_fix(html):
     return html
 
 
-def apply_account_patch(html, version="4.8"):
+def _apply_v48(html):
+    """4.8 增量：检查更新三条线路全问、取最高版本（幂等）。
+
+    旧逻辑依次问联通云/GitHub/CF，问到第一家成功就停；发版三处同步有
+    先后，国内那份没跟上时用户只看到中间版本（2026-12-16 已发 4.7、
+    4.3 的 APP 只提示 4.6，像不能越级更新）。改成三家并行全问取最高，
+    任一家失败不影响其余两家；三家全失败才报检查失败。"""
+    if "var verUrls = [" in html:
+        if html.count("var verUrls = [") != 1 or \
+                html.count("all version sources failed") != 1:
+            raise SystemExit("account_patch failed: 4.8 检查更新标记出现次数不对")
+        return html
+    old = (
+        '            fetchVersion("http://59.80.20.126:8080/version.json?t=" + Date.now())\n'
+        '              .catch(function () {\n'
+        '                return fetchVersion("https://raw.githubusercontent.com/yg0082/caishen-zhilu/main/version.json?t=" + Date.now());\n'
+        '              })\n'
+        '              .catch(function () {\n'
+        '                return fetchVersion("https://caishen.yanggang.eu.org/version.json?t=" + Date.now());\n'
+        '              })\n'
+        '              .then(function (latest) {\n')
+    new = (
+        '            // 4.8：三条线路都问、取最高版本。旧逻辑问到第一家成功就停，\n'
+        '            // 发版时三处同步有先后，国内那份还没跟上时只会看到中间版本\n'
+        '            // （如已发 4.7 却只提示 4.6，看起来像不能越级更新）。\n'
+        '            var verUrls = [\n'
+        '              "http://59.80.20.126:8080/version.json?t=",\n'
+        '              "https://raw.githubusercontent.com/yg0082/caishen-zhilu/main/version.json?t=",\n'
+        '              "https://caishen.yanggang.eu.org/version.json?t="\n'
+        '            ];\n'
+        '            Promise.all(verUrls.map(function (u) {\n'
+        '              return fetchVersion(u + Date.now()).catch(function () { return ""; });\n'
+        '            })).then(function (vers) {\n'
+        '                var latest = "";\n'
+        '                vers.forEach(function (v) {\n'
+        '                  if (v && (!latest || cmpVersion(v, latest) > 0)) latest = v;\n'
+        '                });\n'
+        '                if (!latest) throw new Error("all version sources failed");\n')
+    html = _once(html, old, new, "检查更新三线路取最高(4.8)")
+    if html.count("var verUrls = [") != 1:
+        raise SystemExit("account_patch failed: 4.8 升级后 verUrls 缺失")
+    return html
+
+
+def apply_account_patch(html, version="4.9"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))
+        return _apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -831,12 +875,12 @@ def apply_account_patch(html, version="4.8"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))
+    return _apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.8"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.9"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
