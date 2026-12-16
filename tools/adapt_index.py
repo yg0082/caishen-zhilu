@@ -277,28 +277,40 @@ UPDATER = r"""
 
 
 LOADER = r"""    <script>
-    /* 每日数据国内优先自动拉取（2026-12-12）：页面打开后先拉联通云 8080 的
-       data/app-data.js（3 秒超时），失败换 CF 国外线路；拉到的日期新于当前
-       数据就存 localStorage 并刷新一次，刷新时在主脚本前 eval 缓存，
-       靠 window.X || 内嵌 守卫用新数据渲染。拉不到就用内嵌快照，不报错。
-       https 页面不能拉 http（混合内容拦截），直接走 CF；APP 的 file:// 页面走国内优先。 */
+    /* 每日数据国内优先自动拉取（2026-12-12；2026-12-16 加数据指纹）：
+       页面打开后先拉联通云 8080 的 data/app-data.js（8 秒超时），失败换
+       CF/GitHub 线路；拉到的日期更新、或同日但指纹不同（同日修订版，
+       如两融补齐后重跑），都算新数据：存 localStorage 并刷新一次，刷新时
+       在主脚本前 eval 缓存。全部线路拉不到且无同日确认时顶部红条提示，
+       禁止静默旧数据。https 页面不能拉 http，直接走 CF；APP file:// 国内优先。 */
     (function () {
       var KEY = 'cs_app_data_cache_v1';
       function dateOf(t) {
         var m = /window\.APP_DATA\s*=\s*\{\s*"date"\s*:\s*"(\d{8})"/.exec(t || '');
         return m ? m[1] : '';
       }
+      function fpOf(t) {
+        var m = /window\.APP_DATA\s*=\s*\{[^}]{0,80}?"fp"\s*:\s*"([0-9a-f]{16})"/.exec(t || '');
+        return m ? m[1] : '';
+      }
       function embDate() {
         var emb = document.querySelector('meta[name="app-embedded-date"]');
         return emb ? emb.getAttribute('content').replace(/-/g, '') : '';
       }
+      function embFp() {
+        var emb = document.querySelector('meta[name="app-embedded-fp"]');
+        return emb ? emb.getAttribute('content') : '';
+      }
+      function isNewer(d, fp, bd, bfp) {
+        return !!d && (d > bd || (d === bd && !!fp && fp !== bfp));
+      }
       try {
         var cached = localStorage.getItem(KEY);
         if (cached) {
-          var cd = dateOf(cached);
-          var cur = (window.APP_DATA && window.APP_DATA.date) || '';
-          if (cd && cd > cur && cd > embDate()) { (0, eval)(cached); }
-          else if (cd && cd <= embDate()) { localStorage.removeItem(KEY); }
+          var cd = dateOf(cached), cfp = fpOf(cached);
+          if (isNewer(cd, cfp, embDate(), embFp())) { (0, eval)(cached); }
+          else if (cd && cd < embDate()) { localStorage.removeItem(KEY); }
+          else if (cd && cd === embDate() && cfp && cfp === embFp()) { localStorage.removeItem(KEY); }
         }
       } catch (e) {}
       function fetchText(url, ms) {
@@ -314,13 +326,16 @@ LOADER = r"""    <script>
       }
       function tryLoad() {
         var cur = (window.APP_DATA && window.APP_DATA.date) || '';
-        var base = cur > embDate() ? cur : embDate();
+        var curFp = (window.APP_DATA && window.APP_DATA.fp) || '';
+        var base = cur >= embDate() ? cur : embDate();
+        var baseFp = cur >= embDate() ? (curFp || embFp()) : embFp();
         var urls = [];
         if (location.protocol !== 'https:') urls.push('http://59.80.20.126:8080/data/app-data.js?t=' + Date.now());
         urls.push('https://caishen.yanggang.eu.org/data/app-data.js?t=' + Date.now());
         urls.push('https://yg0082.github.io/caishen-zhilu/data/app-data.js?t=' + Date.now());
-        var i = 0;
+        var i = 0, confirmed = false;
         function staleWarn() {
+          if (confirmed) return;
           try {
             if (document.getElementById('cs-stale-warn')) return;
             var b = document.createElement('div');
@@ -333,14 +348,17 @@ LOADER = r"""    <script>
         (function next() {
           if (i >= urls.length) { staleWarn(); return; }
           fetchText(urls[i++], 8000).then(function (t) {
-            var d = dateOf(t);
-            if (d && d > base && t.length < 2000000 && t.indexOf('window.APP_DATA') >= 0) {
+            var d = dateOf(t), fp = fpOf(t);
+            if (isNewer(d, fp, base, baseFp) && t.length < 2000000 && t.indexOf('window.APP_DATA') >= 0) {
+              confirmed = true;
               var saved = false;
-              try { localStorage.setItem(KEY, t); saved = dateOf(localStorage.getItem(KEY)) === d; } catch (e) {}
-              var already = false;
-              try { already = sessionStorage.getItem('cs_reloaded_for') === d; sessionStorage.setItem('cs_reloaded_for', d); } catch (e) {}
+              try { localStorage.setItem(KEY, t); saved = dateOf(localStorage.getItem(KEY)) === d && fpOf(localStorage.getItem(KEY)) === fp; } catch (e) {}
+              var already = false, mark = d + '_' + fp;
+              try { already = sessionStorage.getItem('cs_reloaded_for') === mark; sessionStorage.setItem('cs_reloaded_for', mark); } catch (e) {}
               if (saved && !already) location.reload();
-            } else if (!d) { next(); }
+            } else if (d && d === base && fp && fp === baseFp) {
+              confirmed = true; /* 线上与当前同日同指纹，已是最新 */
+            } else { next(); }
           }).catch(next);
         })();
       }
