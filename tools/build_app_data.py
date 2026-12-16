@@ -1474,6 +1474,12 @@ def main():
         )
         date = dates[-1]
     payload = sanitize(build(date))
+    # 数据指纹（2026-12-16）：同日修订版（补齐重跑）日期不变、指纹变，
+    # APP 加载器靠它识别同日新数据；指纹=payload 内容哈希前16位。
+    import hashlib
+    _fp = hashlib.sha256(json.dumps(payload, ensure_ascii=False,
+                                    sort_keys=True).encode('utf-8')).hexdigest()[:16]
+    payload = dict([('date', payload.pop('date')), ('fp', _fp)] + list(payload.items()))
 
     out_data = os.path.join(args.out, "data")
     os.makedirs(out_data, exist_ok=True)
