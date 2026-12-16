@@ -2398,7 +2398,7 @@ window.RECORD = window.APP_DATA.record;
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "4.7";
+      var APP_VERSION = "4.8";
 
       // 全部可买股 3,016 只（2026-12-15，沪深主板、非ST、非当日涨停），已按模型概率从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -5985,14 +5985,22 @@ window.RECORD = window.APP_DATA.record;
                   throw e;
                 });
             }
-            fetchVersion("http://59.80.20.126:8080/version.json?t=" + Date.now())
-              .catch(function () {
-                return fetchVersion("https://raw.githubusercontent.com/yg0082/caishen-zhilu/main/version.json?t=" + Date.now());
-              })
-              .catch(function () {
-                return fetchVersion("https://caishen.yanggang.eu.org/version.json?t=" + Date.now());
-              })
-              .then(function (latest) {
+            // 4.8：三条线路都问、取最高版本。旧逻辑问到第一家成功就停，
+            // 发版时三处同步有先后，国内那份还没跟上时只会看到中间版本
+            // （如已发 4.7 却只提示 4.6，看起来像不能越级更新）。
+            var verUrls = [
+              "http://59.80.20.126:8080/version.json?t=",
+              "https://raw.githubusercontent.com/yg0082/caishen-zhilu/main/version.json?t=",
+              "https://caishen.yanggang.eu.org/version.json?t="
+            ];
+            Promise.all(verUrls.map(function (u) {
+              return fetchVersion(u + Date.now()).catch(function () { return ""; });
+            })).then(function (vers) {
+                var latest = "";
+                vers.forEach(function (v) {
+                  if (v && (!latest || cmpVersion(v, latest) > 0)) latest = v;
+                });
+                if (!latest) throw new Error("all version sources failed");
                 updateChecking = false;
                 if (currentPage !== "settings") { hideUpdateMsg(); return; }
                 // 只有已安装严格低于后台最新才提示有新版；装上新版后
