@@ -998,6 +998,9 @@ def analysis_blocks(su, top30, ht, prev_top30_codes):
             "six": a.get("six") or [],
             "summary": a.get("six_summary") or "",
             "scores": a.get("scores") or {}, "raw": a.get("raw") or {},
+            # 2026-12-16 用户发现优选点个股打不开详情：analysis 漏带 kline，
+            # 详情 render 读 a.kline[0] 崩、浮层打不开。kline 必须随 analysis 走。
+            "kline": a.get("kline") or [],
             "prob": a.get("prob"), "holding": a.get("holding"),
             "exit": {"level": ex.get("level"), "red": ex.get("red", 0),
                      "orange": ex.get("orange", 0),
