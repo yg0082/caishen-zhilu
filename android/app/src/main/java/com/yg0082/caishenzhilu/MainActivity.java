@@ -227,7 +227,13 @@ public class MainActivity extends Activity {
     // 下次打开自动用新版（数据仍由页面里的 app-data 更新器拉取）。
     private void loadLocalPage() {
         // 页面随安装包走，改版只推送版本消息、客户端安装新版（用户 2026-12-12 定）
-        webView.loadUrl("file:///android_asset/index.html?app=4.5");
+        // 4.8：已安装版本读包本身的 versionName，不再写死（4.6/4.7 写死 4.5，
+        // 装上新版仍显示 4.5 并一直提示更新）。
+        String vn = "";
+        try {
+            vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) { vn = ""; }
+        webView.loadUrl("file:///android_asset/index.html?app=" + (vn == null ? "" : vn));
     }
 
     // 3.17：页面点绿字 -> 桥接后台下载 APK（国内 8080 优先，失败自动换国外
