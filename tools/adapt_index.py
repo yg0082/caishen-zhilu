@@ -277,12 +277,15 @@ UPDATER = r"""
 
 
 LOADER = r"""    <script>
-    /* 每日数据国内优先自动拉取（2026-12-12；2026-12-16 加数据指纹）：
-       页面打开后先拉联通云 8080 的 data/app-data.js（8 秒超时），失败换
-       CF/GitHub 线路；拉到的日期更新、或同日但指纹不同（同日修订版，
-       如两融补齐后重跑），都算新数据：存 localStorage 并刷新一次，刷新时
-       在主脚本前 eval 缓存。全部线路拉不到且无同日确认时顶部红条提示，
-       禁止静默旧数据。https 页面不能拉 http，直接走 CF；APP file:// 国内优先。 */
+    /* 每日数据三线路并行竞速自动拉取（2026-12-17 用户批准 4.11）：
+       联通云 8080、CF、GitHub Pages 同时拉 data/app-data.js（8 秒超时），
+       哪条先返回且日期/指纹更新就用哪条，不再国内线优先傻等；先到的
+       是同日同指纹只算确认、继续等其余线路有没有更新的。拉到的日期更新、
+       或同日但指纹不同（同日修订版，如两融补齐后重跑），都算新数据：
+       存 localStorage 并刷新一次，刷新时在主脚本前 eval 缓存。全部线路
+       拉不到且无同日确认时顶部红条提示，禁止静默旧数据。https 页面
+       不能拉 http 国内线，按 CF/GitHub 两线路竞速；APP file:// 三线竞速。
+       cs-race-v411 */
     (function () {
       var KEY = 'cs_app_data_cache_v1';
       function dateOf(t) {
@@ -333,9 +336,9 @@ LOADER = r"""    <script>
         if (location.protocol !== 'https:') urls.push('http://59.80.20.126:8080/data/app-data.js?t=' + Date.now());
         urls.push('https://caishen.yanggang.eu.org/data/app-data.js?t=' + Date.now());
         urls.push('https://yg0082.github.io/caishen-zhilu/data/app-data.js?t=' + Date.now());
-        var i = 0, confirmed = false;
+        var confirmed = false, settled = 0, applied = false;
         function staleWarn() {
-          if (confirmed) return;
+          if (confirmed || applied) return;
           try {
             if (document.getElementById('cs-stale-warn')) return;
             var b = document.createElement('div');
@@ -345,22 +348,30 @@ LOADER = r"""    <script>
             document.body.appendChild(b);
           } catch (e) {}
         }
-        (function next() {
-          if (i >= urls.length) { staleWarn(); return; }
-          fetchText(urls[i++], 8000).then(function (t) {
+        function applyNew(t, d, fp) {
+          if (applied) return;
+          applied = true; confirmed = true;
+          var saved = false;
+          try { localStorage.setItem(KEY, t); saved = dateOf(localStorage.getItem(KEY)) === d && fpOf(localStorage.getItem(KEY)) === fp; } catch (e) {}
+          var already = false, mark = d + '_' + fp;
+          try { already = sessionStorage.getItem('cs_reloaded_for') === mark; sessionStorage.setItem('cs_reloaded_for', mark); } catch (e) {}
+          if (saved && !already) location.reload();
+        }
+        /* cs-race-v411 三线路并行竞速：首个更新数据即用；同日确认不挡
+           其余线路的更新数据；全部结束仍无更新且无确认才红条。 */
+        urls.forEach(function (u) {
+          fetchText(u, 8000).then(function (t) {
             var d = dateOf(t), fp = fpOf(t);
             if (isNewer(d, fp, base, baseFp) && t.length < 2000000 && t.indexOf('window.APP_DATA') >= 0) {
-              confirmed = true;
-              var saved = false;
-              try { localStorage.setItem(KEY, t); saved = dateOf(localStorage.getItem(KEY)) === d && fpOf(localStorage.getItem(KEY)) === fp; } catch (e) {}
-              var already = false, mark = d + '_' + fp;
-              try { already = sessionStorage.getItem('cs_reloaded_for') === mark; sessionStorage.setItem('cs_reloaded_for', mark); } catch (e) {}
-              if (saved && !already) location.reload();
+              applyNew(t, d, fp);
             } else if (d && d === base && fp && fp === baseFp) {
               confirmed = true; /* 线上与当前同日同指纹，已是最新 */
-            } else { next(); }
-          }).catch(next);
-        })();
+            }
+          }).catch(function () {}).then(function () {
+            settled++;
+            if (settled >= urls.length && !applied && !confirmed) staleWarn();
+          });
+        });
       }
       if (document.readyState === 'complete') setTimeout(tryLoad, 300);
       else window.addEventListener('load', function () { setTimeout(tryLoad, 300); });
