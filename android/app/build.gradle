@@ -8,7 +8,7 @@ def ksPath = System.getenv("CAISHEN_KEYSTORE_PATH")
 android {
     namespace 'com.yg0082.caishenzhilu'
     compileSdk 34
-    defaultConfig { applicationId "com.yg0082.caishenzhilu"; minSdk 24; targetSdk 34; versionCode 35; versionName "4.10" }
+    defaultConfig { applicationId "com.yg0082.caishenzhilu"; minSdk 24; targetSdk 34; versionCode 36; versionName "4.11" }
     signingConfigs {
         fixed {
             storeFile file(ksPath ?: "nonexistent.keystore")
