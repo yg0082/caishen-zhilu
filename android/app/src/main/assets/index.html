@@ -2072,12 +2072,15 @@ window.RECORD = window.APP_DATA.record;
     <!-- EMBEDDED_SNAPSHOT_END -->
     <script src="data/app-data.js"></script>
     <script>
-    /* 每日数据国内优先自动拉取（2026-12-12；2026-12-16 加数据指纹）：
-       页面打开后先拉联通云 8080 的 data/app-data.js（8 秒超时），失败换
-       CF/GitHub 线路；拉到的日期更新、或同日但指纹不同（同日修订版，
-       如两融补齐后重跑），都算新数据：存 localStorage 并刷新一次，刷新时
-       在主脚本前 eval 缓存。全部线路拉不到且无同日确认时顶部红条提示，
-       禁止静默旧数据。https 页面不能拉 http，直接走 CF；APP file:// 国内优先。 */
+    /* 每日数据三线路并行竞速自动拉取（2026-12-17 用户批准 4.11）：
+       联通云 8080、CF、GitHub Pages 同时拉 data/app-data.js（8 秒超时），
+       哪条先返回且日期/指纹更新就用哪条，不再国内线优先傻等；先到的
+       是同日同指纹只算确认、继续等其余线路有没有更新的。拉到的日期更新、
+       或同日但指纹不同（同日修订版，如两融补齐后重跑），都算新数据：
+       存 localStorage 并刷新一次，刷新时在主脚本前 eval 缓存。全部线路
+       拉不到且无同日确认时顶部红条提示，禁止静默旧数据。https 页面
+       不能拉 http 国内线，按 CF/GitHub 两线路竞速；APP file:// 三线竞速。
+       cs-race-v411 */
     (function () {
       var KEY = 'cs_app_data_cache_v1';
       function dateOf(t) {
@@ -2128,9 +2131,9 @@ window.RECORD = window.APP_DATA.record;
         if (location.protocol !== 'https:') urls.push('http://59.80.20.126:8080/data/app-data.js?t=' + Date.now());
         urls.push('https://caishen.yanggang.eu.org/data/app-data.js?t=' + Date.now());
         urls.push('https://yg0082.github.io/caishen-zhilu/data/app-data.js?t=' + Date.now());
-        var i = 0, confirmed = false;
+        var confirmed = false, settled = 0, applied = false;
         function staleWarn() {
-          if (confirmed) return;
+          if (confirmed || applied) return;
           try {
             if (document.getElementById('cs-stale-warn')) return;
             var b = document.createElement('div');
@@ -2140,22 +2143,30 @@ window.RECORD = window.APP_DATA.record;
             document.body.appendChild(b);
           } catch (e) {}
         }
-        (function next() {
-          if (i >= urls.length) { staleWarn(); return; }
-          fetchText(urls[i++], 8000).then(function (t) {
+        function applyNew(t, d, fp) {
+          if (applied) return;
+          applied = true; confirmed = true;
+          var saved = false;
+          try { localStorage.setItem(KEY, t); saved = dateOf(localStorage.getItem(KEY)) === d && fpOf(localStorage.getItem(KEY)) === fp; } catch (e) {}
+          var already = false, mark = d + '_' + fp;
+          try { already = sessionStorage.getItem('cs_reloaded_for') === mark; sessionStorage.setItem('cs_reloaded_for', mark); } catch (e) {}
+          if (saved && !already) location.reload();
+        }
+        /* cs-race-v411 三线路并行竞速：首个更新数据即用；同日确认不挡
+           其余线路的更新数据；全部结束仍无更新且无确认才红条。 */
+        urls.forEach(function (u) {
+          fetchText(u, 8000).then(function (t) {
             var d = dateOf(t), fp = fpOf(t);
             if (isNewer(d, fp, base, baseFp) && t.length < 2000000 && t.indexOf('window.APP_DATA') >= 0) {
-              confirmed = true;
-              var saved = false;
-              try { localStorage.setItem(KEY, t); saved = dateOf(localStorage.getItem(KEY)) === d && fpOf(localStorage.getItem(KEY)) === fp; } catch (e) {}
-              var already = false, mark = d + '_' + fp;
-              try { already = sessionStorage.getItem('cs_reloaded_for') === mark; sessionStorage.setItem('cs_reloaded_for', mark); } catch (e) {}
-              if (saved && !already) location.reload();
+              applyNew(t, d, fp);
             } else if (d && d === base && fp && fp === baseFp) {
               confirmed = true; /* 线上与当前同日同指纹，已是最新 */
-            } else { next(); }
-          }).catch(next);
-        })();
+            }
+          }).catch(function () {}).then(function () {
+            settled++;
+            if (settled >= urls.length && !applied && !confirmed) staleWarn();
+          });
+        });
       }
       if (document.readyState === 'complete') setTimeout(tryLoad, 300);
       else window.addEventListener('load', function () { setTimeout(tryLoad, 300); });
@@ -2421,7 +2432,7 @@ window.RECORD = window.APP_DATA.record;
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "4.10";
+      var APP_VERSION = "4.11";
 
       // 全部可买股 3,025 只（2026-12-16，沪深主板、非ST、非当日涨停），已按模型概率从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -6159,11 +6170,13 @@ window.RECORD = window.APP_DATA.record;
             return !!(window.Android && typeof window.Android.downloadApk === "function");
           }
           function dlUrls(latest) {
+            /* cs-race-v411 APK 三线路竞速：CF / GitHub / 联通云并行，哪条先下完用哪条 */
             var name = "caishen-zhilu-v" + latest + ".apk";
             return {
               name: name,
-              primary: "http://59.80.20.126:8080/releases/" + name,
-              fallback: "https://caishen.yanggang.eu.org/releases/" + name
+              primary: "https://caishen.yanggang.eu.org/releases/" + name,
+              fallback: "https://github.com/yg0082/caishen-zhilu/releases/download/v" + latest + "/" + name,
+              third: "http://59.80.20.126:8080/releases/" + name
             };
           }
           function setDlProgress(pct, txt) {
@@ -6197,7 +6210,7 @@ window.RECORD = window.APP_DATA.record;
               msg.hidden = false;
               bindDlLink(latest);
             } else {
-              msg.innerHTML = '<a href="http://59.80.20.126:8080/releases/caishen-zhilu-v' +
+              msg.innerHTML = '<a href="https://caishen.yanggang.eu.org/releases/caishen-zhilu-v' +
                 latest + '.apk">有新版本 ' + latest + "，点击下载安装</a>";
               msg.hidden = false;
             }
@@ -6214,7 +6227,11 @@ window.RECORD = window.APP_DATA.record;
             msg.hidden = false;
             setDlProgress(0);
             try {
-              window.Android.downloadApk(u.primary, u.fallback, u.name);
+              if (typeof window.Android.downloadApk3 === "function") {
+                window.Android.downloadApk3(u.primary, u.fallback, u.third, u.name);
+              } else {
+                window.Android.downloadApk(u.primary, u.fallback, u.name);
+              }
             } catch (e) {
               window.__dlError("下载启动失败");
             }
@@ -6825,11 +6842,14 @@ function setAvatar(val) {
           if (!card) return;
           var ver = (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "4.1";
           function links(v) {
+            /* cs-race-v411 下载默认 CF/GitHub，联通云作备用（单机出口慢） */
             return {
-              apk: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".apk",
-              apkAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".apk",
-              exe: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".exe",
-              exeAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".exe"
+              apk: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".apk",
+              apkAlt: "https://github.com/yg0082/caishen-zhilu/releases/download/v" + v + "/caishen-zhilu-v" + v + ".apk",
+              apkCu: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".apk",
+              exe: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".exe",
+              exeAlt: "https://github.com/yg0082/caishen-zhilu/releases/download/v" + v + "/caishen-zhilu-v" + v + ".exe",
+              exeCu: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".exe"
             };
           }
           var u = links(ver);
@@ -6840,9 +6860,11 @@ function setAvatar(val) {
             '<div class="cs-dl-btns">' +
             '<a class="cs-dl-btn" id="cs-dl-apk" href="' + u.apk + '">下载手机APP（安卓 <span class="num">' + ver + "</span>）</a>" +
             '<a class="cs-dl-btn alt" id="cs-dl-exe" href="' + u.exe + '">下载电脑版（Windows <span class="num">' + ver + "</span>）</a></div>" +
-            '<p class="cs-dl-note">上面是国内线路，下载慢或打不开就用备用线路：' +
-            '<a id="cs-dl-apk-alt" href="' + u.apkAlt + '">手机APP备用</a> · ' +
-            '<a id="cs-dl-exe-alt" href="' + u.exeAlt + '">电脑版备用</a>。' +
+            '<p class="cs-dl-note">上面走 CF 线路，下载慢或打不开就用备用线路：' +
+            '<a id="cs-dl-apk-alt" href="' + u.apkAlt + '">手机APP备用（GitHub）</a> · ' +
+            '<a id="cs-dl-exe-alt" href="' + u.exeAlt + '">电脑版备用（GitHub）</a> · ' +
+            '<a id="cs-dl-apk-cu" href="' + u.apkCu + '">手机APP国内备用</a> · ' +
+            '<a id="cs-dl-exe-cu" href="' + u.exeCu + '">电脑版国内备用</a>。' +
             "电脑版没做代码签名，Windows 第一次安装可能弹提示，点「更多信息 → 仍要运行」即可。</p>";
           card.insertAdjacentElement("afterend", div);
           fetch("https://caishen.yanggang.eu.org/version.json?t=" + Date.now())
@@ -6860,6 +6882,8 @@ function setAvatar(val) {
                 var n = links(String(j.version));
                 $("cs-dl-apk").href = n.apk; $("cs-dl-exe").href = n.exe;
                 $("cs-dl-apk-alt").href = n.apkAlt; $("cs-dl-exe-alt").href = n.exeAlt;
+                if ($("cs-dl-apk-cu")) $("cs-dl-apk-cu").href = n.apkCu;
+                if ($("cs-dl-exe-cu")) $("cs-dl-exe-cu").href = n.exeCu;
                 div.querySelectorAll(".num").forEach(function (s) { s.textContent = String(j.version); });
               }
             }).catch(function () {});
