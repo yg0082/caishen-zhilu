@@ -236,13 +236,23 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/index.html?app=" + (vn == null ? "" : vn));
     }
 
-    // 3.17：页面点绿字 -> 桥接后台下载 APK（国内 8080 优先，失败自动换国外
-    // 备用链接重试一次），边下边回调页面进度条，下完自动弹系统安装界面。
+    // 3.17：页面点绿字 -> 桥接后台下载 APK，边下边回调页面进度条，
+    // 下完自动弹系统安装界面。4.11（2026-12-17 用户批准）：三线路
+    // （CF/GitHub/联通云）并行竞速，哪条先下完用哪条，其余立即断开；
+    // 不再国内线优先傻等。旧 downloadApk 两线签名保留兼容旧页面。
     private volatile boolean downloading = false;
+    private final java.util.concurrent.atomic.AtomicInteger dlLastPct =
+            new java.util.concurrent.atomic.AtomicInteger(-1);
 
     public class JsBridge {
         @JavascriptInterface
         public void downloadApk(final String url, final String fallbackUrl, final String fileName) {
+            downloadApk3(url, fallbackUrl, null, fileName);
+        }
+
+        @JavascriptInterface
+        public void downloadApk3(final String url1, final String url2,
+                                 final String url3, final String fileName) {
             if (downloading) return;
             downloading = true;
             new Thread(new Runnable() {
@@ -253,12 +263,15 @@ public class MainActivity extends Activity {
                         File dst = new File(getCacheDir(), name);
                         // 已有完整包（上次下完取消了安装）直接弹安装，不重复下载
                         if (!(dst.exists() && dst.length() > 100000)) {
-                            try {
-                                downloadTo(url, dst);
-                            } catch (Throwable e1) {
-                                if (fallbackUrl == null || fallbackUrl.equals(url)) throw e1;
-                                downloadTo(fallbackUrl, dst);
+                            java.util.List<String> urls =
+                                    new java.util.ArrayList<String>();
+                            for (String u : new String[]{url1, url2, url3}) {
+                                if (u != null && u.length() > 0 && !urls.contains(u)) {
+                                    urls.add(u);
+                                }
                             }
+                            if (urls.isEmpty()) throw new Exception("no url");
+                            downloadRace(urls, dst);
                         }
                         jsCallback("window.__dlDone&&window.__dlDone()");
                         installApk(dst);
@@ -272,7 +285,55 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void downloadTo(String url, File dst) throws Exception {
+    // 三线路并行竞速：各下各的临时文件，首个完整下完者胜出并落到 dst，
+    // 其余线程下一轮读时发现已有人胜出立即断开删临时文件。
+    private void downloadRace(final java.util.List<String> urls, final File dst)
+            throws Exception {
+        dlLastPct.set(-1);
+        final java.util.concurrent.atomic.AtomicBoolean won =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        final java.util.concurrent.atomic.AtomicReference<Throwable> lastErr =
+                new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        final java.util.concurrent.CountDownLatch latch =
+                new java.util.concurrent.CountDownLatch(urls.size());
+        for (int i = 0; i < urls.size(); i++) {
+            final String url = urls.get(i);
+            final File tmp = new File(dst.getParentFile(),
+                    dst.getName() + ".tmp" + i);
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        downloadToTmp(url, tmp, won);
+                        synchronized (dst) {
+                            if (won.compareAndSet(false, true)) {
+                                if (dst.exists()) dst.delete();
+                                if (!tmp.renameTo(dst)) {
+                                    won.set(false);
+                                    throw new Exception("rename failed");
+                                }
+                            } else {
+                                tmp.delete();
+                            }
+                        }
+                    } catch (Throwable e) {
+                        lastErr.set(e);
+                        tmp.delete();
+                    } finally {
+                        latch.countDown();
+                    }
+                }
+            }).start();
+        }
+        latch.await();
+        if (!won.get() || !dst.exists() || dst.length() <= 100000) {
+            Throwable e = lastErr.get();
+            throw new Exception(e == null ? "download failed" : String.valueOf(e));
+        }
+    }
+
+    private void downloadToTmp(String url, File tmp,
+                               java.util.concurrent.atomic.AtomicBoolean won)
+            throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
@@ -280,32 +341,38 @@ public class MainActivity extends Activity {
         int code = c.getResponseCode();
         if (code < 200 || code >= 300) throw new Exception("http " + code);
         long total = c.getContentLength();
-        File tmp = new File(dst.getParentFile(), dst.getName() + ".tmp");
         InputStream in = c.getInputStream();
         FileOutputStream out = new FileOutputStream(tmp);
         byte[] buf = new byte[16384];
         long done = 0;
         int n;
-        int lastPct = -1;
-        while ((n = in.read(buf)) > 0) {
-            out.write(buf, 0, n);
-            done += n;
-            if (total > 0) {
-                int pct = (int) (done * 100 / total);
-                if (pct != lastPct) {
-                    lastPct = pct;
-                    jsCallback("window.__dlProgress&&window.__dlProgress(" + pct + ")");
+        try {
+            while ((n = in.read(buf)) > 0) {
+                if (won.get()) throw new Exception("race lost");
+                out.write(buf, 0, n);
+                done += n;
+                if (total > 0) {
+                    int pct = (int) (done * 100 / total);
+                    int prev;
+                    do {
+                        prev = dlLastPct.get();
+                        if (pct <= prev) break;
+                    } while (!dlLastPct.compareAndSet(prev, pct));
+                    if (pct > prev) {
+                        jsCallback("window.__dlProgress&&window.__dlProgress("
+                                + pct + ")");
+                    }
                 }
             }
+        } finally {
+            try { out.close(); } catch (Throwable ignored) {}
+            try { in.close(); } catch (Throwable ignored) {}
+            c.disconnect();
         }
-        out.close();
-        in.close();
         if (tmp.length() <= 100000) {
             tmp.delete();
             throw new Exception("file too small");
         }
-        if (dst.exists()) dst.delete();
-        if (!tmp.renameTo(dst)) throw new Exception("rename failed");
     }
 
     private void installApk(File apk) {
