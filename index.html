@@ -637,6 +637,27 @@
         font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; margin-left: 8px;
         background: var(--up); color: #fff; border: none; border-radius: 0; padding: 6px 14px;
       }
+      /* 个股展开的结合版（照自选详情截图）：上半行情头（浅底、大字现价、三列指标、均价行），
+         下半深底：周期切换保留，分时时左边分时+分时量、右边五档；日K/周K/月K/60分时整宽K线 */
+      .kl-wrap.kl-stock { padding: 0; }
+      /* 自选详情周期切换（2026-12-17 用户补）：行情头下深底周期条，分时=分时+五档，
+         日K/周K/月K/60分/更多=整宽K线；裸图模式藏掉组件自带头与周期条 */
+      .wd-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 0; position: relative;
+        background: #0a0f16; margin: 10px -12px 0; padding: 6px 8px 2px; }
+      .wd-kl .kl-wrap { margin-top: 0; border-radius: 0; }
+      .kl-bare .kl-head, .kl-bare .kl-tabs { display: none; }
+      .klq-head { background: var(--surface); color: var(--ink); padding: 12px 14px 10px; }
+      .klq-dark { padding: 8px 6px 4px; }
+      .klq-chartrow { display: flex; gap: 0; align-items: stretch; }
+      .klq-chartmain { flex: 1 1 auto; min-width: 0; }
+      .klq-book { flex: none; width: 132px; border-left: 1px solid #152a3f; padding-left: 8px; }
+      .kl-stock:not(.is-trend) .klq-book { display: none; }
+      .kl-stock.is-trend .kl-canvas { aspect-ratio: auto; height: 302px; min-height: 302px; max-height: none; }
+      @media (max-width: 640px) {
+        .klq-head { padding: 10px 12px 9px; }
+        .klq-book { width: 124px; padding-left: 6px; }
+        .kl-stock.is-trend .kl-canvas { height: 292px; min-height: 292px; }
+      }
       /* 个股卡片底部的K线开关条（打圈位置） */
       .kl-toggle {
         display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; width: 100%; cursor: pointer;
@@ -2266,7 +2287,8 @@ window.RECORD = window.APP_DATA.record;
             <div class="wd-stats" id="wd-stats"></div>
           </div>
           <div class="wd-avg num" id="wd-avg">行情加载中…</div>
-          <div class="wd-chartrow">
+          <div class="wd-tabs" id="wd-tabs" role="group" aria-label="K线周期"></div>
+          <div class="wd-chartrow" id="wd-chartrow">
             <div class="wd-chartmain">
               <canvas id="wd-trend" height="190"></canvas>
               <canvas id="wd-vol" height="54"></canvas>
@@ -2274,6 +2296,7 @@ window.RECORD = window.APP_DATA.record;
             </div>
             <div class="wd-book" id="wd-book"></div>
           </div>
+          <div class="wd-kl" id="wd-kl" hidden></div>
           <div id="wd-unique" style="margin-top:14px;"></div>
         </div>
       </div>
@@ -2398,7 +2421,7 @@ window.RECORD = window.APP_DATA.record;
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "4.9";
+      var APP_VERSION = "4.10";
 
       // 全部可买股 3,025 只（2026-12-16，沪深主板、非ST、非当日涨停），已按模型概率从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -3650,7 +3673,9 @@ window.RECORD = window.APP_DATA.record;
           var ttl = per.id === "trend" || per.klt < 101 ? 20000 : 60000;
           if (!force && hit && Date.now() - hit.at < ttl) return Promise.resolve(hit.data);
           var chain;
-          if (per.id === "trend") chain = emTrend(inst).catch(function () { return txTrend(inst); });
+          if (per.id === "trend") chain = inst.isStock
+            ? txTrend(inst).catch(function () { return emTrend(inst); })   // 个股分时同自选详情：腾讯优先、东财备用
+            : emTrend(inst).catch(function () { return txTrend(inst); });
           else {
             chain = emKline(inst, per);
             if (per.tx) chain = chain.catch(function () { return txKline(inst, per); });
@@ -3707,7 +3732,8 @@ window.RECORD = window.APP_DATA.record;
           var vma5 = ma(vols, 5), vma10 = ma(vols, 10);
           inst.view = { bars: bars, off: off, ma5: ma5, ma10: ma10, ma20: ma20 };
 
-          var PL = 54, PR = 8, PT = 8, iw = W - PL - PR;
+          var stockTrend = inst.isStock && per.id === "trend";
+          var PL = stockTrend ? 44 : 54, PR = stockTrend ? 48 : 8, PT = 8, iw = W - PL - PR;
           var priceH = Math.round((H - 20) * 0.66), volTop = PT + priceH + 20, volH = H - 20 - volTop;
           var slots = per.id === "trend" ? 241 : bars.length;
           var step = iw / slots;
@@ -3734,6 +3760,12 @@ window.RECORD = window.APP_DATA.record;
             ctx.fillStyle = "#35c759";
             ctx.textAlign = "right"; ctx.textBaseline = "middle";
             ctx.fillText(val.toFixed(2), PL - 6, y);
+            if (stockTrend && data.preClose && (g === 0 || g === 3)) {
+              var gpct = (val - data.preClose) / data.preClose * 100;
+              ctx.fillStyle = gpct >= 0 ? UP : DN;
+              ctx.textAlign = "left";
+              ctx.fillText((gpct > 0 ? "+" : "") + gpct.toFixed(2) + "%", W - PR + 5, y);
+            }
           }
           // 成交量区上沿线 + VOL 图例
           ctx.strokeStyle = GRID;
@@ -3765,7 +3797,7 @@ window.RECORD = window.APP_DATA.record;
             ctx.lineWidth = 1.2; ctx.strokeStyle = "#e3c341"; ctx.beginPath();
             bars.forEach(function (b, i) { if (b.avg) i === 0 ? ctx.moveTo(X(i), Y(b.avg)) : ctx.lineTo(X(i), Y(b.avg)); });
             ctx.stroke();
-            ctx.lineWidth = 1.6; ctx.strokeStyle = "#58a6ff"; ctx.beginPath();
+            ctx.lineWidth = 1.6; ctx.strokeStyle = stockTrend ? "#e6edf3" : "#58a6ff"; ctx.beginPath();
             bars.forEach(function (b, i) { i === 0 ? ctx.moveTo(X(i), Y(b.c)) : ctx.lineTo(X(i), Y(b.c)); });
             ctx.stroke();
           } else {
@@ -3879,23 +3911,52 @@ window.RECORD = window.APP_DATA.record;
           }
         }
         /* ---- 组件 ---- */
-        function createKline(name, code, secid, sym) {
+        function createKline(name, code, secid, sym, isIndex, bare) {
           var inst = { name: name, code: code, secid: secid || secidOf(code), sym: sym || symOf(code),
-            period: periodById("day"), data: null, hover: null, open: false, busy: false };
+            isStock: !isIndex && !bare, bare: !!bare,
+            period: periodById(isIndex ? "day" : "trend"), data: null, hover: null, open: false, busy: false,
+            quote: null, quoteBusy: false };
           var el = document.createElement("div");
-          el.className = "kl-wrap";
-          el.innerHTML =
+          el.className = "kl-wrap" + (inst.isStock ? " kl-stock is-trend" : "") + (bare ? " kl-bare" : "");
+          var chartHtml =
             '<div class="kl-head"><span class="kl-title">' + name + ' <span class="dim num">' + code + '</span></span>' +
             '<span class="kl-status"></span></div>' +
             '<div class="kl-tabs" role="group" aria-label="' + name + ' K线周期"></div>' +
-            '<div class="kl-legend"></div>' +
-            '<canvas class="kl-canvas" role="img" aria-label="' + name + ' 实时K线图"></canvas>' +
-            '<div class="kl-msg" hidden></div>';
+            '<div class="kl-legend"></div>';
+          if (inst.isStock) {
+            // 结合版：行情头（同自选个股详情）+ 周期切换 + 分时/五档（日K等周期整宽K线）
+            el.innerHTML =
+              '<div class="klq-head"><div class="wd-top">' +
+              '<div class="wd-price"><div class="v num flat klq-price">—</div>' +
+              '<div class="c num flat klq-chg"><span>—</span><span>—</span></div></div>' +
+              '<div class="wd-stats klq-stats"></div></div>' +
+              '<div class="wd-avg klq-avg">行情加载中…</div></div>' +
+              '<div class="klq-dark">' + chartHtml +
+              '<div class="klq-chartrow"><div class="klq-chartmain">' +
+              '<canvas class="kl-canvas" role="img" aria-label="' + name + ' 分时与K线图"></canvas>' +
+              '<div class="kl-msg" hidden></div></div>' +
+              '<div class="wd-book klq-book"><div class="wd-book-title">五档（手）</div>' +
+              '<div class="wd-book-note">加载中…</div></div></div></div>';
+          } else {
+            el.innerHTML = chartHtml +
+              '<canvas class="kl-canvas" role="img" aria-label="' + name + ' 实时K线图"></canvas>' +
+              '<div class="kl-msg" hidden></div>';
+          }
           inst.el = el;
           inst.statusEl = el.querySelector(".kl-status");
           inst.legendEl = el.querySelector(".kl-legend");
           inst.canvas = el.querySelector(".kl-canvas");
           inst.msgEl = el.querySelector(".kl-msg");
+          if (inst.isStock) {
+            inst.qPriceEl = el.querySelector(".klq-price");
+            inst.qChgEl = el.querySelector(".klq-chg");
+            inst.qStatsEl = el.querySelector(".klq-stats");
+            inst.qAvgEl = el.querySelector(".klq-avg");
+            inst.qBookEl = el.querySelector(".klq-book");
+            inst.qStatsEl.innerHTML = ["高","市值","量比","低","流通","换手","开","市盈TTM","金额"].map(function (k) {
+              return '<div class="cell"><span class="k">' + k + '</span><span class="b num">—</span></div>';
+            }).join("");
+          }
           var tabsEl = el.querySelector(".kl-tabs");
           function makeTab(per, parent) {
             var b = document.createElement("button");
@@ -3930,6 +3991,7 @@ window.RECORD = window.APP_DATA.record;
           function select(pid) {
             menu.classList.remove("show");
             inst.period = periodById(pid);
+            if (inst.isStock) el.classList.toggle("is-trend", inst.period.id === "trend");
             inst.hover = null;
             syncTabs();
             refresh(false);
@@ -3960,9 +4022,23 @@ window.RECORD = window.APP_DATA.record;
             });
           }
           inst.refresh = refresh;
+          inst.selectPeriod = select;
           inst.setOpen = function (open) {
             inst.open = open;
-            if (open) { inst.hover = null; refresh(false); requestAnimationFrame(function () { draw(inst); }); }
+            if (open) {
+              inst.hover = null;
+              if (inst.isStock) {
+                // 五档与分时只拉当前展开的这一只：打开这只时收起其它已展开的个股
+                instances.forEach(function (other) {
+                  if (other !== inst && other.isStock && other.open) {
+                    if (other.collapse) other.collapse(); else other.setOpen(false);
+                  }
+                });
+                loadQuote(inst);
+              }
+              refresh(false);
+              requestAnimationFrame(function () { draw(inst); });
+            }
           };
           // 十字线：手指/鼠标划过看每根K线
           function pointerIndex(e) {
@@ -3986,6 +4062,131 @@ window.RECORD = window.APP_DATA.record;
           instances.push(inst);
           return inst;
         }
+        /* ---- 个股行情头 + 五档：与自选个股详情同一套取数 ----
+           腾讯全量报价优先（现价/高低开/五档/市值/流通/量比/换手/市盈TTM/金额/均价），
+           新浪备用（市值/量比/换手/市盈没有，显示 —）；取不到显示待接入，不编数。
+           只拉当前展开的这一只，5 秒刷新，收起停拉（见下方定时器与 setOpen）。 */
+        function fetchTextGBK(url) {
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, 6000);
+          return fetch(url, { signal: ctrl.signal }).then(function (r) {
+            if (!r.ok) throw new Error("http");
+            return window.gbkText(r);
+          }, function (e) { clearTimeout(timer); throw e; });
+        }
+        function scriptLoadGBK(url) {
+          return new Promise(function (resolve, reject) {
+            var sc = document.createElement("script");
+            var timer = setTimeout(function () { cleanup(); reject(new Error("timeout")); }, 7000);
+            function cleanup() { clearTimeout(timer); if (sc.parentNode) sc.parentNode.removeChild(sc); }
+            sc.onload = function () { cleanup(); resolve(); };
+            sc.onerror = function () { cleanup(); reject(new Error("load")); };
+            sc.charset = "gbk";
+            sc.src = url;
+            document.head.appendChild(sc);
+          });
+        }
+        function quoteTencentQ(inst) {
+          return fetchTextGBK("https://qt.gtimg.cn/q=" + inst.sym + "&_=" + Date.now()).then(function (txt) {
+            var hit = txt.match(new RegExp('v_' + inst.sym + '="([^"]*)"'));
+            if (!hit) throw new Error("empty");
+            var f = hit[1].split("~");
+            if (f.length < 52 || !(+f[3] > 0)) throw new Error("empty");
+            function lvl(i) { return { p: +f[i] || 0, v: +f[i + 1] || 0 }; }
+            return { source: "腾讯行情", price: +f[3], pre: +f[4], open: +f[5], time: f[30],
+              chg: +f[31], pct: +f[32], high: +f[33], low: +f[34], amtWan: +f[37],
+              turn: +f[38], pe: +f[39], circ: +f[44], total: +f[45], vr: +f[49], avg: +f[51],
+              bids: [lvl(9), lvl(11), lvl(13), lvl(15), lvl(17)],
+              asks: [lvl(19), lvl(21), lvl(23), lvl(25), lvl(27)] };
+          });
+        }
+        function quoteSinaQ(inst) {
+          return scriptLoadGBK("https://hq.sinajs.cn/list=" + inst.sym).then(function () {
+            var raw = window["hq_str_" + inst.sym];
+            if (!raw) throw new Error("empty");
+            var f = raw.split(",");
+            if (f.length < 32 || !(+f[3] > 0)) throw new Error("empty");
+            function lvl(pi, vi) { return { p: +f[pi] || 0, v: Math.round((+f[vi] || 0) / 100) }; }
+            var price = +f[3], pre = +f[2];
+            return { source: "新浪行情", price: price, pre: pre, open: +f[1],
+              time: (f[30] || "") + " " + (f[31] || ""), chg: price - pre,
+              pct: pre ? (price - pre) / pre * 100 : 0, high: +f[4], low: +f[5],
+              amtWan: (+f[9] || 0) / 10000, turn: null, pe: null, circ: null, total: null, vr: null,
+              avg: +f[8] > 0 ? (+f[9] / +f[8]) : null,
+              bids: [lvl(11, 10), lvl(13, 12), lvl(15, 14), lvl(17, 16), lvl(19, 18)],
+              asks: [lvl(21, 20), lvl(23, 22), lvl(25, 24), lvl(27, 26), lvl(29, 28)] };
+          });
+        }
+        function dirOfQ(v) { return v > 0 ? "up" : v < 0 ? "down" : "flat"; }
+        function fmtYiQ(v) {
+          if (v == null || !isFinite(v) || v <= 0) return "—";
+          return v >= 10000 ? (v / 10000).toFixed(2) + "万亿" : v.toFixed(2) + "亿";
+        }
+        function fmtAmtQ(w) {
+          if (w == null || !isFinite(w) || w <= 0) return "—";
+          return w >= 10000 ? (w / 10000).toFixed(2) + "亿" : Math.round(w) + "万";
+        }
+        function fmtPctQ(v) { return (v > 0 ? "+" : "") + v.toFixed(2) + "%"; }
+        function renderQuote(inst, q) {
+          var dir = dirOfQ(q.chg);
+          inst.qPriceEl.textContent = q.price.toFixed(2);
+          inst.qPriceEl.className = "v num klq-price " + dir;
+          inst.qChgEl.className = "c num klq-chg " + dir;
+          inst.qChgEl.innerHTML = "<span>" + (q.chg > 0 ? "+" : "") + q.chg.toFixed(2) +
+            "</span><span>" + fmtPctQ(q.pct) + "</span>";
+          function cell(k, v, cls) {
+            return '<div class="cell"><span class="k">' + k + '</span><span class="b num ' + (cls || "") + '">' + v + "</span></div>";
+          }
+          function px(v) { return v > 0 ? v.toFixed(2) : "—"; }
+          inst.qStatsEl.innerHTML =
+            cell("高", px(q.high), dirOfQ(q.high - q.pre)) + cell("市值", fmtYiQ(q.total)) +
+            cell("量比", q.vr == null ? "—" : q.vr.toFixed(2)) +
+            cell("低", px(q.low), dirOfQ(q.low - q.pre)) + cell("流通", fmtYiQ(q.circ)) +
+            cell("换手", q.turn == null ? "—" : q.turn.toFixed(2) + "%") +
+            cell("开", px(q.open), dirOfQ(q.open - q.pre)) +
+            cell("市盈TTM", q.pe == null ? "—" : q.pe <= 0 ? "亏损" : q.pe.toFixed(1)) +
+            cell("金额", fmtAmtQ(q.amtWan));
+          var t = String(q.time || "");
+          var tLabel = /^\d{14}$/.test(t)
+            ? t.slice(4, 6) + "-" + t.slice(6, 8) + " " + t.slice(8, 10) + ":" + t.slice(10, 12) : t;
+          var s = (typeof mktSession === "function") ? mktSession() : null;
+          inst.qAvgEl.innerHTML =
+            '<span class="gold">均价 ' + (q.avg ? q.avg.toFixed(2) : "—") + "</span>" +
+            "<span>最新 <b>" + q.price.toFixed(2) + "</b></span>" +
+            '<span class="num" style="color:' + (q.chg > 0 ? "var(--up)" : q.chg < 0 ? "var(--down)" : "var(--ink-2)") +
+              ';font-weight:700;">' + (q.chg > 0 ? "+" : "") + q.chg.toFixed(2) + " " + fmtPctQ(q.pct) + "</span>" +
+            '<span class="src">' + q.source + (s && !s.open ? " · " + s.label : "") +
+              (tLabel ? " · " + tLabel : "") + "</span>";
+          function bookRow(label, lv) {
+            var has = lv && lv.p > 0;
+            var bv = !has || !lv.v ? "—" : lv.v >= 10000 ? (lv.v / 10000).toFixed(1) + "万" : String(Math.round(lv.v));
+            return '<div class="wd-book-row num"><span>' + label + '</span><span class="bp ' +
+              (has ? dirOfQ(lv.p - q.pre) : "flat") + '">' + (has ? lv.p.toFixed(2) : "—") +
+              '</span><span class="bv">' + bv + "</span></div>";
+          }
+          var book = '<div class="wd-book-title">五档（手）</div>';
+          for (var i = 4; i >= 0; i--) book += bookRow("卖" + (i + 1), q.asks[i]);
+          book += '<div class="wd-book-sep"></div>';
+          for (var j = 0; j < 5; j++) book += bookRow("买" + (j + 1), q.bids[j]);
+          book += '<div class="wd-book-note">只拉当前这一只，5 秒刷新</div>';
+          inst.qBookEl.innerHTML = book;
+        }
+        function loadQuote(inst) {
+          if (!inst.isStock || !inst.open || inst.quoteBusy) return;
+          inst.quoteBusy = true;
+          quoteTencentQ(inst).catch(function () { return quoteSinaQ(inst); }).then(function (q) {
+            inst.quoteBusy = false;
+            if (!inst.open) return;
+            inst.quote = q;
+            renderQuote(inst, q);
+          }, function () {
+            inst.quoteBusy = false;
+            if (!inst.open || inst.quote) return;   // 已有报价时刷新失败保留旧值，不闪空
+            inst.qAvgEl.innerHTML = "<span>报价待接入（腾讯、新浪都没拉到）</span>";
+            inst.qBookEl.innerHTML = '<div class="wd-book-title">五档（手）</div><div class="wd-book-note">待接入</div>';
+          });
+        }
+
         /* 展开/收起按钮 + 面板：就装在它自己那张卡里面、紧贴在点位/股价下面，
            按钮上写明是谁的K线。默认收起：需要看点一下「展开」打开，
            不需要看再点一下「收起」收起；每张图独立开关、独立选周期，互不影响 */
@@ -3997,16 +4198,18 @@ window.RECORD = window.APP_DATA.record;
           btn.innerHTML = '<span>' + name + ' · 实时K线</span><span class="kl-periods">分时 · 日K · 周K · 月K · 60分</span><span class="kl-arrow">展开 ▾</span>';
           var slot = document.createElement("div");
           slot.className = "kl-slot";
-          var inst = createKline(name, code, opts.secid, opts.sym);
+          var inst = createKline(name, code, opts.secid, opts.sym, opts.isIndex);
           slot.appendChild(inst.el);
           if (insertBeforeEl) { hostEl.insertBefore(btn, insertBeforeEl); hostEl.insertBefore(slot, insertBeforeEl); }
           else { hostEl.appendChild(btn); hostEl.appendChild(slot); }
-          btn.addEventListener("click", function () {
-            var open = slot.classList.toggle("open");
+          function applyOpen(open) {
+            slot.classList.toggle("open", open);
             btn.setAttribute("aria-expanded", String(open));
             btn.querySelector(".kl-arrow").textContent = open ? "收起 ▴" : "展开 ▾";
             inst.setOpen(open);
-          });
+          }
+          inst.collapse = function () { if (inst.open) applyOpen(false); };
+          btn.addEventListener("click", function () { applyOpen(!slot.classList.contains("open")); });
           return inst;
         }
 
@@ -4024,7 +4227,7 @@ window.RECORD = window.APP_DATA.record;
             var ix = INDEXES[i];
             if (!ix) return;
             attachToggle(card, ix.name, ix.code, null,
-              { secid: ix.secid, sym: ix.sym });
+              { secid: ix.secid, sym: ix.sym, isIndex: true });
           });
         }
 
@@ -4050,13 +4253,14 @@ window.RECORD = window.APP_DATA.record;
           td.appendChild(inst.el);
           detail.appendChild(td);
           tr.parentNode.insertBefore(detail, tr.nextSibling);
-          btn.addEventListener("click", function () {
-            var open = detail.style.display === "none";
+          function applyCandOpen(open) {
             detail.style.display = open ? "" : "none";
             btn.setAttribute("aria-expanded", String(open));
             btn.textContent = open ? "K线 收起 ▴" : "K线 展开 ▾";
             inst.setOpen(open);
-          });
+          }
+          inst.collapse = function () { if (inst.open) applyCandOpen(false); };
+          btn.addEventListener("click", function () { applyCandOpen(detail.style.display === "none"); });
         });
 
         /* ---- 优选推荐前 5：每只股的K线就在它自己卡里、股价正下方（打圈位置） ----
@@ -4115,6 +4319,17 @@ window.RECORD = window.APP_DATA.record;
           });
         });
 
+        /* ---- 个股结合版：当前展开的这一只，行情头/五档/分时 5 秒刷新；收起即停 ---- */
+        setInterval(function () {
+          if (document.hidden) return;
+          instances.forEach(function (inst) {
+            if (inst.isStock && inst.open && inst.el.offsetParent !== null) {
+              loadQuote(inst);
+              if (inst.period.id === "trend") inst.refresh(true);
+            }
+          });
+        }, 5000);
+
         /* ---- 打开着的图自动更新（与大盘/股价同一节奏）；窗口尺寸变化重画 ---- */
         setInterval(function () {
           if (document.hidden) return;
@@ -4129,6 +4344,8 @@ window.RECORD = window.APP_DATA.record;
             instances.forEach(function (inst) { if (inst.open && inst.data) draw(inst); });
           }, 150);
         });
+        // 自选详情周期切换复用同一组件（裸图：只要周期图，不要重复行情头/五档）
+        window.__csCreateKline = createKline;
       })();
     </script>
     <script>
@@ -4581,6 +4798,7 @@ window.RECORD = window.APP_DATA.record;
           var first = kl.length ? kl[0][0] : "", last = kl.length ? kl[kl.length - 1][0] : "";
           bodyEl.innerHTML =
             chipsHtml(a, ctx) + missNoteHtml(a) +
+            '<div class="an-klq" id="an-klq"></div>' +
             '<section class="an-sec"><h3>K线 · 近 ' + kl.length + " 个交易日</h3>" +
             '<p class="an-note num">' + first + " 至 " + last + " · 日线，带 MA5 / MA10 / MA20 与成交量" +
             (a.lines && a.lines.holding_cost && !document.documentElement.classList.contains("cs-locked") ? "；金色虚线为持股成本线" : "") +
@@ -4619,6 +4837,16 @@ window.RECORD = window.APP_DATA.record;
             if (chart.hover != null) { chart.hover = null; drawChart(a); }
           });
           requestAnimationFrame(function () { drawChart(a); });
+          // 个股结合版（2026-12-17 用户定：但凡有股票的地方都要这样）：
+          // 详情顶部行情头+分时+五档+周期切换，与优选展开同一组件；下方近24日分析图保留
+          if (window.__anKlInst) window.__anKlInst.setOpen(false);
+          window.__anKlInst = null;
+          var anKlHost = document.getElementById("an-klq");
+          if (anKlHost && window.__csCreateKline) {
+            window.__anKlInst = window.__csCreateKline(a.name, code);
+            anKlHost.appendChild(window.__anKlInst.el);
+            window.__anKlInst.setOpen(true);
+          }
           if (typeof protectNoBreak === "function") protectNoBreak(overlay);
         }
 
@@ -4821,6 +5049,7 @@ window.RECORD = window.APP_DATA.record;
           isOpen = false;
           currentCode = null;
           chart = null;
+          if (window.__anKlInst) { window.__anKlInst.setOpen(false); window.__anKlInst = null; }
           overlay.hidden = true;
           document.body.style.overflow = document.getElementById("wd-overlay").hidden ? "" : "hidden";
           if (openerEl && document.contains(openerEl) && openerEl.focus) openerEl.focus();
@@ -5580,8 +5809,75 @@ window.RECORD = window.APP_DATA.record;
             msg.textContent = "分时待接入（腾讯、东财都没拉到）";
           });
         }
+        /* ---- 自选详情周期切换：分时=分时+五档，日K/周K/月K/60分/更多=整宽K线 ---- */
+        var WD_PERIODS = [
+          { id: "trend", label: "分时" }, { id: "day", label: "日K" },
+          { id: "week", label: "周K" }, { id: "month", label: "月K" }, { id: "m60", label: "60分" }
+        ];
+        var WD_MORE = [
+          { id: "m30", label: "30分" }, { id: "m15", label: "15分" }, { id: "m5", label: "5分" }
+        ];
+        var wdPeriod = "trend", wdKlInst = null, wdKlCode = null;
+        function wdSyncTabs() {
+          document.querySelectorAll("#wd-tabs .kl-tab[data-period]").forEach(function (b) {
+            var pid = b.getAttribute("data-period");
+            if (pid === "more") {
+              var inMore = WD_MORE.some(function (p) { return p.id === wdPeriod; });
+              b.setAttribute("aria-pressed", String(inMore));
+              var cur = WD_MORE.filter(function (p) { return p.id === wdPeriod; })[0];
+              b.textContent = inMore ? cur.label + " ▾" : "更多 ▾";
+            } else b.setAttribute("aria-pressed", String(pid === wdPeriod));
+          });
+        }
+        function wdSelectPeriod(pid) {
+          wdPeriod = pid;
+          wdSyncTabs();
+          var isTrend = pid === "trend";
+          $("wd-chartrow").style.display = isTrend ? "" : "none";
+          $("wd-kl").hidden = isTrend;
+          if (isTrend) {
+            if (wdKlInst) wdKlInst.setOpen(false);
+            drawWdTrend();
+            return;
+          }
+          if (!wd.code || !window.__csCreateKline) return;
+          if (!wdKlInst || wdKlCode !== wd.code) {
+            $("wd-kl").innerHTML = "";
+            wdKlInst = window.__csCreateKline(wd.name, wd.code, null, null, false, true);
+            wdKlCode = wd.code;
+            $("wd-kl").appendChild(wdKlInst.el);
+          }
+          wdKlInst.selectPeriod(pid);
+          wdKlInst.setOpen(true);
+        }
+        (function buildWdTabs() {
+          var host = $("wd-tabs");
+          if (!host) return;
+          function mk(per, parent) {
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "kl-tab"; b.textContent = per.label;
+            b.setAttribute("data-period", per.id);
+            b.setAttribute("aria-pressed", String(per.id === "trend"));
+            b.addEventListener("click", function () { wdSelectPeriod(per.id); });
+            parent.appendChild(b);
+          }
+          WD_PERIODS.forEach(function (p) { mk(p, host); });
+          var moreBtn = document.createElement("button");
+          moreBtn.type = "button"; moreBtn.className = "kl-tab"; moreBtn.textContent = "更多 ▾";
+          moreBtn.setAttribute("data-period", "more"); moreBtn.setAttribute("aria-pressed", "false");
+          host.appendChild(moreBtn);
+          var menu = document.createElement("div");
+          menu.className = "kl-more-menu";
+          WD_MORE.forEach(function (p) { mk(p, menu); });
+          host.appendChild(menu);
+          moreBtn.addEventListener("click", function (e) { e.stopPropagation(); menu.classList.toggle("show"); });
+          document.addEventListener("click", function () { menu.classList.remove("show"); });
+        })();
         function openWatchDetail(code, name) {
           wd.code = code; wd.name = nameOf(code, name); wd.quote = null; wd.trend = null;
+          wdPeriod = "trend"; wdKlInst = null; wdKlCode = null;
+          $("wd-kl").innerHTML = ""; $("wd-kl").hidden = true;
+          $("wd-chartrow").style.display = ""; wdSyncTabs();
           $("wd-title").innerHTML = esc(wd.name) + ' <span class="code num">' + code + "</span>";
           $("wd-sub").textContent = "行情加载中…";
           $("wd-price").textContent = "—"; $("wd-price").className = "v num flat";
@@ -5603,6 +5899,7 @@ window.RECORD = window.APP_DATA.record;
           if (!wd.code) return;
           if (!fromPop && window.__csNav && window.__csNav.backIfTop("wd")) return;
           wd.code = null;
+          if (wdKlInst) wdKlInst.setOpen(false);
           clearInterval(wd.timer); wd.timer = null;
           $("wd-overlay").hidden = true;
           document.body.style.overflow = $("analysis-overlay").hidden ? "" : "hidden";
