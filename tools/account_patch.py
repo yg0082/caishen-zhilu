@@ -538,11 +538,14 @@ JS41 = r"""
           if (!card) return;
           var ver = (typeof APP_VERSION !== "undefined" && APP_VERSION) ? String(APP_VERSION) : "4.2";
           function links(v) {
+            /* cs-race-v411 下载默认 CF/GitHub，联通云作备用（单机出口慢） */
             return {
-              apk: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".apk",
-              apkAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".apk",
-              exe: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".exe",
-              exeAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".exe"
+              apk: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".apk",
+              apkAlt: "https://github.com/yg0082/caishen-zhilu/releases/download/v" + v + "/caishen-zhilu-v" + v + ".apk",
+              apkCu: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".apk",
+              exe: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".exe",
+              exeAlt: "https://github.com/yg0082/caishen-zhilu/releases/download/v" + v + "/caishen-zhilu-v" + v + ".exe",
+              exeCu: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".exe"
             };
           }
           var u = links(ver);
@@ -553,9 +556,11 @@ JS41 = r"""
             '<div class="cs-dl-btns">' +
             '<a class="cs-dl-btn" id="cs-dl-apk" href="' + u.apk + '">下载手机APP（安卓 <span class="num">' + ver + "</span>）</a>" +
             '<a class="cs-dl-btn alt" id="cs-dl-exe" href="' + u.exe + '">下载电脑版（Windows <span class="num">' + ver + "</span>）</a></div>" +
-            '<p class="cs-dl-note">上面是国内线路，下载慢或打不开就用备用线路：' +
-            '<a id="cs-dl-apk-alt" href="' + u.apkAlt + '">手机APP备用</a> · ' +
-            '<a id="cs-dl-exe-alt" href="' + u.exeAlt + '">电脑版备用</a>。' +
+            '<p class="cs-dl-note">上面走 CF 线路，下载慢或打不开就用备用线路：' +
+            '<a id="cs-dl-apk-alt" href="' + u.apkAlt + '">手机APP备用（GitHub）</a> · ' +
+            '<a id="cs-dl-exe-alt" href="' + u.exeAlt + '">电脑版备用（GitHub）</a> · ' +
+            '<a id="cs-dl-apk-cu" href="' + u.apkCu + '">手机APP国内备用</a> · ' +
+            '<a id="cs-dl-exe-cu" href="' + u.exeCu + '">电脑版国内备用</a>。' +
             "电脑版没做代码签名，Windows 第一次安装可能弹提示，点「更多信息 → 仍要运行」即可。</p>";
           card.insertAdjacentElement("afterend", div);
           fetch("https://caishen.yanggang.eu.org/version.json?t=" + Date.now())
@@ -573,6 +578,8 @@ JS41 = r"""
                 var n = links(String(j.version));
                 $("cs-dl-apk").href = n.apk; $("cs-dl-exe").href = n.exe;
                 $("cs-dl-apk-alt").href = n.apkAlt; $("cs-dl-exe-alt").href = n.exeAlt;
+                if ($("cs-dl-apk-cu")) $("cs-dl-apk-cu").href = n.apkCu;
+                if ($("cs-dl-exe-cu")) $("cs-dl-exe-cu").href = n.exeCu;
                 div.querySelectorAll(".num").forEach(function (s) { s.textContent = String(j.version); });
               }
             }).catch(function () {});
@@ -825,14 +832,72 @@ def _apply_v48(html):
     return html
 
 
-def apply_account_patch(html, version="4.10"):
+
+def _apply_v411(html):
+    """4.11 增量：下载竞速顺序（幂等）。存量页把 dlUrls/下载卡从
+    联通云优先改成 CF/GitHub 默认、联通云备用，APK 壳内三线竞速；
+    数据加载器竞速在 adapt_index LOADER（refresh_embedded 每日同步）。"""
+    if "cs-race-v411" in html:
+        for needle in ("downloadApk3", "apkCu", "exeCu"):
+            if needle not in html:
+                raise SystemExit("account_patch failed: 已有 4.11 标记但缺 %s" % needle)
+        return html
+    reps = [
+        ('              primary: "http://59.80.20.126:8080/releases/" + name,\n'
+         '              fallback: "https://caishen.yanggang.eu.org/releases/" + name',
+         '              primary: "https://caishen.yanggang.eu.org/releases/" + name,\n'
+         '              fallback: "https://github.com/yg0082/caishen-zhilu/releases/download/v" + latest + "/" + name,\n'
+         '              third: "http://59.80.20.126:8080/releases/" + name'),
+        ('              window.Android.downloadApk(u.primary, u.fallback, u.name);',
+         '              if (typeof window.Android.downloadApk3 === "function") {\n'
+         '                window.Android.downloadApk3(u.primary, u.fallback, u.third, u.name);\n'
+         '              } else {\n'
+         '                window.Android.downloadApk(u.primary, u.fallback, u.name);\n'
+         '              }'),
+    ]
+    reps.append(('msg.innerHTML = \'<a href="http://59.80.20.126:8080/releases/caishen-zhilu-v\' +',
+                 'msg.innerHTML = \'<a href="https://caishen.yanggang.eu.org/releases/caishen-zhilu-v\' +'))
+    # 下载卡存量页：联通云优先 -> CF/GitHub 默认、联通云备用
+    card_reps = [
+        ('apk: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".apk",\n'
+         '              apkAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".apk",\n'
+         '              exe: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".exe",\n'
+         '              exeAlt: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".exe"',
+         'apk: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".apk",\n'
+         '              apkAlt: "https://github.com/yg0082/caishen-zhilu/releases/download/v" + v + "/caishen-zhilu-v" + v + ".apk",\n'
+         '              apkCu: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".apk",\n'
+         '              exe: "https://caishen.yanggang.eu.org/releases/caishen-zhilu-v" + v + ".exe",\n'
+         '              exeAlt: "https://github.com/yg0082/caishen-zhilu/releases/download/v" + v + "/caishen-zhilu-v" + v + ".exe",\n'
+         '              exeCu: "http://59.80.20.126:8080/releases/caishen-zhilu-v" + v + ".exe"'),
+        ("上面是国内线路，下载慢或打不开就用备用线路：",
+         "上面走 CF 线路，下载慢或打不开就用备用线路："),
+        ('$("cs-dl-apk-alt").href = n.apkAlt; $("cs-dl-exe-alt").href = n.exeAlt;',
+         '$("cs-dl-apk-alt").href = n.apkAlt; $("cs-dl-exe-alt").href = n.exeAlt;\n'
+         '                if ($("cs-dl-apk-cu")) $("cs-dl-apk-cu").href = n.apkCu;\n'
+         '                if ($("cs-dl-exe-cu")) $("cs-dl-exe-cu").href = n.exeCu;'),
+    ]
+    for old_c, new_c in card_reps:
+        if new_c in html:
+            continue
+        html = _once(html, old_c, new_c, "4.11 下载卡顺序")
+    for old, new in reps:
+        html = _once(html, old, new, "4.11 下载竞速")
+    html = html.replace("function dlUrls(latest) {",
+                        "function dlUrls(latest) { /* cs-race-v411 */", 1)
+    for needle in ("cs-race-v411", "downloadApk3"):
+        if needle not in html:
+            raise SystemExit("account_patch failed: 4.11 升级后缺 %s" % needle)
+    return html
+
+
+def apply_account_patch(html, version="4.11"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))
+        return _apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -875,12 +940,12 @@ def apply_account_patch(html, version="4.10"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))
+    return _apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.10"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.11"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
