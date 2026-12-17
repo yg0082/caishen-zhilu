@@ -544,8 +544,11 @@ def main():
         html = replace_once(html, "var %s = " % name, "var %s = window.%s || " % (name, name), "var %s" % name)
 
     # 4. 静态内容钩子
-    html = replace_once(html, '<div class="n num">3,002&nbsp;只</div>',
-                        '<div class="n num" data-count="universe">3,002&nbsp;只</div>', "universe count")
+    # universe 数字跟当日数据走（3,002/3,025…），锚点只认结构不认数字
+    html, _n = re.subn(r'<div class="n num">([\d,]+&nbsp;只)</div>',
+                       r'<div class="n num" data-count="universe">\1</div>', html, count=1)
+    if _n != 1:
+        raise SystemExit("adapt failed: universe count 出现 %d 次" % _n)
     html = replace_once(html, '<div class="n num">30&nbsp;只</div><div class="l">候选股</div>',
                         '<div class="n num" data-count="candidates">30&nbsp;只</div><div class="l">候选股</div>', "candidates count")
     # 决策准确率统计格: 数值跟模型走 (MODEL_ACC), 锚点只认结构不认数字
@@ -616,6 +619,12 @@ def main():
         raise SystemExit(
             "adapt failed: 成品含裸 %s（%d 处），缺失值必须写 null"
             % (bad[0], len(bad)))
+
+    # 个股结合版防回退（2026-12-17 用户定：但凡有股票的地方都要行情头+分时+五档+周期K，
+    # 指数除外）：空间导出若退回纯K线，adapt 直接失败，不许静默同步旧版式。
+    for _mark in ["klq-head", "klq-book", "loadQuote", "isIndex: true"]:
+        if _mark not in html:
+            raise SystemExit("adapt failed: 个股结合版标记缺失 %s，空间导出已退回纯K线" % _mark)
 
     with open(out, "w", encoding="utf-8") as f:
         f.write(html)
