@@ -667,6 +667,15 @@ def main():
         if _mark not in html:
             raise SystemExit("adapt failed: 个股结合版标记缺失 %s，空间导出已退回纯K线" % _mark)
 
+    # 买卖记录简洁记录卡防回退（2026-12-21 用户定 4.13）：每个数字只出现
+    # 一次，空间导出若退回上下重复的旧记录，adapt 直接失败。
+    if "trade-hist-row" in html:
+        if "cs-hist-v413" not in html or "trade-hist-card" not in html:
+            raise SystemExit("adapt failed: 买卖记录缺 4.13 简洁记录卡标记")
+        for _dup in ("剩余含费成本", "histDetail", "盈亏见卖出记录"):
+            if _dup in html:
+                raise SystemExit("adapt failed: 买卖记录重复字段残留 %s" % _dup)
+
     with open(out, "w", encoding="utf-8") as f:
         f.write(html)
     print("wrote %s (%d bytes) from %s" % (out, len(html.encode("utf-8")), export))
