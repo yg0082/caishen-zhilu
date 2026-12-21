@@ -7504,7 +7504,7 @@ function setAvatar(val) {
             '<div class="s">' + (sells.length ? wins + " 胜 / " + sells.length + " 笔" : "还没有卖出记录") + "</div></div>" +
             '<div class="trade-cell"><div class="l">最大回撤</div><div class="v ' + (maxDD > 0 ? "down" : "") + '">' +
             (maxDD > 0 ? "−" + maxDD.toFixed(2) + "%" : "0.00%") + "</div>" +
-            '<div class="s">从最高点跌过最惨的一次</div></div></div>";
+            '<div class="s">从最高点跌过最惨的一次</div></div></div>';
           // 收益曲线：我的模拟 vs 上证指数（同起点归一）
           var pts = TRADE.equity.slice();
           var today = bjDateStr();
