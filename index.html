@@ -1406,6 +1406,14 @@
         display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline;
         padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px;
       }
+      /* 买卖记录整行可点进个股详情（2026-12-21 用户追加） */
+      button.trade-hist-row.stock-open {
+        width: 100%; background: none; border: none; border-bottom: 1px dashed var(--line);
+        color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+      }
+      button.trade-hist-row.stock-open .nm {
+        text-decoration: underline dotted rgba(248,81,73,.7) 1.5px; text-underline-offset: 4px;
+      }
       .trade-hist-row:last-child { border-bottom: none; }
       .trade-hist-side { font-size: 12.5px; font-weight: 800; border-radius: 5px; padding: 2px 9px; white-space: nowrap; }
       .trade-hist-side.buy { background: var(--up-soft); color: var(--up); }
@@ -7515,7 +7523,8 @@ function setAvatar(val) {
           } else {
             html += '<div class="trade-hist num">' + TRADE.trades.slice().reverse().map(function (t) {
               var buy = t.side === "buy";
-              return '<div class="trade-hist-row">' +
+              return '<button type="button" class="trade-hist-row stock-open" data-analysis-code="' + t.code +
+                '" data-stock-name="' + esc(t.name) + '" title="打开' + esc(t.name) + '个股详情">' +
                 '<span class="trade-hist-side ' + t.side + '">' + (buy ? "买入" : "卖出") + "</span>" +
                 '<span class="trade-hist-main"><span class="nm">' + esc(t.name) + '</span> <span class="dim">' + t.code + "</span>" +
                 '<span class="sub">' + t.date.slice(5) + " " + (t.time || "") + " · " + t.qty.toLocaleString("en-US") +
@@ -7523,7 +7532,7 @@ function setAvatar(val) {
                 '<span class="trade-hist-amt">' + fmtMoney(t.amount) +
                 (buy ? "<small>含费 " + fmtMoney(t.amount + t.fee) + "</small>"
                      : '<small class="' + dirOf(t.realized) + '">盈亏 ' + fmtSignedMoney(t.realized) + "</small>") +
-                "</span></div>";
+                "</span></button>";
             }).join("") + "</div>";
           }
           host.innerHTML = html;
