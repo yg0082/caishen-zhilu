@@ -1,4 +1,4 @@
-// caishen-zhilu-proxy: 网页版反代 GitHub Pages + /api/* 账号接口（2026-12-13 4.0，4.1 头像同步）
+// caishen-zhilu-proxy: 网页版反代 GitHub Pages + /api/* 账号接口（2026-12-13 4.0，4.1 头像同步，4.12 模拟交易云同步）
 // 账号数据存 D1（绑定 DB）：密码/同步码 PBKDF2 加盐哈希，token 只存哈希。
 const ITER = 100000;
 const SYNC_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -52,6 +52,22 @@ function cleanWatch(w) {
   return out;
 }
 
+function cleanTrade(tr) {
+  if (tr === undefined) return undefined; // 旧客户端不传：保留云端原值
+  if (!tr || typeof tr !== 'object' || Array.isArray(tr)) return null;
+  if (typeof tr.cash !== 'number' || !isFinite(tr.cash)) return null;
+  if (!tr.positions || typeof tr.positions !== 'object' || Array.isArray(tr.positions)) return null;
+  if (!Array.isArray(tr.trades) || tr.trades.length > 5000) return null;
+  if (tr.equity !== undefined && !Array.isArray(tr.equity)) return null;
+  const s = JSON.stringify(tr);
+  if (s.length > 262144) return null;
+  return JSON.parse(s);
+}
+function tradeOf(rec) {
+  try { return rec && rec.trade_json ? JSON.parse(rec.trade_json) : null; }
+  catch (e) { return null; }
+}
+
 let tablesReady = false;
 async function ensureTables(DB) {
   if (tablesReady) return;
@@ -60,12 +76,15 @@ async function ensureTables(DB) {
       username TEXT NOT NULL, username_lower TEXT PRIMARY KEY,
       pw_hash TEXT NOT NULL, sync_hash TEXT NOT NULL,
       watch_json TEXT NOT NULL DEFAULT '[]', settings_json TEXT NOT NULL DEFAULT '{}',
+      trade_json TEXT NOT NULL DEFAULT 'null',
       updated_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`),
     DB.prepare(`CREATE TABLE IF NOT EXISTS tokens(
       token_hash TEXT PRIMARY KEY, username_lower TEXT NOT NULL, expires_at INTEGER NOT NULL)`),
     DB.prepare(`CREATE TABLE IF NOT EXISTS fails(
       k TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0)`)
   ]);
+  try { await DB.prepare("ALTER TABLE users ADD COLUMN trade_json TEXT NOT NULL DEFAULT 'null'").run(); }
+  catch (e) { /* 列已存在 */ }
   tablesReady = true;
 }
 
@@ -128,7 +147,7 @@ async function handleApi(request, env, url) {
                 await hashSecret(normSync(syncCode)), Date.now()).run();
       } catch (e) { return err(409, '这个用户名已被注册，换一个或直接登录'); }
       return jsonResp(200, { ok: true, username, token: await issueToken(uname),
-                             sync_code: syncCode, watch: [], settings: {} });
+                             sync_code: syncCode, watch: [], settings: {}, trade: null });
     }
     const rec = await userRow(uname);
     if (route === '/api/login') {
@@ -137,7 +156,8 @@ async function handleApi(request, env, url) {
       }
       await DB.prepare('DELETE FROM fails WHERE k=?').bind(`${ip}:${uname}`).run();
       return jsonResp(200, { ok: true, username: rec.username, token: await issueToken(uname),
-                             watch: JSON.parse(rec.watch_json), settings: JSON.parse(rec.settings_json) });
+                             watch: JSON.parse(rec.watch_json), settings: JSON.parse(rec.settings_json),
+                             trade: tradeOf(rec) });
     }
     const newPassword = String(data.new_password || '');
     if (newPassword.length < 6 || newPassword.length > 64) return err(400, '新密码至少 6 位');
@@ -149,7 +169,8 @@ async function handleApi(request, env, url) {
       .bind(await hashSecret(newPassword), uname).run();
     await DB.prepare('DELETE FROM tokens WHERE username_lower=?').bind(uname).run();
     return jsonResp(200, { ok: true, username: rec.username, token: await issueToken(uname),
-                           watch: JSON.parse(rec.watch_json), settings: JSON.parse(rec.settings_json) });
+                           watch: JSON.parse(rec.watch_json), settings: JSON.parse(rec.settings_json),
+                             trade: tradeOf(rec) });
   }
 
   // 以下接口都要登录
@@ -166,7 +187,8 @@ async function handleApi(request, env, url) {
   }
   if (route === '/api/sync_get') {
     return jsonResp(200, { ok: true, username: rec.username, watch: JSON.parse(rec.watch_json),
-                           settings: JSON.parse(rec.settings_json), updated_at: rec.updated_at });
+                           settings: JSON.parse(rec.settings_json), trade: tradeOf(rec),
+                           updated_at: rec.updated_at });
   }
   if (route === '/api/sync_put') {
     const watch = cleanWatch(data.watch);
@@ -178,10 +200,16 @@ async function handleApi(request, env, url) {
         (typeof av === 'string' && av.startsWith('data:image/jpeg;base64,') && av.length <= 65536);
       if (!okAvatar) settings = null;
     }
-    if (!watch || !settings) return err(400, '同步数据格式不对');
+    const trade = cleanTrade(data.trade);
+    if (!watch || !settings || trade === null) return err(400, '同步数据格式不对');
     const now = Date.now();
-    await DB.prepare('UPDATE users SET watch_json=?,settings_json=?,updated_at=? WHERE username_lower=?')
-      .bind(JSON.stringify(watch), JSON.stringify(settings), now, uname).run();
+    if (trade === undefined) {
+      await DB.prepare('UPDATE users SET watch_json=?,settings_json=?,updated_at=? WHERE username_lower=?')
+        .bind(JSON.stringify(watch), JSON.stringify(settings), now, uname).run();
+    } else {
+      await DB.prepare('UPDATE users SET watch_json=?,settings_json=?,trade_json=?,updated_at=? WHERE username_lower=?')
+        .bind(JSON.stringify(watch), JSON.stringify(settings), JSON.stringify(trade), now, uname).run();
+    }
     return jsonResp(200, { ok: true, updated_at: now });
   }
   if (route === '/api/change_password') {
