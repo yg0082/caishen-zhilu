@@ -2583,6 +2583,7 @@ window.RECORD = window.APP_DATA.record;
             <div class="an-sub num" id="an-sub">—</div>
           </div>
           <button type="button" class="wd-fav trade-buy-btn" id="an-trade">模拟买入</button>
+          <button type="button" class="wd-fav" id="an-fav">＋自选</button>
           <button type="button" class="an-close" id="an-close" aria-label="关闭深度分析">×</button>
         </div>
         <div class="an-body" id="an-body"></div>
@@ -5297,13 +5298,23 @@ window.RECORD = window.APP_DATA.record;
           }
         });
 
+        function syncAnFav() {
+          var b = document.getElementById("an-fav");
+          if (!b || !currentCode) return;
+          var on = window.__csIsWatch ? window.__csIsWatch(currentCode) : false;
+          b.textContent = on ? "已自选 ✓" : "＋自选";
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-label", on ? "把当前个股移出自选" : "把当前个股加入自选");
+        }
+        window.__csSyncAnFav = syncAnFav;
         function openAnalysis(code, opener, meta) {
           meta = meta || {};
-          if (isOpen && currentCode === code) return;
+          if (isOpen && currentCode === code) { syncAnFav(); return; }
           var wasOpen = isOpen;
           currentCode = code;
           currentMeta = meta;
           overlay.hidden = false;
+          syncAnFav();
           try {
             if (ANALYSIS[code] && ANALYSIS[code].kline && ANALYSIS[code].kline.length)
               render(code, ANALYSIS[code], meta.ctx);
@@ -5334,6 +5345,13 @@ window.RECORD = window.APP_DATA.record;
 
         document.getElementById("an-back").addEventListener("click", function () { closeAnalysis(false); });
         document.getElementById("an-close").addEventListener("click", function () { closeAnalysis(false); });
+        document.getElementById("an-fav").addEventListener("click", function () {
+          if (!currentCode || !window.__csToggleWatch) return;
+          var nm = (currentMeta && currentMeta.name) ||
+            (ANALYSIS[currentCode] && ANALYSIS[currentCode].name) || currentCode;
+          window.__csToggleWatch(currentCode, nm);
+          syncAnFav();
+        });
         overlay.addEventListener("click", function (e) {
           if (e.target === overlay) closeAnalysis(false);
         });
@@ -5581,7 +5599,12 @@ window.RECORD = window.APP_DATA.record;
           saveWatch(); syncFavButtons();
           if (currentPage === "watch") { renderWatch(); refreshWatchQuotes(); }
           syncWdFav();
+          if (window.__csSyncAnFav) window.__csSyncAnFav();
         }
+        /* 个股详情自选按钮钩子（2026-12-21 用户追加）：详情层与自选层
+           不在同一闭包，经 window 钩子共用同一份自选数据与云同步。 */
+        window.__csIsWatch = function (code) { return watchIndex(code) >= 0; };
+        window.__csToggleWatch = function (code, name) { toggleWatch(code, name); };
         function renderWatch() {
           var listEl = $("wl-list"), emptyEl = $("wl-empty");
           emptyEl.hidden = watchList.length > 0;
