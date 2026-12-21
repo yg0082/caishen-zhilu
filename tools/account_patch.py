@@ -890,14 +890,27 @@ def _apply_v411(html):
     return html
 
 
-def apply_account_patch(html, version="4.12"):
+
+def _apply_v413(html):
+    """4.13 防回退：战绩买卖记录一份简洁记录卡（2026-12-21 用户定
+    「上面有了的下面就不要显示」），每个数字只出现一次。页面带模拟交易
+    记录时必须有 cs-hist-v413 新标记，且不得带回重复字段。"""
+    if "trade-hist-row" in html:
+        if "cs-hist-v413" not in html or "trade-hist-card" not in html:
+            raise SystemExit("account_patch failed: 买卖记录缺 4.13 简洁记录卡标记")
+        for dup in ("剩余含费成本", "histDetail", "盈亏见卖出记录"):
+            if dup in html:
+                raise SystemExit("account_patch failed: 买卖记录重复字段残留 %s" % dup)
+    return html
+
+def apply_account_patch(html, version="4.13"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))
+        return _apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -940,12 +953,12 @@ def apply_account_patch(html, version="4.12"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))
+    return _apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.12"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.13"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
