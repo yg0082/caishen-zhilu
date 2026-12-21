@@ -1411,11 +1411,21 @@
         width: 100%; background: none; border: none; border-bottom: 1px dashed var(--line);
         color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
       }
+      /* 买卖记录一份简洁记录卡（2026-12-21 用户定 4.13）：每个数字只出现一次，
+         标题行右侧只放盈亏、明细两列对账，手机不挤不竖排、元不孤行。 */
       .trade-hist-detail {
-        grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px;
-        font-size: 12.5px; color: var(--ink-2); padding: 2px 0 4px;
+        grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 3px 14px; font-size: 12.5px; color: var(--ink-2); padding: 2px 0 4px;
       }
-      .trade-hist-detail b { color: var(--ink); font-weight: 600; }
+      .trade-hist-detail > span { min-width: 0; white-space: nowrap; }
+      .trade-hist-detail b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+      .trade-hist-amt.sold { color: var(--ink-3); font-size: 13px; font-weight: 700; }
+      .trade-hist-amt.up { color: var(--up); } .trade-hist-amt.down { color: var(--down); }
+      .trade-hist-amt.up small, .trade-hist-amt.down small { color: inherit; }
+      @media (max-width: 380px) {
+        .trade-hist-row { gap: 4px 8px; }
+        .trade-hist-detail { font-size: 12px; gap: 3px 8px; }
+      }
       .trade-hist-detail .up { color: var(--up); } .trade-hist-detail .down { color: var(--down); }
       button.trade-hist-row.stock-open .nm {
         text-decoration: underline dotted rgba(248,81,73,.7) 1.5px; text-underline-offset: 4px;
@@ -2698,7 +2708,7 @@ window.RECORD = window.APP_DATA.record;
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "4.12";
+      var APP_VERSION = "4.13";
 
       // 全部可买股 3,008 只（2026-12-18，沪深主板、非ST、非当日涨停），已按模型概率从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -7569,7 +7579,7 @@ function setAvatar(val) {
                   wDays += take * Math.max(0, Math.round(
                     (Date.parse(t.date) - Date.parse(lot.date)) / 86400000));
                   lot.left -= take; need -= take;
-                  if (!lot.left) q.shift();
+                  if (!lot.left) { histInfo[lot.idx].soldDate = t.date; q.shift(); }
                 }
                 histInfo[idx] = { cost: cost, buyDates: buyDates,
                   holdDays: got ? Math.round(wDays / got) : null,
@@ -7579,67 +7589,85 @@ function setAvatar(val) {
             Object.keys(lotQ).forEach(function (code) {
               lotQ[code].forEach(function (lot) { histInfo[lot.idx].left = lot.left; });
             });
-            function histDetail(t, info) {
-              var rows = [];
-              function row(l, v, cls) {
-                rows.push('<span>' + l + ' <b' + (cls ? ' class="' + cls + '"' : "") + '>' + v + "</b></span>");
+            /* 买卖记录简洁记录卡 cs-hist-v413（2026-12-21 用户定）：
+               上面有了的下面不再显示、下面有了的上面不再显示，每个数字只出现一次。
+               标题行=徽标+股名代码+右侧盈亏（已全部卖出的买入只写已卖出）；
+               一行时间·状态；两列明细对账。扣费后口径与持仓卡一致。 */
+            function histCard(t, info) {
+              var buy = t.side === "buy";
+              var rows = [], pnlHtml = "", status = "";
+              function row(l, v) {
+                rows.push("<span>" + l + " <b>" + v + "</b></span>");
               }
-              if (t.side === "buy") {
-                row("买入价", t.price.toFixed(2) + " 元");
-                row("股数", t.qty.toLocaleString("en-US") + " 股");
-                row("买入金额", fmtMoney(t.amount) + " 元");
-                row("买入费用", fmtMoney(t.fee) + " 元");
-                row("合计支出", fmtMoney(t.amount + t.fee) + " 元");
+              function pnlCell(label, pnl, baseAmt) {
+                return '<span class="trade-hist-amt ' + dirOf(pnl) + '">' +
+                  fmtSignedMoney(pnl) + " 元<small>" + label + " " +
+                  fmtPct(baseAmt ? pnl / baseAmt * 100 : 0) + "</small></span>";
+              }
+              var when = t.date.slice(5) + (t.time ? " " + t.time : "");
+              if (buy) {
                 var left = info.left != null ? info.left : 0;
+                row("买入价", t.price.toFixed(2) + " 元 × " +
+                  t.qty.toLocaleString("en-US") + " 股");
+                row("买入金额", fmtMoney(t.amount) + " 元");
+                row("费用", fmtMoney(t.fee) + " 元");
+                row("合计支出", fmtMoney(t.amount + t.fee) + " 元");
                 if (left > 0) {
-                  var q = quoteOf(t.code);
-                  var live = !!tradeQuotes[t.code];
-                  if (q) {
-                    var costLeft = left * (t.amount + t.fee) / t.qty;
-                    var mv = left * q.price, pnl = mv - costLeft;
-                    row(live ? "现价" : "收盘价", q.price.toFixed(2) + " 元");
-                    row("持有中", left.toLocaleString("en-US") + " 股 · 市值 " + fmtMoney(mv) + " 元");
-                    row("浮动盈亏", fmtSignedMoney(pnl) + " 元 · " +
-                      fmtPct(costLeft ? pnl / costLeft * 100 : 0), dirOf(pnl));
-                  } else row("持有中", left.toLocaleString("en-US") + " 股");
                   var hd = Math.max(0, Math.round(
                     (Date.parse(bjDateStr()) - Date.parse(t.date)) / 86400000));
-                  row("已持有", hd + " 天");
+                  status = (left < t.qty
+                    ? "持有中剩余 " + left.toLocaleString("en-US") + " 股"
+                    : "持有中") + " · 持有 " + hd + " 天";
+                  var q = quoteOf(t.code);
+                  if (q) {
+                    var costLeft = left * (t.amount + t.fee) / t.qty;
+                    var mv = left * q.price;
+                    row(tradeQuotes[t.code] ? "现价" : "收盘价",
+                      q.price.toFixed(2) + " 元");
+                    row("持仓市值", fmtMoney(mv) + " 元");
+                    pnlHtml = pnlCell("浮动", mv - costLeft, costLeft);
+                  } else {
+                    pnlHtml = '<span class="trade-hist-amt sold">—</span>';
+                  }
                 } else {
-                  row("状态", "已全部卖出（盈亏见卖出记录）");
+                  var sd = info.soldDate || t.date;
+                  var hd2 = Math.max(0, Math.round(
+                    (Date.parse(sd) - Date.parse(t.date)) / 86400000));
+                  status = "已卖出 · 持有 " + hd2 + " 天";
+                  pnlHtml = '<span class="trade-hist-amt sold">已卖出</span>';
                 }
               } else {
                 var net = t.amount - t.fee - (t.tax || 0);
-                row("卖出价", t.price.toFixed(2) + " 元");
-                if (info.buyAvg != null) row("买入均价（含费）", info.buyAvg.toFixed(2) + " 元");
-                row("股数", t.qty.toLocaleString("en-US") + " 股");
+                row("卖出价", t.price.toFixed(2) + " 元 × " +
+                  t.qty.toLocaleString("en-US") + " 股");
                 row("卖出金额", fmtMoney(t.amount) + " 元");
-                row("卖出费用", fmtMoney(t.fee + (t.tax || 0)) + " 元");
+                row("卖出费用（含税）", fmtMoney(t.fee + (t.tax || 0)) + " 元");
                 row("实际到手", fmtMoney(net) + " 元");
-                if (info.cost) row("买入成本（含费）", fmtMoney(info.cost) + " 元");
-                row("已实现盈亏", fmtSignedMoney(t.realized) + " 元 · " +
-                  fmtPct(info.cost ? t.realized / info.cost * 100 : 0), dirOf(t.realized));
-                if (info.buyDates && info.buyDates.length)
-                  row("买入日期", info.buyDates.map(function (d) { return d.slice(5); }).join("、"));
-                if (info.holdDays != null) row("持有", info.holdDays + " 天");
+                if (info.buyAvg != null) {
+                  row("买入均价（含费）", info.buyAvg.toFixed(2) + " 元");
+                  row("买入成本", fmtMoney(info.cost) + " 元");
+                }
+                status = "已卖出" +
+                  (info.holdDays != null ? " · 持有 " + info.holdDays + " 天" : "") +
+                  (info.buyDates && info.buyDates.length
+                    ? " · 买入 " + info.buyDates.map(function (d) {
+                        return d.slice(5); }).join("、") : "");
+                pnlHtml = pnlCell("已实现", t.realized, info.cost);
               }
-              return '<span class="trade-hist-detail">' + rows.join("") + "</span>";
+              return '<button type="button" class="trade-hist-row stock-open trade-hist-card" data-analysis-code="' + t.code +
+                '" data-stock-name="' + esc(t.name) + '" title="打开' + esc(t.name) + '个股详情">' +
+                '<span class="trade-hist-side ' + t.side + '">' + (buy ? "买入" : "卖出") + "</span>" +
+                '<span class="trade-hist-main"><span class="nm">' + esc(t.name) +
+                '</span> <span class="dim">' + t.code + "</span>" +
+                '<span class="sub">' + when + " · " + status + "</span></span>" +
+                pnlHtml +
+                '<span class="trade-hist-detail">' + rows.join("") + "</span></button>";
             }
             html += '<div class="trade-hist num">' + TRADE.trades.map(function (t, idx) {
               return { t: t, info: histInfo[idx] };
             }).reverse().map(function (x) {
-              var t = x.t, buy = t.side === "buy";
-              return '<button type="button" class="trade-hist-row stock-open" data-analysis-code="' + t.code +
-                '" data-stock-name="' + esc(t.name) + '" title="打开' + esc(t.name) + '个股详情">' +
-                '<span class="trade-hist-side ' + t.side + '">' + (buy ? "买入" : "卖出") + "</span>" +
-                '<span class="trade-hist-main"><span class="nm">' + esc(t.name) + '</span> <span class="dim">' + t.code + "</span>" +
-                '<span class="sub">' + t.date.slice(5) + " " + (t.time || "") + " · " + t.qty.toLocaleString("en-US") +
-                " 股 @ " + t.price.toFixed(2) + " · 费用 " + fmtMoney(t.fee + (t.tax || 0)) + "</span></span>" +
-                '<span class="trade-hist-amt">' + fmtMoney(t.amount) +
-                (buy ? "<small>含费 " + fmtMoney(t.amount + t.fee) + "</small>"
-                     : '<small class="' + dirOf(t.realized) + '">盈亏 ' + fmtSignedMoney(t.realized) + "</small>") +
-                "</span>" + histDetail(t, x.info) + "</button>";
-}).join("") + "</div>";
+              return histCard(x.t, x.info);
+            }).join("") + "</div>";
           }
           host.innerHTML = html;
           var go = $("rec-trade-go");
