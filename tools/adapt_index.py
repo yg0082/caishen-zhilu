@@ -337,14 +337,44 @@ LOADER = r"""    <script>
         urls.push('https://caishen.yanggang.eu.org/data/app-data.js?t=' + Date.now());
         urls.push('https://yg0082.github.io/caishen-zhilu/data/app-data.js?t=' + Date.now());
         var confirmed = false, settled = 0, applied = false;
+        /* 红条按交易日判断（2026-12-21 用户定，4.12）：应有日期=最近一个
+           已过 21:00 更新点的交易日。盘中/21:00 前显示上一交易日数据是
+           正常状态，三线路没确认成功也不红条误报；只有当前数据比应有
+           日期旧（真旧，或交易日 21:00 后仍无当日数据）才红条。
+           节假日表每年更新一次；表外临时休市最多误报一天，真旧必报。 */
+        function expectedDataDate(nowMs) {
+          var HOLIDAYS = {
+            '20260101':1,'20260102':1,'20260216':1,'20260217':1,'20260218':1,'20260219':1,'20260220':1,'20260223':1,
+            '20260406':1,'20260501':1,'20260504':1,'20260505':1,'20260619':1,'20260925':1,
+            '20261001':1,'20261002':1,'20261005':1,'20261006':1,'20261007':1,
+            '20270101':1,'20270205':1,'20270208':1,'20270209':1,'20270210':1,'20270211':1,'20270212':1,
+            '20270405':1,'20270503':1,'20270504':1,'20270505':1,'20270609':1,'20270915':1,
+            '20271001':1,'20271004':1,'20271005':1,'20271006':1,'20271007':1
+          };
+          var bj = new Date((nowMs || Date.now()) + 8 * 3600000);
+          var d = new Date(Date.UTC(bj.getUTCFullYear(), bj.getUTCMonth(), bj.getUTCDate()));
+          if (bj.getUTCHours() < 21) d.setUTCDate(d.getUTCDate() - 1);
+          function fmt(x) {
+            function p(n) { return (n < 10 ? '0' : '') + n; }
+            return '' + x.getUTCFullYear() + p(x.getUTCMonth() + 1) + p(x.getUTCDate());
+          }
+          for (var i = 0; i < 15; i++) {
+            var wd = d.getUTCDay();
+            if (wd >= 1 && wd <= 5 && !HOLIDAYS[fmt(d)]) return fmt(d);
+            d.setUTCDate(d.getUTCDate() - 1);
+          }
+          return fmt(d);
+        }
         function staleWarn() {
           if (confirmed || applied) return;
+          if (base && base >= expectedDataDate()) return; /* 已是应有日期，不误报 */
           try {
             if (document.getElementById('cs-stale-warn')) return;
             var b = document.createElement('div');
             b.id = 'cs-stale-warn';
             b.textContent = '数据未更新到最新，当前显示 ' + (base || '未知日期') + ' 数据，请检查网络后重开';
-            b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b91c1c;color:#fff;font-size:14px;padding:10px 14px;text-align:center';
+            /* z-index 57：主页照常警告，低于详情弹窗（58/60），不盖返回/关闭 */
+            b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:57;background:#b91c1c;color:#fff;font-size:14px;padding:10px 14px;text-align:center';
             document.body.appendChild(b);
           } catch (e) {}
         }
