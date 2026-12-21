@@ -6,18 +6,6 @@
 - 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.13/caishen-zhilu-v4.13.apk
 - 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.13/caishen-zhilu-v4.13.exe
 
-下载（4.5）：
-- 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.5/caishen-zhilu-v4.5.apk
-- 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.5/caishen-zhilu-v4.5.exe
-
-下载（4.4）：
-- 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.4/caishen-zhilu-v4.4.apk
-- 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.4/caishen-zhilu-v4.4.exe
-
-下载（4.3）：
-- 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.3/caishen-zhilu-v4.3.apk
-- 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.3/caishen-zhilu-v4.3.exe
-
 财神指路由
 Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 电脑版 APP组成
 
