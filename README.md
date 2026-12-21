@@ -2,6 +2,10 @@
 
 网页版：https://caishen.yanggang.eu.org/
 
+下载（4.13）：
+- 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.13/caishen-zhilu-v4.13.apk
+- 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.13/caishen-zhilu-v4.13.exe
+
 下载（4.5）：
 - 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.5/caishen-zhilu-v4.5.apk
 - 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.5/caishen-zhilu-v4.5.exe
