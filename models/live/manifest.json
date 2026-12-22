@@ -1,22 +1,22 @@
 {
   "version": "v6_holders",
-  "trained_at": "2026-12-21 16:31:50",
-  "cutoff": "2026-12-18",
+  "trained_at": "2026-12-22 19:03:43",
+  "cutoff": "2026-12-21",
   "n_features": 379,
   "incremental_dates": [],
-  "github_commit": "7f8f5f0b95c2ded64125b3ba78ffae56a3bed3e7",
+  "github_commit": "ccabbd88de6d5b8cf00e5965c874b9daae789a89",
   "files": {
     "model_alpha158.txt": {
-      "size": 3020549,
-      "sha256": "74b7bfeb1b03b6ecb2b54df25e508dd657c15bde2711d69a70ac6977361511b4"
+      "size": 3020616,
+      "sha256": "86d6c4d1a404d493067faa959d6f0323ac74221b5430aa73b2d19096ca429f7a"
     },
     "calibrator_alpha158.pkl": {
       "size": 91,
       "sha256": "2677a569becb70272cb83defb26fcdcaef8470594793f3814c6652c105d30e3c"
     },
     "meta_alpha158.json": {
-      "size": 7500,
-      "sha256": "7670eb986e660574cdc33536b5f78644f1b4c22a2271d5b932f00edde23fc70a"
+      "size": 7497,
+      "sha256": "dc864737d7ed20a053123ee86ef5d803a646ee62154f82aba0c58131df3fb1d2"
     }
   }
 }
