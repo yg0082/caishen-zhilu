@@ -2708,7 +2708,7 @@ window.RECORD = window.APP_DATA.record;
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "4.13";
+      var APP_VERSION = "4.14";
 
       // 全部可买股 2,980 只（2026-12-21，沪深主板、非ST、非当日涨停），已按模型概率从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -6700,6 +6700,7 @@ window.RECORD = window.APP_DATA.record;
         var acctSyncCode = "";
         var acctErr = "";
         var syncTimer = null, syncPending = false, syncStatus = "";
+        var syncDirty = false, syncPulling = false, syncGen = 0;
 
         function acctApi(path, data) {
           var ctrl = new AbortController();
@@ -6769,14 +6770,27 @@ window.RECORD = window.APP_DATA.record;
           }
         }, true);
 
-        function mergeCloud(cloudWatch, cloudSettings, cloudTrade) {
-          var seen = {}, merged = [];
-          watchList.forEach(function (e) { if (!seen[e.c]) { seen[e.c] = 1; merged.push(e); } });
-          (cloudWatch || []).forEach(function (e) {
-            if (e && e.c && !seen[e.c]) { seen[e.c] = 1; merged.push({ c: e.c, n: e.n || e.c }); }
-          });
-          watchList = merged;
-          storeSet("cs_watch_v1", watchList);
+        function mergeCloud(cloudWatch, cloudSettings, cloudTrade, authoritative) {
+          /* cs-tradesync-v414：登录/初始化并集保本机自选；定期拉取以云端
+             为准，否则另一端删掉的自选会被本机并集复活再推回去。 */
+          if (authoritative) {
+            if (Array.isArray(cloudWatch)) {
+              var seenA = {};
+              watchList = cloudWatch.filter(function (e) {
+                if (!e || !e.c || seenA[e.c]) return false;
+                seenA[e.c] = 1; return true;
+              }).map(function (e) { return { c: e.c, n: e.n || e.c }; });
+              storeSet("cs_watch_v1", watchList);
+            }
+          } else {
+            var seen = {}, merged = [];
+            watchList.forEach(function (e) { if (!seen[e.c]) { seen[e.c] = 1; merged.push(e); } });
+            (cloudWatch || []).forEach(function (e) {
+              if (e && e.c && !seen[e.c]) { seen[e.c] = 1; merged.push({ c: e.c, n: e.n || e.c }); }
+            });
+            watchList = merged;
+            storeSet("cs_watch_v1", watchList);
+          }
           if (cloudSettings && Object.keys(cloudSettings).length) {
             if (!("avatar" in cloudSettings)) SET.avatar = "";
             Object.assign(SET, cloudSettings);
@@ -6784,14 +6798,18 @@ window.RECORD = window.APP_DATA.record;
             applySettings(); syncSettingsUI();
           }
           renderWatch(); syncFavButtons();
-          if (typeof mergeTradeCloud === "function") mergeTradeCloud(cloudTrade);
+          if (typeof mergeTradeCloud === "function") return mergeTradeCloud(cloudTrade);
+          return "";
         }
         function pushSync() {
           if (!ACCT) return;
+          var gen = syncGen;
           syncStatus = "同步中…"; renderAcctStatus();
           if (typeof tradeLoad === "function") tradeLoad();
           acctApi("/api/sync_put", { watch: watchList, settings: SET, trade: TRADE }).then(function () {
-            syncPending = false; syncStatus = "已同步到云端"; renderAcctStatus();
+            syncPending = false;
+            if (gen === syncGen) syncDirty = false;
+            syncStatus = "已同步到云端"; renderAcctStatus();
           }).catch(function (e) {
             if (/登录已过期/.test(e.message)) { acctLogout(true); return; }
             syncPending = true; syncStatus = "同步失败，稍后自动重试"; renderAcctStatus();
@@ -6801,9 +6819,32 @@ window.RECORD = window.APP_DATA.record;
         }
         function scheduleSync() {
           if (!ACCT) return;
+          syncDirty = true; syncGen++;
           clearTimeout(syncTimer);
           syncTimer = setTimeout(pushSync, 800);
         }
+        /* 4.14：开着页面也要跟上另一端的买卖——每 60 秒拉一次、切回
+           前台立即拉；本机有未推的变更先推不拉，免得被云端旧数据盖掉；
+           合并后只有本机模拟账户胜出且与云端不同才推回，两端不打架。 */
+        function pullSync() {
+          if (!ACCT || document.hidden || syncPulling) return;
+          if (syncDirty || syncPending) { pushSync(); return; }
+          syncPulling = true;
+          acctApi("/api/sync_get", {}).then(function (j) {
+            syncPulling = false;
+            var r = mergeCloud(j.watch, j.settings, j.trade, true);
+            if (r === "local") pushSync();
+            else { syncStatus = "已同步到云端"; renderAcctStatus(); }
+          }).catch(function (e) {
+            syncPulling = false;
+            if (/登录已过期/.test(e.message)) acctLogout(true);
+          });
+        }
+        setInterval(pullSync, 60000);
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) pullSync();
+        });
+        window.addEventListener("focus", pullSync);
         window.__csScheduleSync = scheduleSync;
 
         function acctLoginDone(j, syncCodeToShow) {
@@ -7228,7 +7269,7 @@ function setAvatar(val) {
         }
         function tradeKey() { return "cs_trade_v1_" + (ACCT ? ACCT.username : "guest"); }
         function tradeFresh() {
-          return { cash: TRADE_INIT_CASH, created: bjDateStr(), positions: {}, trades: [], equity: [] };
+          return { cash: TRADE_INIT_CASH, created: bjDateStr(), positions: {}, trades: [], equity: [], resetAt: 0 };
         }
         function tradeLoad() {
           var s = storeGet(tradeKey(), null);
@@ -7246,20 +7287,53 @@ function setAvatar(val) {
           return !!(t && ((Array.isArray(t.trades) && t.trades.length) ||
             (t.positions && Object.keys(t.positions).length)));
         }
+        /* 4.14 合并判定按真实交易，不按 updatedAt（旧版 snapshot 每
+           30 秒刷 updatedAt 推云，旧持仓一端永远赢、真买卖被覆盖）：
+           先看重置（resetAt 晚于对方末笔交易则重置胜，重置后又交易的
+           同理），再比交易笔数多者胜，等长比末笔交易时间，最后才比
+           updatedAt。返回 "cloud"/"local"/"same"，local 表示本机胜且
+           与云端不同、调用方应推回云端救回数据。 */
+        function tradeLastTs(t) {
+          var tr = (t && t.trades) || [];
+          if (!tr.length) return 0;
+          var x = tr[tr.length - 1] || {};
+          if (x.ts) return +x.ts || 0;
+          var d = String(x.date || "").split("-"), hm = String(x.time || "00:00").split(":");
+          if (d.length !== 3) return 0;
+          return Date.UTC(+d[0], +d[1] - 1, +d[2], (+hm[0] || 0) - 8, +hm[1] || 0);
+        }
+        function tradeSig(t) {
+          return JSON.stringify([t.cash, t.positions, t.trades, t.resetAt || 0]);
+        }
+        function tradeWins(a, b) {
+          var ar = +a.resetAt || 0, br = +b.resetAt || 0;
+          var al = tradeLastTs(a), bl = tradeLastTs(b);
+          if (ar && ar > bl && ar >= br) return true;
+          if (br && br > al && br > ar) return false;
+          var ac = (a.trades || []).length, bc = (b.trades || []).length;
+          if (ac !== bc) return ac > bc;
+          if (al !== bl) return al > bl;
+          return (+a.updatedAt || 0) > (+b.updatedAt || 0);
+        }
         function mergeTradeCloud(cloud) {
-          if (!ACCT) return;
+          if (!ACCT) return "";
           tradeLoad();
-          if (!cloud || typeof cloud.cash !== "number" || !cloud.positions || !Array.isArray(cloud.trades)) return;
+          if (!cloud || typeof cloud.cash !== "number" || !cloud.positions || !Array.isArray(cloud.trades)) {
+            return (tradeHasData(TRADE) || TRADE.resetAt) ? "local" : "";
+          }
           if (!Array.isArray(cloud.equity)) cloud.equity = [];
-          var localHas = tradeHasData(TRADE), cloudHas = tradeHasData(cloud);
-          var useCloud = false;
-          if (cloudHas && !localHas) useCloud = true;
-          else if (cloudHas && localHas && (cloud.updatedAt || 0) > (TRADE.updatedAt || 0)) useCloud = true;
-          if (useCloud) {
+          if (tradeWins(cloud, TRADE)) {
+            var eq = {}, mergedEq = [];
+            (TRADE.equity || []).forEach(function (e) { if (e && e.date) eq[e.date] = e; });
+            cloud.equity.forEach(function (e) { if (e && e.date) eq[e.date] = e; });
+            Object.keys(eq).sort().forEach(function (d) { mergedEq.push(eq[d]); });
+            cloud.equity = mergedEq;
             TRADE = cloud;
             storeSet(tradeKey(), TRADE);
             renderTrade(); renderTradeRecord();
+            return "cloud";
           }
+          return tradeSig(TRADE) !== tradeSig(cloud) ? "local" : "same";
         }
         function fmtMoney(v) {
           var sign = v < 0 ? "−" : "";
@@ -7380,7 +7454,10 @@ function setAvatar(val) {
           var idx = idxQ ? idxQ.price : (last ? last.idx : null);
           if (last && last.date === today) { last.total = tot.total; if (idx) last.idx = idx; }
           else TRADE.equity.push({ date: today, total: tot.total, idx: idx });
-          tradeSave();
+          /* 4.14：snapshot 只记本机净值曲线，绝不走 tradeSave——那会刷
+             updatedAt 并推云，开着旧持仓的一端每 30 秒覆盖另一端的真
+             买卖。equity 随下一次真实交易/同步顺带上云。 */
+          storeSet(tradeKey(), TRADE);
         }
         function fetchTradeQuotes(codes) {
           var want = {};
@@ -7894,7 +7971,7 @@ function setAvatar(val) {
             var buySig = signalOf(code);
             pos.lots.push({ date: today, qty: ticket.qty, price: q.price, cost: v.total,
               sigDate: buySig.date, sigExit: buySig.exit, sigHold: buySig.hold, sigLevel: buySig.level });
-            TRADE.trades.push({ date: today, time: time, side: "buy", code: code, name: st.name,
+            TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "buy", code: code, name: st.name,
               price: q.price, qty: ticket.qty, amount: v.amount, fee: v.fee, tax: 0, realized: 0 });
             toast("模拟买入成功：" + st.name + " " + ticket.qty + " 股 @ " + q.price.toFixed(2));
           } else {
@@ -7911,7 +7988,7 @@ function setAvatar(val) {
             var realized = v.total - consumedCost;
             TRADE.cash += v.total;
             if (!pos2.lots.length) delete TRADE.positions[code];
-            TRADE.trades.push({ date: today, time: time, side: "sell", code: code, name: st.name,
+            TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "sell", code: code, name: st.name,
               price: q.price, qty: ticket.qty, amount: v.amount, fee: v.fee, tax: v.tax, realized: realized });
             toast("模拟卖出成功：" + st.name + " " + ticket.qty + " 股 @ " + q.price.toFixed(2) +
               "，盈亏 " + fmtSignedMoney(realized) + " 元");
@@ -8037,7 +8114,7 @@ function setAvatar(val) {
             }
             clearTimeout(resetTimer);
             resetArmed = false; reset.textContent = "重置账户"; reset.classList.remove("armed");
-            TRADE = tradeFresh(); tradeSave(); tradeSnapshot();
+            TRADE = tradeFresh(); TRADE.resetAt = Date.now(); tradeSave(); tradeSnapshot();
             renderTrade(); renderTradeRecord();
             toast("模拟账户已重置：50,000 元");
           });
