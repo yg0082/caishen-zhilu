@@ -903,14 +903,244 @@ def _apply_v413(html):
                 raise SystemExit("account_patch failed: 买卖记录重复字段残留 %s" % dup)
     return html
 
-def apply_account_patch(html, version="4.13"):
+
+def _apply_v414(html):
+    """4.14 增量：模拟交易云同步修复（2026-12-22 用户截图：空间与 APP
+    不同步，卖旧买新后 APP 还显示旧持仓）。根因：tradeSnapshot 每 30 秒
+    经 tradeSave 刷新 updatedAt 并推云，开着旧持仓的一端永远覆盖另一端
+    的真实买卖；sync_get 只在初始化拉一次。修复：①snapshot 只存本机
+    equity，不改 updatedAt、不推云；②合并按真实交易判定（resetAt 优先
+    于对方末笔、笔数多者胜、等长比末笔时间、再比 updatedAt），救回
+    笔数多的一端；③已登录每 60 秒 + 切回前台拉取合并，本机胜且与云端
+    不同才推回。幂等。"""
+    if "mergeTradeCloud" not in html:
+        return html
+    if "cs-tradesync-v414" in html:
+        for needle in ("tradeWins", "pullSync", "resetAt",
+                       "setInterval(pullSync, 60000)"):
+            if needle not in html:
+                raise SystemExit("account_patch failed: 已有 4.14 标记但缺 %s" % needle)
+        m = re.search(r"function tradeSnapshot\(\) \{.*?\n        \}", html, re.S)
+        if not m or "tradeSave()" in m.group(0):
+            raise SystemExit("account_patch failed: tradeSnapshot 仍走 tradeSave 推云")
+        return html
+    reps = [
+        ('        var syncTimer = null, syncPending = false, syncStatus = "";',
+         '        var syncTimer = null, syncPending = false, syncStatus = "";\n'
+         '        var syncDirty = false, syncPulling = false, syncGen = 0;'),
+        ('''        function mergeCloud(cloudWatch, cloudSettings, cloudTrade) {
+          var seen = {}, merged = [];
+          watchList.forEach(function (e) { if (!seen[e.c]) { seen[e.c] = 1; merged.push(e); } });
+          (cloudWatch || []).forEach(function (e) {
+            if (e && e.c && !seen[e.c]) { seen[e.c] = 1; merged.push({ c: e.c, n: e.n || e.c }); }
+          });
+          watchList = merged;
+          storeSet("cs_watch_v1", watchList);
+          if (cloudSettings && Object.keys(cloudSettings).length) {
+            if (!("avatar" in cloudSettings)) SET.avatar = "";
+            Object.assign(SET, cloudSettings);
+            storeSet("cs_settings_v1", SET);
+            applySettings(); syncSettingsUI();
+          }
+          renderWatch(); syncFavButtons();
+          if (typeof mergeTradeCloud === "function") mergeTradeCloud(cloudTrade);
+        }''',
+         '''        function mergeCloud(cloudWatch, cloudSettings, cloudTrade, authoritative) {
+          /* cs-tradesync-v414：登录/初始化并集保本机自选；定期拉取以云端
+             为准，否则另一端删掉的自选会被本机并集复活再推回去。 */
+          if (authoritative) {
+            if (Array.isArray(cloudWatch)) {
+              var seenA = {};
+              watchList = cloudWatch.filter(function (e) {
+                if (!e || !e.c || seenA[e.c]) return false;
+                seenA[e.c] = 1; return true;
+              }).map(function (e) { return { c: e.c, n: e.n || e.c }; });
+              storeSet("cs_watch_v1", watchList);
+            }
+          } else {
+            var seen = {}, merged = [];
+            watchList.forEach(function (e) { if (!seen[e.c]) { seen[e.c] = 1; merged.push(e); } });
+            (cloudWatch || []).forEach(function (e) {
+              if (e && e.c && !seen[e.c]) { seen[e.c] = 1; merged.push({ c: e.c, n: e.n || e.c }); }
+            });
+            watchList = merged;
+            storeSet("cs_watch_v1", watchList);
+          }
+          if (cloudSettings && Object.keys(cloudSettings).length) {
+            if (!("avatar" in cloudSettings)) SET.avatar = "";
+            Object.assign(SET, cloudSettings);
+            storeSet("cs_settings_v1", SET);
+            applySettings(); syncSettingsUI();
+          }
+          renderWatch(); syncFavButtons();
+          if (typeof mergeTradeCloud === "function") return mergeTradeCloud(cloudTrade);
+          return "";
+        }'''),
+        ('''        function pushSync() {
+          if (!ACCT) return;
+          syncStatus = "同步中…"; renderAcctStatus();
+          if (typeof tradeLoad === "function") tradeLoad();
+          acctApi("/api/sync_put", { watch: watchList, settings: SET, trade: TRADE }).then(function () {
+            syncPending = false; syncStatus = "已同步到云端"; renderAcctStatus();
+          }).catch(function (e) {
+            if (/登录已过期/.test(e.message)) { acctLogout(true); return; }
+            syncPending = true; syncStatus = "同步失败，稍后自动重试"; renderAcctStatus();
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(pushSync, 30000);
+          });
+        }
+        function scheduleSync() {
+          if (!ACCT) return;
+          clearTimeout(syncTimer);
+          syncTimer = setTimeout(pushSync, 800);
+        }''',
+         '''        function pushSync() {
+          if (!ACCT) return;
+          var gen = syncGen;
+          syncStatus = "同步中…"; renderAcctStatus();
+          if (typeof tradeLoad === "function") tradeLoad();
+          acctApi("/api/sync_put", { watch: watchList, settings: SET, trade: TRADE }).then(function () {
+            syncPending = false;
+            if (gen === syncGen) syncDirty = false;
+            syncStatus = "已同步到云端"; renderAcctStatus();
+          }).catch(function (e) {
+            if (/登录已过期/.test(e.message)) { acctLogout(true); return; }
+            syncPending = true; syncStatus = "同步失败，稍后自动重试"; renderAcctStatus();
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(pushSync, 30000);
+          });
+        }
+        function scheduleSync() {
+          if (!ACCT) return;
+          syncDirty = true; syncGen++;
+          clearTimeout(syncTimer);
+          syncTimer = setTimeout(pushSync, 800);
+        }
+        /* 4.14：开着页面也要跟上另一端的买卖——每 60 秒拉一次、切回
+           前台立即拉；本机有未推的变更先推不拉，免得被云端旧数据盖掉；
+           合并后只有本机模拟账户胜出且与云端不同才推回，两端不打架。 */
+        function pullSync() {
+          if (!ACCT || document.hidden || syncPulling) return;
+          if (syncDirty || syncPending) { pushSync(); return; }
+          syncPulling = true;
+          acctApi("/api/sync_get", {}).then(function (j) {
+            syncPulling = false;
+            var r = mergeCloud(j.watch, j.settings, j.trade, true);
+            if (r === "local") pushSync();
+            else { syncStatus = "已同步到云端"; renderAcctStatus(); }
+          }).catch(function (e) {
+            syncPulling = false;
+            if (/登录已过期/.test(e.message)) acctLogout(true);
+          });
+        }
+        setInterval(pullSync, 60000);
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) pullSync();
+        });
+        window.addEventListener("focus", pullSync);'''),
+        ('          return { cash: TRADE_INIT_CASH, created: bjDateStr(), positions: {}, trades: [], equity: [] };',
+         '          return { cash: TRADE_INIT_CASH, created: bjDateStr(), positions: {}, trades: [], equity: [], resetAt: 0 };'),
+        ('''        function mergeTradeCloud(cloud) {
+          if (!ACCT) return;
+          tradeLoad();
+          if (!cloud || typeof cloud.cash !== "number" || !cloud.positions || !Array.isArray(cloud.trades)) return;
+          if (!Array.isArray(cloud.equity)) cloud.equity = [];
+          var localHas = tradeHasData(TRADE), cloudHas = tradeHasData(cloud);
+          var useCloud = false;
+          if (cloudHas && !localHas) useCloud = true;
+          else if (cloudHas && localHas && (cloud.updatedAt || 0) > (TRADE.updatedAt || 0)) useCloud = true;
+          if (useCloud) {
+            TRADE = cloud;
+            storeSet(tradeKey(), TRADE);
+            renderTrade(); renderTradeRecord();
+          }
+        }''',
+         '''        /* 4.14 合并判定按真实交易，不按 updatedAt（旧版 snapshot 每
+           30 秒刷 updatedAt 推云，旧持仓一端永远赢、真买卖被覆盖）：
+           先看重置（resetAt 晚于对方末笔交易则重置胜，重置后又交易的
+           同理），再比交易笔数多者胜，等长比末笔交易时间，最后才比
+           updatedAt。返回 "cloud"/"local"/"same"，local 表示本机胜且
+           与云端不同、调用方应推回云端救回数据。 */
+        function tradeLastTs(t) {
+          var tr = (t && t.trades) || [];
+          if (!tr.length) return 0;
+          var x = tr[tr.length - 1] || {};
+          if (x.ts) return +x.ts || 0;
+          var d = String(x.date || "").split("-"), hm = String(x.time || "00:00").split(":");
+          if (d.length !== 3) return 0;
+          return Date.UTC(+d[0], +d[1] - 1, +d[2], (+hm[0] || 0) - 8, +hm[1] || 0);
+        }
+        function tradeSig(t) {
+          return JSON.stringify([t.cash, t.positions, t.trades, t.resetAt || 0]);
+        }
+        function tradeWins(a, b) {
+          var ar = +a.resetAt || 0, br = +b.resetAt || 0;
+          var al = tradeLastTs(a), bl = tradeLastTs(b);
+          if (ar && ar > bl && ar >= br) return true;
+          if (br && br > al && br > ar) return false;
+          var ac = (a.trades || []).length, bc = (b.trades || []).length;
+          if (ac !== bc) return ac > bc;
+          if (al !== bl) return al > bl;
+          return (+a.updatedAt || 0) > (+b.updatedAt || 0);
+        }
+        function mergeTradeCloud(cloud) {
+          if (!ACCT) return "";
+          tradeLoad();
+          if (!cloud || typeof cloud.cash !== "number" || !cloud.positions || !Array.isArray(cloud.trades)) {
+            return (tradeHasData(TRADE) || TRADE.resetAt) ? "local" : "";
+          }
+          if (!Array.isArray(cloud.equity)) cloud.equity = [];
+          if (tradeWins(cloud, TRADE)) {
+            var eq = {}, mergedEq = [];
+            (TRADE.equity || []).forEach(function (e) { if (e && e.date) eq[e.date] = e; });
+            cloud.equity.forEach(function (e) { if (e && e.date) eq[e.date] = e; });
+            Object.keys(eq).sort().forEach(function (d) { mergedEq.push(eq[d]); });
+            cloud.equity = mergedEq;
+            TRADE = cloud;
+            storeSet(tradeKey(), TRADE);
+            renderTrade(); renderTradeRecord();
+            return "cloud";
+          }
+          return tradeSig(TRADE) !== tradeSig(cloud) ? "local" : "same";
+        }'''),
+        ('''          else TRADE.equity.push({ date: today, total: tot.total, idx: idx });
+          tradeSave();
+        }''',
+         '''          else TRADE.equity.push({ date: today, total: tot.total, idx: idx });
+          /* 4.14：snapshot 只记本机净值曲线，绝不走 tradeSave——那会刷
+             updatedAt 并推云，开着旧持仓的一端每 30 秒覆盖另一端的真
+             买卖。equity 随下一次真实交易/同步顺带上云。 */
+          storeSet(tradeKey(), TRADE);
+        }'''),
+        ('TRADE.trades.push({ date: today, time: time, side: "buy",',
+         'TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "buy",'),
+        ('TRADE.trades.push({ date: today, time: time, side: "sell",',
+         'TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "sell",'),
+        ('            TRADE = tradeFresh(); tradeSave(); tradeSnapshot();',
+         '            TRADE = tradeFresh(); TRADE.resetAt = Date.now(); tradeSave(); tradeSnapshot();'),
+    ]
+    for old, new in reps:
+        if new in html:
+            continue
+        html = _once(html, old, new, "4.14 模拟交易云同步")
+    for needle in ("cs-tradesync-v414", "tradeWins", "pullSync", "resetAt",
+                   "setInterval(pullSync, 60000)"):
+        if needle not in html:
+            raise SystemExit("account_patch failed: 4.14 升级后缺 %s" % needle)
+    m = re.search(r"function tradeSnapshot\(\) \{.*?\n        \}", html, re.S)
+    if not m or "tradeSave()" in m.group(0):
+        raise SystemExit("account_patch failed: tradeSnapshot 仍走 tradeSave 推云")
+    return html
+
+
+def apply_account_patch(html, version="4.14"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))
+        return _apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -953,12 +1183,12 @@ def apply_account_patch(html, version="4.13"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))
+    return _apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.13"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.14"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
