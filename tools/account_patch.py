@@ -1259,14 +1259,68 @@ def _apply_v415(html):
     return html
 
 
-def apply_account_patch(html, version="4.15"):
+def _apply_v416(html):
+    """4.16 增量（2026-12-23 用户截图：战绩卖出记录代码掉第二行、
+    状态行被截断、模型前五说明挤成三行）：根因 4.15 给
+    .trade-hist-main .sub 加了 nowrap，长状态行在窄列里溢出。修复：
+    标题行徽标+股名+代码同行不换行（过长省略）、右侧盈亏不变；
+    时间状态行从 main 列移出独占整行（grid-column 1/-1）可换行；
+    明细一行一项标签左数值右不变；.trade-vs-row 窄屏说明独占一行、
+    两指标下一行左右分布，桌面三列不变。幂等，不动卖出修复。"""
+    if "trade-hist-row" not in html:
+        return html
+    if "cs-hist-v416" in html:
+        for needle in ("cs-hist-v416", "trade-hist-status",
+                       "cs-sellfix-v415"):
+            if needle not in html:
+                raise SystemExit("account_patch failed: 已有 4.16 标记但缺 %s" % needle)
+        if ".trade-hist-main .sub { white-space: nowrap; }" in html:
+            raise SystemExit("account_patch failed: 4.16 后仍残留 sub nowrap")
+        return html
+    old_markup = (
+        "'<span class=\"trade-hist-main\"><span class=\"nm\">' + esc(t.name) +\n"
+        "                '</span> <span class=\"dim\">' + t.code + \"</span>\" +\n"
+        "                '<span class=\"sub\">' + when + \" · \" + status + \"</span></span>\" +\n"
+        "                pnlHtml +")
+    new_markup = (
+        "'<span class=\"trade-hist-main\"><span class=\"nm\">' + esc(t.name) +\n"
+        "                '</span> <span class=\"dim\">' + t.code + \"</span></span>\" +\n"
+        "                pnlHtml +\n"
+        "                '<span class=\"trade-hist-status\">' + when + \" · \" + status + \"</span>\" +")
+    html = _once(html, old_markup, new_markup, "4.16 战绩状态行独占整行")
+    old_css = "      .trade-hist-main .sub { white-space: nowrap; }"
+    new_css = """      /* cs-hist-v416：标题股名+代码同行不换行，状态行独占整行可换行 */
+      .trade-hist-main { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .trade-hist-status {
+        grid-column: 1 / -1; display: block; font-size: 12.5px;
+        color: var(--ink-3); white-space: normal; overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+      @media (max-width: 620px) {
+        .trade-vs-row { grid-template-columns: minmax(0, 1fr) auto; }
+        .trade-vs-row .who { grid-column: 1 / -1; }
+        .trade-vs-row .rt { text-align: left; }
+        .trade-vs-row .rt:last-child { text-align: right; }
+      }"""
+    if old_css not in html:
+        raise SystemExit("account_patch failed: 4.16 CSS 锚点缺失")
+    html = html.replace(old_css, new_css, 1)
+    for needle in ("cs-hist-v416", "trade-hist-status", "cs-sellfix-v415"):
+        if needle not in html:
+            raise SystemExit("account_patch failed: 4.16 升级后缺 %s" % needle)
+    if ".trade-hist-main .sub { white-space: nowrap; }" in html:
+        raise SystemExit("account_patch failed: 4.16 后仍残留 sub nowrap")
+    return html
+
+
+def apply_account_patch(html, version="4.16"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))))
+        return _apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -1309,12 +1363,12 @@ def apply_account_patch(html, version="4.15"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))))
+    return _apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))))
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.15"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.16"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
