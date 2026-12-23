@@ -1,6 +1,6 @@
 {
  "date": "20261223",
- "fp": "567ea5ed90f33a74",
+ "fp": "87a145c8deacfa32",
  "date_md": "12 月 23 日",
  "date_zh": "2026 年 12 月 23 日",
  "universe": 3020,
@@ -3583,18 +3583,30 @@
  },
  "market": {
   "date": "2026-12-23",
-  "indices": [],
-  "pending": [
-   "上证指数指数日线未到",
-   "深证成指指数日线未到"
+  "indices": [
+   {
+    "key": "sh000001",
+    "name": "上证指数",
+    "close": 3578.63,
+    "chg": -24.43,
+    "pct": -0.68
+   },
+   {
+    "key": "sz399001",
+    "name": "深证成指",
+    "close": 10437.29,
+    "chg": -184.08,
+    "pct": -1.73
+   }
   ],
+  "pending": [],
   "breadth": {
    "up": 712,
    "down": 4442,
    "flat": 66,
    "total": 5220
   },
-  "html": "",
+  "html": "<div class=\"mkt-card\"><div class=\"mkt-name\">上证指数</div><div class=\"mkt-val num down\" data-mkt=\"sh000001\">3578.63</div><div class=\"mkt-sub num down\"><span data-mkt-pct=\"sh000001\">−0.68%</span><span data-mkt-chg=\"sh000001\">−24.43</span></div></div><div class=\"mkt-card\"><div class=\"mkt-name\">深证成指</div><div class=\"mkt-val num down\" data-mkt=\"sz399001\">10437.29</div><div class=\"mkt-sub num down\"><span data-mkt-pct=\"sz399001\">−1.73%</span><span data-mkt-chg=\"sz399001\">−184.08</span></div></div>",
   "line": "大盘涨跌家数（2026-12-23 全市场 5,220 只）：上涨 712 家 · 下跌 4,442 家 · 平盘 66 家。"
  },
  "analysis_date": "2026-12-23",
@@ -78878,7 +78890,7 @@
    {
     "signal": "2026-12-01",
     "settle": "2026-12-02",
-    "idx": null,
+    "idx": 3667.76,
     "picks": [
      [
       "002579",
@@ -78920,7 +78932,7 @@
    {
     "signal": "2026-12-02",
     "settle": "2026-12-03",
-    "idx": null,
+    "idx": 3664.02,
     "picks": [
      [
       "603960",
@@ -78962,7 +78974,7 @@
    {
     "signal": "2026-12-03",
     "settle": "2026-12-04",
-    "idx": null,
+    "idx": 3618.69,
     "picks": [
      [
       "600227",
@@ -79004,7 +79016,7 @@
    {
     "signal": "2026-12-04",
     "settle": "2026-12-07",
-    "idx": null,
+    "idx": 3600.62,
     "picks": [
      [
       "000158",
@@ -79046,7 +79058,7 @@
    {
     "signal": "2026-12-07",
     "settle": "2026-12-08",
-    "idx": null,
+    "idx": 3639.59,
     "picks": [
      [
       "002197",
@@ -79088,7 +79100,7 @@
    {
     "signal": "2026-12-08",
     "settle": "2026-12-09",
-    "idx": null,
+    "idx": 3635.07,
     "picks": [
      [
       "003029",
@@ -79130,7 +79142,7 @@
    {
     "signal": "2026-12-09",
     "settle": "2026-12-10",
-    "idx": null,
+    "idx": 3652.71,
     "picks": [
      [
       "600255",
@@ -79172,7 +79184,7 @@
    {
     "signal": "2026-12-10",
     "settle": "2026-12-11",
-    "idx": null,
+    "idx": 3629.1,
     "picks": [
      [
       "603232",
@@ -79214,7 +79226,7 @@
    {
     "signal": "2026-12-11",
     "settle": "2026-12-14",
-    "idx": null,
+    "idx": 3632.59,
     "picks": [
      [
       "600658",
@@ -79256,7 +79268,7 @@
    {
     "signal": "2026-12-14",
     "settle": "2026-12-15",
-    "idx": null,
+    "idx": 3627.56,
     "picks": [
      [
       "000555",
@@ -79298,7 +79310,7 @@
    {
     "signal": "2026-12-15",
     "settle": "2026-12-16",
-    "idx": null,
+    "idx": 3622.14,
     "picks": [
      [
       "000721",
@@ -79340,7 +79352,7 @@
    {
     "signal": "2026-12-16",
     "settle": "2026-12-17",
-    "idx": null,
+    "idx": 3616.04,
     "picks": [
      [
       "002031",
@@ -79382,7 +79394,7 @@
    {
     "signal": "2026-12-17",
     "settle": "2026-12-18",
-    "idx": null,
+    "idx": 3619.74,
     "picks": [
      [
       "000721",
@@ -79424,7 +79436,7 @@
    {
     "signal": "2026-12-18",
     "settle": "2026-12-21",
-    "idx": null,
+    "idx": 3624.26,
     "picks": [
      [
       "002268",
@@ -79466,7 +79478,7 @@
    {
     "signal": "2026-12-21",
     "settle": "2026-12-22",
-    "idx": null,
+    "idx": 3603.06,
     "picks": [
      [
       "002642",
@@ -79508,7 +79520,7 @@
    {
     "signal": "2026-12-22",
     "settle": "2026-12-23",
-    "idx": null,
+    "idx": 3578.63,
     "picks": [
      [
       "603578",
@@ -79646,7 +79658,7 @@
     ]
    ]
   },
-  "idx_base": null
+  "idx_base": 3653.22
  },
  "hold_exit_html": {
   "603040": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"603040\" title=\"打开新坐标深度分析\"><span class=\"exit-stock-name\">新坐标 <span class=\"track-code num\">603040</span> · 资金撤退预警</span><span class=\"an-level lv-warn\">撤退总评级：提前离场</span><span class=\"an-level lv-warn\">持仓信号：观望</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：提前离场（主力净流入由正转负）；持仓信号：观望——先盯紧</b> · 已触发 红 1 · 橙 0 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">今日主力净流出 0.19亿，昨日净流入 0.18亿。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日超大单净卖出 0.02亿，未到近5日均量 0.13亿的 2 倍。（买一到买五托单数据待接入）</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未见机构专用席位（今日未上榜或无机构席位数据）。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 4.6万手，近20日最大 13.5万手，当日涨跌 -4.60%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日未触及涨停，无封单/炸板信号。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">日内最高涨 +0.16%，收盘 48.56 元跌破当日均价线 49.39 元，未同时满足冲高回落破均价（冲高不到 3%）。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月23日收盘后更新）</b>5号今日未触及涨停，无封单/炸板信号。；6号日内最高涨 +0.16%，收盘 48.56 元跌破当日均价线 49.39 元，未同时满足冲高回落破均价（冲高不到 3%）。；7号待接入：需要板块数据。；主力资金今日净流向−0.19亿。</div>",
