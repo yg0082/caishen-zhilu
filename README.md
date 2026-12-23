@@ -2,9 +2,9 @@
 
 网页版：https://caishen.yanggang.eu.org/
 
-下载（4.17）：
-- 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.17/caishen-zhilu-v4.17.apk
-- 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.17/caishen-zhilu-v4.17.exe
+下载（4.18）：
+- 手机APP（安卓）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.18/caishen-zhilu-v4.18.apk
+- 电脑版（Windows）：https://github.com/yg0082/caishen-zhilu/releases/download/v4.18/caishen-zhilu-v4.18.exe
 
 财神指路由
 Alpha158 ranker（379 特征，LightGBM rank_xendcg）实盘模型 + 网页版 电脑版 APP组成
