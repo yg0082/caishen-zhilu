@@ -1424,7 +1424,19 @@
       }
       .trade-hist-detail > span { min-width: 0; display: flex; justify-content: space-between; gap: 12px; }
       .trade-hist-detail b { text-align: right; }
-      .trade-hist-main .sub { white-space: nowrap; }
+      /* cs-hist-v416：标题股名+代码同行不换行，状态行独占整行可换行 */
+      .trade-hist-main { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .trade-hist-status {
+        grid-column: 1 / -1; display: block; font-size: 12.5px;
+        color: var(--ink-3); white-space: normal; overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+      @media (max-width: 620px) {
+        .trade-vs-row { grid-template-columns: minmax(0, 1fr) auto; }
+        .trade-vs-row .who { grid-column: 1 / -1; }
+        .trade-vs-row .rt { text-align: left; }
+        .trade-vs-row .rt:last-child { text-align: right; }
+      }
       .trade-hist-detail b { color: var(--ink); font-weight: 600; white-space: nowrap; }
       .trade-hist-amt.sold { color: var(--ink-3); font-size: 13px; font-weight: 700; }
       .trade-hist-amt.up { color: var(--up); } .trade-hist-amt.down { color: var(--down); }
@@ -2715,7 +2727,7 @@ window.RECORD = window.APP_DATA.record;
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "4.15";
+      var APP_VERSION = "4.16";
 
       // 全部可买股 3,020 只（2026-12-22，沪深主板、非ST、非当日涨停），已按模型概率从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -7741,9 +7753,9 @@ function setAvatar(val) {
                 '" data-stock-name="' + esc(t.name) + '" title="打开' + esc(t.name) + '个股详情">' +
                 '<span class="trade-hist-side ' + t.side + '">' + (buy ? "买入" : "卖出") + "</span>" +
                 '<span class="trade-hist-main"><span class="nm">' + esc(t.name) +
-                '</span> <span class="dim">' + t.code + "</span>" +
-                '<span class="sub">' + when + " · " + status + "</span></span>" +
+                '</span> <span class="dim">' + t.code + "</span></span>" +
                 pnlHtml +
+                '<span class="trade-hist-status">' + when + " · " + status + "</span>" +
                 '<span class="trade-hist-detail">' + rows.join("") + "</span></button>";
             }
             html += '<div class="trade-hist num">' + TRADE.trades.map(function (t, idx) {
