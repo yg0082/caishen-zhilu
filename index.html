@@ -1650,18 +1650,21 @@
       .sp-line.sp-red { border-left-color:#f85149; color:#f85149; font-weight:700; }
       .sp-line.sp-yellow { border-left-color:var(--warn,#f0b24c); color:var(--warn,#f0b24c); font-weight:700; }
       .sp-line.sp-none { color:var(--ink-3); }
-      .sp-tag { display:inline-block; margin:3px 0 0 6px; padding:1px 7px; border-radius:999px;
-        font-size:12px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; font-weight:700; }
+      /* cs-sptag-v417 自选提醒整行圆角矩形（禁胶囊椭圆） */
+      .sp-tag { display:inline-block; margin:3px 0 0 6px; padding:6px 9px; border-radius:8px;
+        font-size:12.5px; line-height:1.55; white-space:normal; overflow-wrap:anywhere; font-weight:700;
+        box-sizing:border-box; max-width:100%; }
       .sp-tag.sp-red { color:#fff; background:#c93a34; }
       .sp-tag.sp-yellow { color:#3a2a00; background:#f0b24c; }
-      .wl-meta .sp-tag, .c-stock .sp-tag { display:block; margin-left:0; }
+      .wl-row > .sp-tag { display:block; grid-column:1 / -1; margin:0; }
+      .c-stock .sp-tag { display:block; margin:4px 0 0; }
     </style>
   </head>
   <body>
     <section class="widget" aria-label="优选推荐速览">
       <p class="w-title">优选第 1 名 · 三星新材</p>
       <div class="w-big num">47.1<small>% 模型概率</small></div>
-      <p class="w-sub" data-issue-date>模型概率排序 · 12 月 22 日一期 · 候选股 <b class="num">30</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b> 只</b>&nbsp;只</p>
+      <p class="w-sub" data-issue-date>模型概率排序 · 12 月 22 日一期 · 候选股 <b class="num">30</b> 只</p>
       <div class="w-row">
         <div class="w-cell"><div class="n num" data-count="universe">3,020&nbsp;只</div><div class="l">可买</div></div>
         <div class="w-cell"><div class="n num" data-count="candidates">30&nbsp;只</div><div class="l">候选股</div></div>
@@ -2740,7 +2743,7 @@ window.RECORD = window.APP_DATA.record;
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "4.16";
+      var APP_VERSION = "4.17";
 
       // 全部可买股 3,020 只（2026-12-22，沪深主板、非ST、非当日涨停），已按模型概率从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -8586,9 +8589,10 @@ function setAvatar(val) {
     });
     document.querySelectorAll(".wl-row").forEach(function (row) {
       var b = row.querySelector("[data-wd-open]"), code = b && b.getAttribute("data-wd-open");
-      var meta = row.querySelector(".wl-meta");
-      if (!code || !meta) return;
-      upsert(meta, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null);
+      if (!code) return;
+      /* cs-sptag-v417：清旧版塞在 .wl-meta 窄列里的残留，提醒独占整行 */
+      row.querySelectorAll(".wl-meta .sp-tag, .wl-meta .sp-line").forEach(function (x) { x.remove(); });
+      upsert(row, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null);
     });
     document.querySelectorAll("#picks .pick").forEach(function (card) {
       var b = card.querySelector(".pick-name"), code = b && b.getAttribute("data-analysis-code");
