@@ -1133,14 +1133,140 @@ def _apply_v414(html):
     return html
 
 
-def apply_account_patch(html, version="4.14"):
+def _apply_v415(html):
+    """4.15 增量（2026-12-23 用户截图：持仓荣联科技可卖 4000 股，点卖出
+    却弹「不在当日可买名单，不能模拟买入」）：卖出不受当日可买名单
+    限制——有持仓就能打开卖出票据并成交，股票名从持仓 pos.name 回退；
+    买入/加仓仍受可买名单限制（openTicket 拦截措辞不变，票据内切到
+    买入由 ticketValidate 校验层拦）。renderTicket/updateTicket/
+    executeTicket 的 stockByCode 为 null 时不得崩。另带用户 2026-12-22
+    定的下次改版 4 处：战绩明细一行一项不叠字、持仓卡盈亏金额/百分比
+    分两行且今日盈亏标签不折行对齐、自选/模拟买入并排、概率百分比
+    移到优选卡右上角。幂等。"""
+    if "openTicket" not in html:
+        return html
+    if "cs-sellfix-v415" in html:
+        for needle in ("cs-sellfix-v415", "cs-ui-v415", "pick-actions",
+                       "不能模拟买入。卖出不受影响"):
+            if needle not in html:
+                raise SystemExit("account_patch failed: 已有 4.15 标记但缺 %s" % needle)
+        if "esc(stockByCode(ticket.code).name)" in html:
+            raise SystemExit("account_patch failed: renderTicket 仍对 stockByCode 裸取 name")
+        return html
+    reps = [
+        ("""          if (side === "buy") {
+            if (qty % 100 !== 0) {""",
+         """          if (side === "buy") {
+            /* cs-sellfix-v415：买入/加仓仍受当日可买名单限制，卖出不受 */
+            if (!(typeof stockByCode === "function" && stockByCode(code))) {
+              out.block = "这只不在当日可买名单里（沪深主板、非 ST、非当日涨停），不能模拟买入。卖出不受影响，可切到卖出。";
+              return out;
+            }
+            if (qty % 100 !== 0) {"""),
+        ('          $("ticket-title").innerHTML = esc(st ? st.name : code) +',
+         '          $("ticket-title").innerHTML = esc(st ? st.name : ((TRADE.positions[code] || {}).name || code)) +'),
+        ('esc(stockByCode(ticket.code).name)',
+         'esc((stockByCode(ticket.code) || TRADE.positions[ticket.code] || {}).name || ticket.code)'),
+        ('          var code = ticket.code, st = stockByCode(code), q = v.q;',
+         '          var code = ticket.code, st = stockByCode(code), q = v.q;\n'
+         '          var tname = (st && st.name) || (TRADE.positions[code] && TRADE.positions[code].name) || code;'),
+        ('            var pos = TRADE.positions[code] || (TRADE.positions[code] = { name: st.name, lots: [] });\n'
+         '            pos.name = st.name;',
+         '            var pos = TRADE.positions[code] || (TRADE.positions[code] = { name: tname, lots: [] });\n'
+         '            pos.name = tname;'),
+        ('TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "buy", code: code, name: st.name,',
+         'TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "buy", code: code, name: tname,'),
+        ('            toast("模拟买入成功：" + st.name +',
+         '            toast("模拟买入成功：" + tname +'),
+        ('TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "sell", code: code, name: st.name,',
+         'TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "sell", code: code, name: tname,'),
+        ('            toast("模拟卖出成功：" + st.name +',
+         '            toast("模拟卖出成功：" + tname +'),
+        ("""          var st = (typeof stockByCode === "function") ? stockByCode(code) : null;
+          if (!st) { toast("这只不在当日可买名单里（沪深主板、非 ST、非当日涨停），不能模拟买入"); return; }
+          if (!TRADE) tradeLoad();
+          var pos = TRADE.positions[code];""",
+         """          var st = (typeof stockByCode === "function") ? stockByCode(code) : null;
+          if (!TRADE) tradeLoad();
+          var pos = TRADE.positions[code];
+          /* cs-sellfix-v415：卖出不受当日可买名单限制（持仓股当日涨停
+             被剔出可买名单也必须能卖）；买入/加仓仍按原规矩拦截。 */
+          if (!st && !(side === "sell" && pos && posQty(pos) > 0)) {
+            toast(side === "sell" ? "没有这只的持仓，不能卖出"
+              : "这只不在当日可买名单里（沪深主板、非 ST、非当日涨停），不能模拟买入");
+            return;
+          }"""),
+        ("'<span><button type=\"button\" class=\"pick-name stock-open\"",
+         "'<span class=\"pick-main\"><button type=\"button\" class=\"pick-name stock-open\""),
+        ("""            var fav = card.querySelector(".fav-add");
+            if (fav) fav.parentNode.insertBefore(b, fav.nextSibling);
+            else nameBtn.parentNode.insertBefore(b, nameBtn.nextSibling);""",
+         """            var fav = card.querySelector(".fav-add");
+            /* cs-ui-v415：自选+模拟买入包成一组并排，不再上下两行 */
+            var acts = document.createElement("span");
+            acts.className = "pick-actions";
+            nameBtn.parentNode.insertBefore(acts, nameBtn.nextSibling);
+            if (fav) acts.appendChild(fav);
+            acts.appendChild(b);"""),
+        ('fmtSignedMoney(pnl) + " · " + fmtPct(pnlPct) + "</div></div>"',
+         'fmtSignedMoney(pnl) + \'</div><div class="v-sub \' + dirOf(pnl) + \'">\' + fmtPct(pnlPct) + "</div></div>"'),
+    ]
+    for _i, (old, new) in enumerate(reps):
+        if new in html:
+            continue
+        html = _once(html, old, new, "4.15 卖出修复/UI #%d" % _i)
+    css_reps = [
+        (".pick-head {\n        display: flex; align-items: center; gap: 14px;",
+         ".pick-head {\n        display: flex; align-items: flex-start; gap: 14px;"),
+        (".pick-score { margin-left: auto; text-align: right; flex: none; }",
+         ".pick-main { flex: 1; min-width: 0; }\n"
+         "      .pick-actions { display: inline-flex; gap: 8px; flex-wrap: nowrap; margin-left: 8px; vertical-align: 2px; }\n"
+         "      .pick-actions .fav-add, .pick-actions .trade-add { margin-left: 0; }\n"
+         "      .pick-score { margin-left: auto; text-align: right; flex: none; align-self: flex-start; padding-top: 1px; }"),
+        (".pick-arrow { flex: none; color: var(--ink-3); font-size: 13px; }",
+         ".pick-arrow { flex: none; color: var(--ink-3); font-size: 13px; align-self: flex-start; margin-top: 7px; }"),
+        (".trade-pos-grid .l { font-size: 12px; color: var(--ink-3); }",
+         ".trade-pos-grid .l { font-size: 12px; color: var(--ink-3); white-space: nowrap; }\n"
+         "      .trade-pos-grid .v-sub { font-size: 13px; font-weight: 700; line-height: 1.4; white-space: nowrap; }\n"
+         "      .trade-pos-grid .v-sub.up { color: var(--up); } .trade-pos-grid .v-sub.down { color: var(--down); }"),
+        ("""      .trade-hist-detail {
+        grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 3px 14px; font-size: 12.5px; color: var(--ink-2); padding: 2px 0 4px;
+      }
+      .trade-hist-detail > span { min-width: 0; white-space: nowrap; }""",
+         """      .trade-hist-detail {
+        grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr);
+        gap: 2px; font-size: 12.5px; color: var(--ink-2); padding: 2px 0 4px;
+      }
+      .trade-hist-detail > span { min-width: 0; display: flex; justify-content: space-between; gap: 12px; }
+      .trade-hist-detail b { text-align: right; }
+      .trade-hist-main .sub { white-space: nowrap; }"""),
+    ]
+    for old, new in css_reps:
+        if new in html:
+            continue
+        if old not in html:
+            raise SystemExit("account_patch failed: 4.15 CSS 锚点缺失 %s" % old[:60])
+        html = html.replace(old, new)
+    html = html.replace("function openTicket(code, side) {",
+                        "function openTicket(code, side) { /* cs-ui-v415 */", 1)
+    for needle in ("cs-sellfix-v415", "cs-ui-v415", "pick-actions", "pick-main",
+                   "v-sub", "卖出不受影响"):
+        if needle not in html:
+            raise SystemExit("account_patch failed: 4.15 升级后缺 %s" % needle)
+    if "esc(stockByCode(ticket.code).name)" in html:
+        raise SystemExit("account_patch failed: renderTicket 仍裸取 name")
+    return html
+
+
+def apply_account_patch(html, version="4.15"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))
+        return _apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -1183,12 +1309,12 @@ def apply_account_patch(html, version="4.14"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))
+    return _apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))))
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.14"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.15"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
