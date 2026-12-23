@@ -1262,17 +1262,20 @@ def _apply_v415(html):
 
 SP_CSS = """
       /* cs-sellpoint-v416 盘中卖点提醒 */
+      /* cs-sptag-v417 自选提醒整行圆角矩形（禁胶囊椭圆） */
       .sp-line { display:block; margin:8px 0; padding:8px 10px; border-left:3px solid var(--ink-3);
         background:rgba(127,127,127,.08); border-radius:6px; font-size:13px; line-height:1.55;
         white-space:normal; overflow-wrap:anywhere; }
       .sp-line.sp-red { border-left-color:#f85149; color:#f85149; font-weight:700; }
       .sp-line.sp-yellow { border-left-color:var(--warn,#f0b24c); color:var(--warn,#f0b24c); font-weight:700; }
       .sp-line.sp-none { color:var(--ink-3); }
-      .sp-tag { display:inline-block; margin:3px 0 0 6px; padding:1px 7px; border-radius:999px;
-        font-size:12px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; font-weight:700; }
+      .sp-tag { display:inline-block; margin:3px 0 0 6px; padding:6px 9px; border-radius:8px;
+        font-size:12.5px; line-height:1.55; white-space:normal; overflow-wrap:anywhere; font-weight:700;
+        box-sizing:border-box; max-width:100%; }
       .sp-tag.sp-red { color:#fff; background:#c93a34; }
       .sp-tag.sp-yellow { color:#3a2a00; background:#f0b24c; }
-      .wl-meta .sp-tag, .c-stock .sp-tag { display:block; margin-left:0; }
+      .wl-row > .sp-tag { display:block; grid-column:1 / -1; margin:0; }
+      .c-stock .sp-tag { display:block; margin:4px 0 0; }
 """
 
 SP_JS = r"""
@@ -1419,9 +1422,10 @@ SP_JS = r"""
     });
     document.querySelectorAll(".wl-row").forEach(function (row) {
       var b = row.querySelector("[data-wd-open]"), code = b && b.getAttribute("data-wd-open");
-      var meta = row.querySelector(".wl-meta");
-      if (!code || !meta) return;
-      upsert(meta, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null);
+      if (!code) return;
+      /* cs-sptag-v417：清旧版塞在 .wl-meta 窄列里的残留，提醒独占整行 */
+      row.querySelectorAll(".wl-meta .sp-tag, .wl-meta .sp-line").forEach(function (x) { x.remove(); });
+      upsert(row, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null);
     });
     document.querySelectorAll("#picks .pick").forEach(function (card) {
       var b = card.querySelector(".pick-name"), code = b && b.getAttribute("data-analysis-code");
@@ -1538,14 +1542,73 @@ def _apply_v416(html):
     return _apply_sellpoint(html)
 
 
-def apply_account_patch(html, version="4.16"):
+def _apply_v417(html):
+    """4.17 增量（2026-12-23 用户截图：自选页盘中卖点提醒成大椭圆色块、
+    文字溢出四角白字看不见）：根因 .sp-tag 胶囊 border-radius:999px
+    塞进自选卡 .wl-meta 窄列，长文案多行成椭圆。修复：.sp-tag 改
+    圆角矩形（8px、padding 6px 9px、line-height 1.55，候选小标同）；
+    自选提醒移到 .wl-row 层级 grid-column:1/-1 独占整行，scan 先清
+    .wl-meta 内旧残留再 upsert(row) 防重复；提醒不在 wl-main 按钮内，
+    点击不误触发打开/删除。顺带清 w-sub「只</b> 只</b>…」重复坏标记
+    （refresh_embedded_snapshot 正则只吃到第一个 </b> 逐轮累积，已修源）。
+    幂等，不动卖点阈值/文案。"""
+    # w-sub 重复坏标记清理（无论新旧版式都执行，幂等）
+    html = re.sub(r'(候选股 <b class="num">\d+</b> 只)(?:</b>(?: 只|&nbsp;只))+',
+                  r'\1', html)
+    if "cs-sptag-v417" not in html:
+        old_css = ("      .sp-tag { display:inline-block; margin:3px 0 0 6px; padding:1px 7px; border-radius:999px;\n"
+                   "        font-size:12px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; font-weight:700; }\n"
+                   "      .sp-tag.sp-red { color:#fff; background:#c93a34; }\n"
+                   "      .sp-tag.sp-yellow { color:#3a2a00; background:#f0b24c; }\n"
+                   "      .wl-meta .sp-tag, .c-stock .sp-tag { display:block; margin-left:0; }")
+        new_css = ("      /* cs-sptag-v417 自选提醒整行圆角矩形（禁胶囊椭圆） */\n"
+                   "      .sp-tag { display:inline-block; margin:3px 0 0 6px; padding:6px 9px; border-radius:8px;\n"
+                   "        font-size:12.5px; line-height:1.55; white-space:normal; overflow-wrap:anywhere; font-weight:700;\n"
+                   "        box-sizing:border-box; max-width:100%; }\n"
+                   "      .sp-tag.sp-red { color:#fff; background:#c93a34; }\n"
+                   "      .sp-tag.sp-yellow { color:#3a2a00; background:#f0b24c; }\n"
+                   "      .wl-row > .sp-tag { display:block; grid-column:1 / -1; margin:0; }\n"
+                   "      .c-stock .sp-tag { display:block; margin:4px 0 0; }")
+        if old_css not in html:
+            raise SystemExit("account_patch failed: 4.17 sp-tag CSS 锚点缺失")
+        html = html.replace(old_css, new_css, 1)
+        old_scan = ('    document.querySelectorAll(".wl-row").forEach(function (row) {\n'
+                    '      var b = row.querySelector("[data-wd-open]"), code = b && b.getAttribute("data-wd-open");\n'
+                    '      var meta = row.querySelector(".wl-meta");\n'
+                    '      if (!code || !meta) return;\n'
+                    '      upsert(meta, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null);\n'
+                    '    });')
+        new_scan = ('    document.querySelectorAll(".wl-row").forEach(function (row) {\n'
+                    '      var b = row.querySelector("[data-wd-open]"), code = b && b.getAttribute("data-wd-open");\n'
+                    '      if (!code) return;\n'
+                    '      /* cs-sptag-v417：清旧版塞在 .wl-meta 窄列里的残留，提醒独占整行 */\n'
+                    '      row.querySelectorAll(".wl-meta .sp-tag, .wl-meta .sp-line").forEach(function (x) { x.remove(); });\n'
+                    '      upsert(row, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null);\n'
+                    '    });')
+        if old_scan not in html:
+            raise SystemExit("account_patch failed: 4.17 自选 scan 锚点缺失")
+        html = html.replace(old_scan, new_scan, 1)
+    for needle in ("cs-sptag-v417", ".wl-row > .sp-tag", "grid-column:1 / -1",
+                   'upsert(row, null, "sp-tag"', ".wl-meta .sp-tag, .wl-meta .sp-line",
+                   "border-radius:8px"):
+        if needle not in html:
+            raise SystemExit("account_patch failed: 4.17 升级后缺 %s" % needle)
+    m = re.search(r"\.sp-tag \{[^}]*\}", html)
+    if not m or "999px" in m.group(0):
+        raise SystemExit("account_patch failed: 4.17 后 .sp-tag 仍是胶囊椭圆")
+    if "只</b> 只</b>" in html:
+        raise SystemExit("account_patch failed: 4.17 后 w-sub 重复坏标记仍在")
+    return html
+
+
+def apply_account_patch(html, version="4.17"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))))
+        return _apply_v417(_apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))))))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -1588,12 +1651,12 @@ def apply_account_patch(html, version="4.16"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))))
+    return _apply_v417(_apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))))))
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.16"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.17"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
