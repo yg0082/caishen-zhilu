@@ -1259,6 +1259,231 @@ def _apply_v415(html):
     return html
 
 
+
+SP_CSS = """
+      /* cs-sellpoint-v416 盘中卖点提醒 */
+      .sp-line { display:block; margin:8px 0; padding:8px 10px; border-left:3px solid var(--ink-3);
+        background:rgba(127,127,127,.08); border-radius:6px; font-size:13px; line-height:1.55;
+        white-space:normal; overflow-wrap:anywhere; }
+      .sp-line.sp-red { border-left-color:#f85149; color:#f85149; font-weight:700; }
+      .sp-line.sp-yellow { border-left-color:var(--warn,#f0b24c); color:var(--warn,#f0b24c); font-weight:700; }
+      .sp-line.sp-none { color:var(--ink-3); }
+      .sp-tag { display:inline-block; margin:3px 0 0 6px; padding:1px 7px; border-radius:999px;
+        font-size:12px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; font-weight:700; }
+      .sp-tag.sp-red { color:#fff; background:#c93a34; }
+      .sp-tag.sp-yellow { color:#3a2a00; background:#f0b24c; }
+      .wl-meta .sp-tag, .c-stock .sp-tag { display:block; margin-left:0; }
+"""
+
+SP_JS = r"""
+<script>
+/* cs-sellpoint-v416 盘中卖点提醒（2026-12-23 用户批准：短线今天买明天卖，
+   卖点自己选，系统只提醒不自动卖；模拟持仓/持仓跟踪/自选/个股详情/
+   优选前五/候选6-30小标统一同一函数。阈值：炸板、冲高回落(最高涨>=3%
+   且较最高回落>=1.5%)、破均价、跌幅<=-3%、浮盈回吐>=2pp(仅模拟持仓)；
+   >=2项红、1项黄、0项暂无。仅实时行情且日期为今天、交易时段/午休显示。 */
+(function () {
+  var SPQ = {}, lastFetch = 0, fetching = false;
+  function bj() { return new Date(Date.now() + (8 * 60 + new Date().getTimezoneOffset()) * 60000); }
+  function p2(n) { return (n < 10 ? "0" : "") + n; }
+  function todayStr() { var d = bj(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+  function todayCompact() { return todayStr().replace(/-/g, ""); }
+  function inSession() {
+    var d = bj(), day = d.getDay(), mins = d.getHours() * 60 + d.getMinutes();
+    return day >= 1 && day <= 5 && mins >= 570 && mins < 900;
+  }
+  function symOf(c) { return /^(920|83|43|87|88)/.test(c) ? "bj" + c : (c.charAt(0) === "6" ? "sh" : "sz") + c; }
+  function f2(v) { return (+v).toFixed(2); }
+  function fp(v) { return (v > 0 ? "+" : "") + v.toFixed(2) + "%"; }
+  function sellPoint(q, opts) {
+    opts = opts || {};
+    if (!q || q.src !== "live" || String(q.time || "").slice(0, 8) !== todayCompact() || !inSession()) return null;
+    var price = +q.price, pre = +q.pre, high = +q.high, avg = +q.avg, lu = +q.limitUp;
+    if (!(price > 0) || !(pre > 0)) return null;
+    var pct = q.pct != null ? +q.pct : (price / pre - 1) * 100;
+    var reasons = [];
+    if (lu > 0 && high >= lu - 0.01 && price < lu - 0.01)
+      reasons.push("炸板（最高 " + f2(high) + " 触及涨停 " + f2(lu) + "，现价 " + f2(price) + " 已打开）");
+    if (high > 0) {
+      var highPct = (high / pre - 1) * 100, drop = (1 - price / high) * 100;
+      if (highPct >= 3 && drop >= 1.5)
+        reasons.push("冲高回落（最高 " + f2(high) + " " + fp(highPct) + "，现价 " + f2(price) + " 较最高回落 " + drop.toFixed(2) + "%）");
+    }
+    if (avg > 0 && price < avg)
+      reasons.push("跌破均价线（现价 " + f2(price) + " < 均价 " + f2(avg) + "）");
+    if (pct <= -3)
+      reasons.push("跌幅扩大（现价 " + f2(price) + "，" + fp(pct) + "）");
+    if (opts.cost > 0 && high > 0) {
+      var hiPnl = (high / opts.cost - 1) * 100, nowPnl = (price / opts.cost - 1) * 100;
+      if (hiPnl > 0 && hiPnl - nowPnl >= 2)
+        reasons.push("浮盈回吐（最高浮盈 " + fp(hiPnl) + "，现浮盈 " + fp(nowPnl) + "，回吐 " + (hiPnl - nowPnl).toFixed(2) + " 个百分点）");
+    }
+    return { level: reasons.length >= 2 ? 2 : reasons.length, reasons: reasons };
+  }
+  window.__csSellPoint = sellPoint;
+  function tradeInfo() {
+    var out = {}, today = todayStr();
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf("cs_trade_v1_") !== 0) continue;
+        var t = JSON.parse(localStorage.getItem(k) || "null");
+        if (!t || !t.positions) continue;
+        Object.keys(t.positions).forEach(function (code) {
+          var pos = t.positions[code], qty = 0, cost = 0, avail = 0;
+          (pos.lots || []).forEach(function (l) {
+            qty += +l.qty || 0; cost += +l.cost || 0;
+            if (l.date < today) avail += +l.qty || 0;
+          });
+          if (qty > 0) out[code] = { cost: cost / qty, avail: avail, qty: qty };
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
+  function collectCodes() {
+    var set = {};
+    function add(c) { if (/^\d{6}$/.test(String(c || ""))) set[c] = 1; }
+    (window.CANDIDATES || []).forEach(function (c) { add(c.code); });
+    Object.keys(window.TRACK || {}).forEach(add);
+    try { (JSON.parse(localStorage.getItem("cs_watch_v1") || "[]") || []).forEach(function (e) { add(e.c); }); } catch (e) {}
+    Object.keys(tradeInfo()).forEach(add);
+    document.querySelectorAll("[data-analysis-code],[data-wd-open],[data-track-badge]").forEach(function (el) {
+      add(el.getAttribute("data-analysis-code")); add(el.getAttribute("data-wd-open")); add(el.getAttribute("data-track-badge"));
+    });
+    ["an-title", "wd-title"].forEach(function (id) {
+      var el = document.getElementById(id), m = el && el.textContent.match(/\d{6}/);
+      if (m) add(m[0]);
+    });
+    return Object.keys(set).sort();
+  }
+  window.__csSellPointCodes = collectCodes;
+  function fetchQuotes() {
+    if (fetching || Date.now() - lastFetch < 20000) return;
+    var codes = collectCodes();
+    if (!codes.length) return;
+    fetching = true; lastFetch = Date.now();
+    fetch("https://qt.gtimg.cn/q=" + codes.map(symOf).join(",") + "&_=" + Date.now())
+      .then(function (r) { return r.text(); }).then(function (txt) {
+        codes.forEach(function (code) {
+          var hit = txt.match(new RegExp("v_" + symOf(code) + "=\"([^\"]*)\""));
+          if (!hit) return;
+          var f = hit[1].split("~");
+          if (f.length < 52 || !(+f[3] > 0)) return;
+          SPQ[code] = { price: +f[3], pre: +f[4], open: +f[5], time: f[30] || "",
+            pct: +f[32], high: +f[33], low: +f[34],
+            limitUp: +f[47] || Math.round(+f[4] * 1.1 * 100) / 100,
+            limitDown: +f[48] || Math.round(+f[4] * 0.9 * 100) / 100,
+            avg: +f[51], src: "live" };
+        });
+        scan();
+      }).catch(function () {}).then(function () { fetching = false; });
+  }
+  function titleFor(r, mode, info) {
+    if (!r.level) return "盘中暂无卖点信号" + (info && info.avail === 0 ? " · 今日不可卖（T+1）" : "");
+    if (info && info.avail === 0) return "盘中信号 · 今日不可卖（T+1），仅供参考";
+    if (mode === "pick-unheld") return r.level >= 2 ? "盘中走弱 · 谨慎追高" : "盘中注意 · 谨慎追高";
+    return r.level >= 2 ? "盘中卖点提醒 · 考虑卖出" : "盘中注意";
+  }
+  function upsert(parent, anchor, cls, r, mode, info) {
+    if (!parent) return;
+    var el = parent.querySelector(":scope > .sp-line, :scope > .sp-tag") ||
+             (anchor && anchor.parentNode === parent ? null : parent.querySelector(".sp-line, .sp-tag"));
+    var show = r && (mode === "full" || r.level > 0);
+    if (!show) { if (el) el.remove(); return; }
+    var wantCls = cls + (r.level >= 2 ? " sp-red" : r.level === 1 ? " sp-yellow" : " sp-none");
+    var text = titleFor(r, mode, info) + (r.reasons.length ? "：" + r.reasons.join("；") : "");
+    if (!el) {
+      el = document.createElement(cls === "sp-tag" ? "span" : "div");
+      if (anchor && anchor.parentNode === parent) parent.insertBefore(el, anchor.nextSibling);
+      else if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor.nextSibling);
+      else parent.appendChild(el);
+    }
+    if (el.className !== wantCls) el.className = wantCls;
+    if (el.textContent !== text) el.textContent = text;
+  }
+  function scan() {
+    var ti = tradeInfo();
+    document.querySelectorAll(".trade-pos").forEach(function (card) {
+      var b = card.querySelector("[data-analysis-code]"), code = b && b.getAttribute("data-analysis-code");
+      if (!code) return;
+      var info = ti[code] || null;
+      upsert(card, card.querySelector(".trade-alert") || card.querySelector(".trade-pos-meta"),
+        "sp-line", sellPoint(SPQ[code], info || {}), "full", info);
+    });
+    document.querySelectorAll(".track-card").forEach(function (card) {
+      var badge = card.querySelector("[data-track-badge]"), code = badge && badge.getAttribute("data-track-badge");
+      if (!code) return;
+      upsert(card, card.querySelector(".track-change") || card.querySelector(".track-grid"),
+        "sp-line", sellPoint(SPQ[code], {}), "full", null);
+    });
+    document.querySelectorAll(".wl-row").forEach(function (row) {
+      var b = row.querySelector("[data-wd-open]"), code = b && b.getAttribute("data-wd-open");
+      var meta = row.querySelector(".wl-meta");
+      if (!code || !meta) return;
+      upsert(meta, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null);
+    });
+    document.querySelectorAll("#picks .pick").forEach(function (card) {
+      var b = card.querySelector(".pick-name"), code = b && b.getAttribute("data-analysis-code");
+      if (!code) return;
+      var info = ti[code] || null, held = !!info || !!card.querySelector(".tag-hold");
+      upsert(card, card.querySelector(".pick-head"), "sp-line",
+        sellPoint(SPQ[code], info || {}), held ? "tag" : "pick-unheld", info);
+    });
+    document.querySelectorAll("#cand-body tr.cand-row").forEach(function (tr) {
+      var code = tr.getAttribute("data-analysis-code"), cell = tr.querySelector(".c-stock");
+      if (!code || !cell) return;
+      upsert(cell, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null);
+    });
+    [["analysis-overlay", "an-title", "an-body"], ["wd-overlay", "wd-title", null]].forEach(function (cfg) {
+      var ov = document.getElementById(cfg[0]);
+      if (!ov || ov.hidden) return;
+      var t = document.getElementById(cfg[1]), m = t && t.textContent.match(/\d{6}/);
+      if (!m) return;
+      var code = m[0], info = ti[code] || null, r = sellPoint(SPQ[code], info || {});
+      if (cfg[2]) {
+        var body = document.getElementById(cfg[2]);
+        if (body) upsert(body, body.querySelector(".an-chips"), "sp-line cs-gate", r, "full", info);
+      } else {
+        var avg = document.getElementById("wd-avg");
+        if (avg && avg.parentNode) upsert(avg.parentNode, avg, "sp-line cs-gate", r, "full", info);
+      }
+    });
+  }
+  window.__csSellPointScan = scan;
+  var timer = null;
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      clearTimeout(timer); timer = setTimeout(function () { scan(); fetchQuotes(); }, 300);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  setInterval(function () { if (!document.hidden) { fetchQuotes(); scan(); } }, 30000);
+  setTimeout(function () { fetchQuotes(); scan(); }, 800);
+})();
+</script>
+"""
+
+def _apply_sellpoint(html):
+    """4.16 盘中卖点提醒注入（cs-sellpoint-v416），幂等。"""
+    # fetchTradeQuotes 扩展字段 f[5]/f[33]/f[34]/f[51]
+    old = ("tradeQuotes[code] = { price: +f[3], pre: +f[4], pct: +f[32],")
+    if old in html:
+        html = html.replace(old,
+            "tradeQuotes[code] = { price: +f[3], pre: +f[4], open: +f[5], pct: +f[32],\n"
+            "                high: +f[33], low: +f[34], avg: +f[51],", 1)
+    if "cs-sellpoint-v416" not in html:
+        if "</style>" not in html or "</body>" not in html:
+            raise SystemExit("account_patch failed: 卖点注入锚点缺失")
+        html = html.replace("</style>", SP_CSS + "    </style>", 1)
+        html = html.replace("</body>", SP_JS + "</body>", 1)
+    for needle in ("cs-sellpoint-v416", "__csSellPoint", "盘中卖点提醒",
+                   "high: +f[33]", "avg: +f[51]"):
+        if needle not in html:
+            raise SystemExit("account_patch failed: 卖点注入后缺 %s" % needle)
+    return html
+
+
+
 def _apply_v416(html):
     """4.16 增量（2026-12-23 用户截图：战绩卖出记录代码掉第二行、
     状态行被截断、模型前五说明挤成三行）：根因 4.15 给
@@ -1276,7 +1501,7 @@ def _apply_v416(html):
                 raise SystemExit("account_patch failed: 已有 4.16 标记但缺 %s" % needle)
         if ".trade-hist-main .sub { white-space: nowrap; }" in html:
             raise SystemExit("account_patch failed: 4.16 后仍残留 sub nowrap")
-        return html
+        return _apply_sellpoint(html)
     old_markup = (
         "'<span class=\"trade-hist-main\"><span class=\"nm\">' + esc(t.name) +\n"
         "                '</span> <span class=\"dim\">' + t.code + \"</span>\" +\n"
@@ -1310,7 +1535,7 @@ def _apply_v416(html):
             raise SystemExit("account_patch failed: 4.16 升级后缺 %s" % needle)
     if ".trade-hist-main .sub { white-space: nowrap; }" in html:
         raise SystemExit("account_patch failed: 4.16 后仍残留 sub nowrap")
-    return html
+    return _apply_sellpoint(html)
 
 
 def apply_account_patch(html, version="4.16"):
