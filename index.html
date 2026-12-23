@@ -206,7 +206,7 @@
       .pick + .pick { margin-top: 12px; }
       .pick.first { border-top: 3px solid var(--up); }
       .pick-head {
-        display: flex; align-items: center; gap: 14px;
+        display: flex; align-items: flex-start; gap: 14px;
         padding: 14px 18px; cursor: pointer; width: 100%;
         background: none; border: none; font: inherit; color: inherit; text-align: left;
       }
@@ -220,11 +220,14 @@
       .pick-name { font-size: 17px; font-weight: 700; line-height: 1.3; }
       .pick-code { font-size: 13px; color: var(--ink-3); font-weight: 400; }
       .pick-note { font-size: 13px; color: var(--ink-3); }
-      .pick-score { margin-left: auto; text-align: right; flex: none; }
+      .pick-main { flex: 1; min-width: 0; }
+      .pick-actions { display: inline-flex; gap: 8px; flex-wrap: nowrap; margin-left: 8px; vertical-align: 2px; }
+      .pick-actions .fav-add, .pick-actions .trade-add { margin-left: 0; }
+      .pick-score { margin-left: auto; text-align: right; flex: none; align-self: flex-start; padding-top: 1px; }
       .pick-score .s { font-size: 32px; font-weight: 800; color: var(--up); line-height: 1; }
       .pick-score .s small { font-size: 15px; font-weight: 700; }
       .pick-score .l { font-size: 12px; color: var(--ink-3); }
-      .pick-arrow { flex: none; color: var(--ink-3); font-size: 13px; }
+      .pick-arrow { flex: none; color: var(--ink-3); font-size: 13px; align-self: flex-start; margin-top: 7px; }
       .pick-body { display: none; border-top: 1px solid var(--line); padding: 14px 18px 16px; }
       .pick.open .pick-body { display: block; }
       .pick.open .pick-arrow { transform: rotate(180deg); }
@@ -1320,7 +1323,9 @@
       .ticket-meta b.sig-warn { color: var(--warn); }
       .trade-pos-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; margin-top: 11px; }
       @media (max-width: 560px) { .trade-pos-grid { grid-template-columns: 1fr 1fr; } }
-      .trade-pos-grid .l { font-size: 12px; color: var(--ink-3); }
+      .trade-pos-grid .l { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+      .trade-pos-grid .v-sub { font-size: 13px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+      .trade-pos-grid .v-sub.up { color: var(--up); } .trade-pos-grid .v-sub.down { color: var(--down); }
       .trade-pos-grid .v { font-size: 15.5px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
       .trade-pos-grid .v.up { color: var(--up); } .trade-pos-grid .v.down { color: var(--down); }
       .trade-pos-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
@@ -1414,10 +1419,12 @@
       /* 买卖记录一份简洁记录卡（2026-12-21 用户定 4.13）：每个数字只出现一次，
          标题行右侧只放盈亏、明细两列对账，手机不挤不竖排、元不孤行。 */
       .trade-hist-detail {
-        grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 3px 14px; font-size: 12.5px; color: var(--ink-2); padding: 2px 0 4px;
+        grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr);
+        gap: 2px; font-size: 12.5px; color: var(--ink-2); padding: 2px 0 4px;
       }
-      .trade-hist-detail > span { min-width: 0; white-space: nowrap; }
+      .trade-hist-detail > span { min-width: 0; display: flex; justify-content: space-between; gap: 12px; }
+      .trade-hist-detail b { text-align: right; }
+      .trade-hist-main .sub { white-space: nowrap; }
       .trade-hist-detail b { color: var(--ink); font-weight: 600; white-space: nowrap; }
       .trade-hist-amt.sold { color: var(--ink-3); font-size: 13px; font-weight: 700; }
       .trade-hist-amt.up { color: var(--up); } .trade-hist-amt.down { color: var(--down); }
@@ -2708,7 +2715,7 @@ window.RECORD = window.APP_DATA.record;
       // APP 内嵌兜底版本号：设置页「版本」一行显示已安装版本（?app= 参数，
       // 没有参数就显示它），检查更新拉到的后台版本号不写进这一行，
       // 后台有新版只在下面绿字提示。发新版时这里与后台 version.json 一起改。
-      var APP_VERSION = "4.14";
+      var APP_VERSION = "4.15";
 
       // 全部可买股 3,020 只（2026-12-22，沪深主板、非ST、非当日涨停），已按模型概率从高到低排，
       // 前 30 只即候选池、前 5 只即优选。人工模拟与筛选漏斗的可买层都用这份名单。
@@ -3071,7 +3078,7 @@ window.RECORD = window.APP_DATA.record;
         card.innerHTML =
           '<div class="pick-head">' +
             '<span class="pick-rank num">' + (idx + 1) + "</span>" +
-            '<span><button type="button" class="pick-name stock-open" data-analysis-code="' + c.code + '" title="打开' + c.name + '深度分析">' + c.name + ' <span class="pick-code num">' + c.code + '</span></button>' + (HOLDING_CODES[c.code] ? '<span class="tag-hold">持有中</span>' : "") + '<br><span class="pick-note">' + pick.note + '</span><br><span class="pick-price">收盘价 ' + priceSpans(c.code, " ") + "</span></span>" +
+            '<span class="pick-main"><button type="button" class="pick-name stock-open" data-analysis-code="' + c.code + '" title="打开' + c.name + '深度分析">' + c.name + ' <span class="pick-code num">' + c.code + '</span></button>' + (HOLDING_CODES[c.code] ? '<span class="tag-hold">持有中</span>' : "") + '<br><span class="pick-note">' + pick.note + '</span><br><span class="pick-price">收盘价 ' + priceSpans(c.code, " ") + "</span></span>" +
             '<span class="pick-score"><span class="s num">' + (c.prob * 100).toFixed(1) + '<small>%</small></span><br><span class="l">模型概率</span></span>' +
             '<button type="button" class="pick-arrow" aria-expanded="false" aria-label="展开或收起' + c.name + '指标详情">▾</button>' +
           "</div>" +
@@ -7553,7 +7560,7 @@ function setAvatar(val) {
                 '<div class="trade-pos-grid num">' +
                   '<div><div class="l">持仓 / 可卖（股）</div><div class="v">' + qty.toLocaleString("en-US") + " / " + avail.toLocaleString("en-US") + "</div></div>" +
                   '<div><div class="l">市值（元）</div><div class="v">' + fmtMoney(mv) + "</div></div>" +
-                  '<div><div class="l">盈亏（元）</div><div class="v ' + dirOf(pnl) + '">' + fmtSignedMoney(pnl) + " · " + fmtPct(pnlPct) + "</div></div>" +
+                  '<div><div class="l">盈亏（元）</div><div class="v ' + dirOf(pnl) + '">' + fmtSignedMoney(pnl) + '</div><div class="v-sub ' + dirOf(pnl) + '">' + fmtPct(pnlPct) + "</div></div>" +
                   '<div><div class="l">今日盈亏（元）</div><div class="v ' + dirOf(dayPnl) + '">' + fmtSignedMoney(dayPnl) + "</div></div>" +
                 "</div>" +
                 '<div class="trade-pos-actions">' +
@@ -7784,6 +7791,11 @@ function setAvatar(val) {
           }
           if (!qty || qty <= 0) { out.block = "请输入股数。"; return out; }
           if (side === "buy") {
+            /* cs-sellfix-v415：买入/加仓仍受当日可买名单限制，卖出不受 */
+            if (!(typeof stockByCode === "function" && stockByCode(code))) {
+              out.block = "这只不在当日可买名单里（沪深主板、非 ST、非当日涨停），不能模拟买入。卖出不受影响，可切到卖出。";
+              return out;
+            }
             if (qty % 100 !== 0) { out.block = "买入必须是 100 股的整数倍（一手 100 股）。"; return out; }
             if (q.limitUp && q.price >= q.limitUp - 0.001) {
               out.block = "这只已涨停（" + q.limitUp.toFixed(2) + " 元），涨停买不进。"; return out;
@@ -7813,7 +7825,7 @@ function setAvatar(val) {
           if (!ticket) return;
           var code = ticket.code, st = stockByCode(code), sig = signalOf(code);
           var v = ticketValidate(), q = v.q;
-          $("ticket-title").innerHTML = esc(st ? st.name : code) + ' <span class="code num">' + code + "</span>";
+          $("ticket-title").innerHTML = esc(st ? st.name : ((TRADE.positions[code] || {}).name || code)) + ' <span class="code num">' + code + "</span>";
           $("ticket-sub").textContent = "模拟" + (ticket.side === "buy" ? "买入" : "卖出") +
             (q && q.src === "live" ? " · 实时价" : " · " + funnelDateMd() + "收盘价");
           var priceEl = $("ticket-price");
@@ -7878,7 +7890,7 @@ function setAvatar(val) {
         function renderTicket() {
           var body = $("ticket-body");
           body.innerHTML =
-            '<div class="ticket-stock"><span class="ticket-name">' + esc(stockByCode(ticket.code).name) + "</span>" +
+            '<div class="ticket-stock"><span class="ticket-name">' + esc((stockByCode(ticket.code) || TRADE.positions[ticket.code] || {}).name || ticket.code) + "</span>" +
             '<span class="ticket-price num" id="ticket-price"></span></div>' +
             '<div class="ticket-meta num" id="ticket-meta"></div>' +
             '<div class="ticket-sides" role="group" aria-label="买入或卖出">' +
@@ -7961,19 +7973,20 @@ function setAvatar(val) {
         }
         function executeTicket(v) {
           var code = ticket.code, st = stockByCode(code), q = v.q;
+          var tname = (st && st.name) || (TRADE.positions[code] && TRADE.positions[code].name) || code;
           var today = bjDateStr(), now = bjNow();
           function p(n) { return (n < 10 ? "0" : "") + n; }
           var time = p(now.getHours()) + ":" + p(now.getMinutes());
           if (ticket.side === "buy") {
             TRADE.cash -= v.total;
-            var pos = TRADE.positions[code] || (TRADE.positions[code] = { name: st.name, lots: [] });
-            pos.name = st.name;
+            var pos = TRADE.positions[code] || (TRADE.positions[code] = { name: tname, lots: [] });
+            pos.name = tname;
             var buySig = signalOf(code);
             pos.lots.push({ date: today, qty: ticket.qty, price: q.price, cost: v.total,
               sigDate: buySig.date, sigExit: buySig.exit, sigHold: buySig.hold, sigLevel: buySig.level });
-            TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "buy", code: code, name: st.name,
+            TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "buy", code: code, name: tname,
               price: q.price, qty: ticket.qty, amount: v.amount, fee: v.fee, tax: 0, realized: 0 });
-            toast("模拟买入成功：" + st.name + " " + ticket.qty + " 股 @ " + q.price.toFixed(2));
+            toast("模拟买入成功：" + tname + " " + ticket.qty + " 股 @ " + q.price.toFixed(2));
           } else {
             var pos2 = TRADE.positions[code], remain = ticket.qty, consumedCost = 0;
             for (var i = 0; i < pos2.lots.length && remain > 0; i++) {
@@ -7988,25 +8001,31 @@ function setAvatar(val) {
             var realized = v.total - consumedCost;
             TRADE.cash += v.total;
             if (!pos2.lots.length) delete TRADE.positions[code];
-            TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "sell", code: code, name: st.name,
+            TRADE.trades.push({ date: today, time: time, ts: Date.now(), side: "sell", code: code, name: tname,
               price: q.price, qty: ticket.qty, amount: v.amount, fee: v.fee, tax: v.tax, realized: realized });
-            toast("模拟卖出成功：" + st.name + " " + ticket.qty + " 股 @ " + q.price.toFixed(2) +
+            toast("模拟卖出成功：" + tname + " " + ticket.qty + " 股 @ " + q.price.toFixed(2) +
               "，盈亏 " + fmtSignedMoney(realized) + " 元");
           }
           tradeSave(); tradeSnapshot();
           closeTicket(false);
           renderTrade(); renderTradeRecord();
         }
-        function openTicket(code, side) {
+        function openTicket(code, side) { /* cs-ui-v415 */
           if (!ACCT) {
             toast("登录后可模拟交易");
             if (window.__csNav) window.__csNav.goPage("settings");
             return;
           }
           var st = (typeof stockByCode === "function") ? stockByCode(code) : null;
-          if (!st) { toast("这只不在当日可买名单里（沪深主板、非 ST、非当日涨停），不能模拟买入"); return; }
           if (!TRADE) tradeLoad();
           var pos = TRADE.positions[code];
+          /* cs-sellfix-v415：卖出不受当日可买名单限制（持仓股当日涨停
+             被剔出可买名单也必须能卖）；买入/加仓仍按原规矩拦截。 */
+          if (!st && !(side === "sell" && pos && posQty(pos) > 0)) {
+            toast(side === "sell" ? "没有这只的持仓，不能卖出"
+              : "这只不在当日可买名单里（沪深主板、非 ST、非当日涨停），不能模拟买入");
+            return;
+          }
           ticket = { code: code, side: side || "buy", warned: false, timer: null,
             qty: side === "sell" && pos ? posAvail(pos) : 100 };
           $("ticket-overlay").hidden = false;
@@ -8042,8 +8061,12 @@ function setAvatar(val) {
               openTicket(code, "buy");
             });
             var fav = card.querySelector(".fav-add");
-            if (fav) fav.parentNode.insertBefore(b, fav.nextSibling);
-            else nameBtn.parentNode.insertBefore(b, nameBtn.nextSibling);
+            /* cs-ui-v415：自选+模拟买入包成一组并排，不再上下两行 */
+            var acts = document.createElement("span");
+            acts.className = "pick-actions";
+            nameBtn.parentNode.insertBefore(acts, nameBtn.nextSibling);
+            if (fav) acts.appendChild(fav);
+            acts.appendChild(b);
           });
         }
         function tradeAcctChanged() {
