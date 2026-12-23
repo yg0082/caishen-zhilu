@@ -1324,6 +1324,19 @@ SP_JS = r"""
     return { level: reasons.length >= 2 ? 2 : reasons.length, reasons: reasons };
   }
   window.__csSellPoint = sellPoint;
+  /* cs-spflash-v418：提醒缓存。renderWatch/renderTrade 整表 innerHTML
+     重建时同步拼回已有提醒，高度不先塌后涨（4.16/4.17 自选每刷新闪一下：
+     重建 markup 无 sp-tag，300ms 防抖后 scan 才补回）。 */
+  var SPCACHE = {};
+  function spEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  window.__csSpTagHtml = function (code) {
+    var c = SPCACHE["wl:" + code];
+    return c ? '<span class="' + c.cls + '">' + spEsc(c.text) + "</span>" : "";
+  };
+  window.__csSpTradeHtml = function (code) {
+    var c = SPCACHE["trade:" + code];
+    return c ? '<div class="' + c.cls + '">' + spEsc(c.text) + "</div>" : "";
+  };
   function tradeInfo() {
     var out = {}, today = todayStr();
     try {
@@ -1388,14 +1401,15 @@ SP_JS = r"""
     if (mode === "pick-unheld") return r.level >= 2 ? "盘中走弱 · 谨慎追高" : "盘中注意 · 谨慎追高";
     return r.level >= 2 ? "盘中卖点提醒 · 考虑卖出" : "盘中注意";
   }
-  function upsert(parent, anchor, cls, r, mode, info) {
+  function upsert(parent, anchor, cls, r, mode, info, cacheKey) {
     if (!parent) return;
     var el = parent.querySelector(":scope > .sp-line, :scope > .sp-tag") ||
              (anchor && anchor.parentNode === parent ? null : parent.querySelector(".sp-line, .sp-tag"));
     var show = r && (mode === "full" || r.level > 0);
-    if (!show) { if (el) el.remove(); return; }
+    if (!show) { if (cacheKey) delete SPCACHE[cacheKey]; if (el) el.remove(); return; }
     var wantCls = cls + (r.level >= 2 ? " sp-red" : r.level === 1 ? " sp-yellow" : " sp-none");
     var text = titleFor(r, mode, info) + (r.reasons.length ? "：" + r.reasons.join("；") : "");
+    if (cacheKey) SPCACHE[cacheKey] = { cls: wantCls, text: text };
     if (!el) {
       el = document.createElement(cls === "sp-tag" ? "span" : "div");
       if (anchor && anchor.parentNode === parent) parent.insertBefore(el, anchor.nextSibling);
@@ -1412,7 +1426,7 @@ SP_JS = r"""
       if (!code) return;
       var info = ti[code] || null;
       upsert(card, card.querySelector(".trade-alert") || card.querySelector(".trade-pos-meta"),
-        "sp-line", sellPoint(SPQ[code], info || {}), "full", info);
+        "sp-line", sellPoint(SPQ[code], info || {}), "full", info, "trade:" + code);
     });
     document.querySelectorAll(".track-card").forEach(function (card) {
       var badge = card.querySelector("[data-track-badge]"), code = badge && badge.getAttribute("data-track-badge");
@@ -1425,7 +1439,7 @@ SP_JS = r"""
       if (!code) return;
       /* cs-sptag-v417：清旧版塞在 .wl-meta 窄列里的残留，提醒独占整行 */
       row.querySelectorAll(".wl-meta .sp-tag, .wl-meta .sp-line").forEach(function (x) { x.remove(); });
-      upsert(row, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null);
+      upsert(row, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null, "wl:" + code);
     });
     document.querySelectorAll("#picks .pick").forEach(function (card) {
       var b = card.querySelector(".pick-name"), code = b && b.getAttribute("data-analysis-code");
@@ -1454,14 +1468,27 @@ SP_JS = r"""
       }
     });
   }
-  window.__csSellPointScan = scan;
-  var timer = null;
+  var scanning = false;
+  function scanGuarded() {
+    if (scanning) return;
+    scanning = true;
+    try { scan(); } finally { scanning = false; }
+  }
+  window.__csSellPointScan = scanGuarded;
+  /* cs-spflash-v418：scan 走微任务尽快补齐（绘制前），不再 300ms 防抖
+     拖延造成先塌后涨；fetchQuotes 自带 20 秒节流不高频拉行情。
+     scan 自身 mutation 再触发时 upsert 同文案不改 DOM，不死循环。 */
+  var scanQueued = false;
   if (window.MutationObserver) {
     new MutationObserver(function () {
-      clearTimeout(timer); timer = setTimeout(function () { scan(); fetchQuotes(); }, 300);
+      if (scanQueued) return;
+      scanQueued = true;
+      Promise.resolve().then(function () {
+        scanQueued = false; scanGuarded(); fetchQuotes();
+      });
     }).observe(document.body, { childList: true, subtree: true });
   }
-  setInterval(function () { if (!document.hidden) { fetchQuotes(); scan(); } }, 30000);
+  setInterval(function () { if (!document.hidden) { fetchQuotes(); scanGuarded(); } }, 30000);
   setTimeout(function () { fetchQuotes(); scan(); }, 800);
 })();
 </script>
@@ -1601,14 +1628,119 @@ def _apply_v417(html):
     return html
 
 
-def apply_account_patch(html, version="4.17"):
+def _apply_v418(html):
+    """4.18 增量（2026-12-23 用户：自选刷新率 10 秒、每刷新整页闪一下，
+    其他地方没有、以前也没有）：根因 renderWatch 整表 innerHTML 重建
+    markup 无 sp-tag，卖点脚本 MutationObserver 防抖 300ms 后 scan 才
+    补回，卡片先变矮再变高。修复治本：卖点脚本维护 code->提醒缓存
+    （__csSpTagHtml/__csSpTradeHtml），renderWatch/renderTrade 重建时
+    同步拼回已有提醒（模拟持仓 renderTrade 每 30 秒同样整表重建、
+    同隐患一并修）；scan 改微任务尽快执行不再 300ms 防抖，fetchQuotes
+    仍 20 秒节流，scan 重入保护+同文案不改 DOM 防死循环。提醒消失
+    清缓存。持仓跟踪/优选/候选为静态卡不整表重建、详情 overlay 打开
+    时重建靠微任务 scan 绘制前补齐，已查无同类周期闪烁。幂等。"""
+    # renderWatch / renderTrade 重建同步拼回缓存提醒（新旧注入都执行）
+    if "__csSpTagHtml(e.c)" not in html:
+        old = ("              '<button type=\"button\" class=\"wl-del\" data-wl-del=\"' + e.c + '\" aria-label=\"把' + esc(e.n) + '移出自选\">×</button>' +\n"
+               "              \"</div>\";")
+        new = ("              '<button type=\"button\" class=\"wl-del\" data-wl-del=\"' + e.c + '\" aria-label=\"把' + esc(e.n) + '移出自选\">×</button>' +\n"
+               "              (window.__csSpTagHtml ? window.__csSpTagHtml(e.c) : \"\") +\n"
+               "              \"</div>\";")
+        if old not in html:
+            raise SystemExit("account_patch failed: 4.18 renderWatch 锚点缺失")
+        html = html.replace(old, new, 1)
+    if "__csSpTradeHtml(code)" not in html:
+        old = ("                alert +\n"
+               "                '<div class=\"trade-pos-grid num\">' +")
+        new = ("                alert + (window.__csSpTradeHtml ? window.__csSpTradeHtml(code) : \"\") +\n"
+               "                '<div class=\"trade-pos-grid num\">' +")
+        if old not in html:
+            raise SystemExit("account_patch failed: 4.18 renderTrade 锚点缺失")
+        html = html.replace(old, new, 1)
+    if "cs-spflash-v418" not in html:
+        pairs = [
+            ("  window.__csSellPoint = sellPoint;\n",
+             "  window.__csSellPoint = sellPoint;\n"
+             "  /* cs-spflash-v418：提醒缓存。renderWatch/renderTrade 整表 innerHTML\n"
+             "     重建时同步拼回已有提醒，高度不先塌后涨（4.16/4.17 自选每刷新闪一下：\n"
+             "     重建 markup 无 sp-tag，300ms 防抖后 scan 才补回）。 */\n"
+             "  var SPCACHE = {};\n"
+             "  function spEsc(t) { return String(t).replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\"); }\n"
+             "  window.__csSpTagHtml = function (code) {\n"
+             "    var c = SPCACHE[\"wl:\" + code];\n"
+             "    return c ? '<span class=\"' + c.cls + '\">' + spEsc(c.text) + \"</span>\" : \"\";\n"
+             "  };\n"
+             "  window.__csSpTradeHtml = function (code) {\n"
+             "    var c = SPCACHE[\"trade:\" + code];\n"
+             "    return c ? '<div class=\"' + c.cls + '\">' + spEsc(c.text) + \"</div>\" : \"\";\n"
+             "  };\n"),
+            ("  function upsert(parent, anchor, cls, r, mode, info) {",
+             "  function upsert(parent, anchor, cls, r, mode, info, cacheKey) {"),
+            ("    var show = r && (mode === \"full\" || r.level > 0);\n"
+             "    if (!show) { if (el) el.remove(); return; }\n"
+             "    var wantCls = cls + (r.level >= 2 ? \" sp-red\" : r.level === 1 ? \" sp-yellow\" : \" sp-none\");\n"
+             "    var text = titleFor(r, mode, info) + (r.reasons.length ? \"：\" + r.reasons.join(\"；\") : \"\");",
+             "    var show = r && (mode === \"full\" || r.level > 0);\n"
+             "    if (!show) { if (cacheKey) delete SPCACHE[cacheKey]; if (el) el.remove(); return; }\n"
+             "    var wantCls = cls + (r.level >= 2 ? \" sp-red\" : r.level === 1 ? \" sp-yellow\" : \" sp-none\");\n"
+             "    var text = titleFor(r, mode, info) + (r.reasons.length ? \"：\" + r.reasons.join(\"；\") : \"\");\n"
+             "    if (cacheKey) SPCACHE[cacheKey] = { cls: wantCls, text: text };"),
+            ("        \"sp-line\", sellPoint(SPQ[code], info || {}), \"full\", info);",
+             "        \"sp-line\", sellPoint(SPQ[code], info || {}), \"full\", info, \"trade:\" + code);"),
+            ('      upsert(row, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null);',
+             '      upsert(row, null, "sp-tag", sellPoint(SPQ[code], {}), "tag", null, "wl:" + code);'),
+            ("  window.__csSellPointScan = scan;\n"
+             "  var timer = null;\n"
+             "  if (window.MutationObserver) {\n"
+             "    new MutationObserver(function () {\n"
+             "      clearTimeout(timer); timer = setTimeout(function () { scan(); fetchQuotes(); }, 300);\n"
+             "    }).observe(document.body, { childList: true, subtree: true });\n"
+             "  }",
+             "  var scanning = false;\n"
+             "  function scanGuarded() {\n"
+             "    if (scanning) return;\n"
+             "    scanning = true;\n"
+             "    try { scan(); } finally { scanning = false; }\n"
+             "  }\n"
+             "  window.__csSellPointScan = scanGuarded;\n"
+             "  /* cs-spflash-v418：scan 走微任务尽快补齐（绘制前），不再 300ms 防抖\n"
+             "     拖延造成先塌后涨；fetchQuotes 自带 20 秒节流不高频拉行情。\n"
+             "     scan 自身 mutation 再触发时 upsert 同文案不改 DOM，不死循环。 */\n"
+             "  var scanQueued = false;\n"
+             "  if (window.MutationObserver) {\n"
+             "    new MutationObserver(function () {\n"
+             "      if (scanQueued) return;\n"
+             "      scanQueued = true;\n"
+             "      Promise.resolve().then(function () {\n"
+             "        scanQueued = false; scanGuarded(); fetchQuotes();\n"
+             "      });\n"
+             "    }).observe(document.body, { childList: true, subtree: true });\n"
+             "  }"),
+            ("  setInterval(function () { if (!document.hidden) { fetchQuotes(); scan(); } }, 30000);",
+             "  setInterval(function () { if (!document.hidden) { fetchQuotes(); scanGuarded(); } }, 30000);"),
+        ]
+        for old, new in pairs:
+            if old not in html:
+                raise SystemExit("account_patch failed: 4.18 锚点缺失 %s" % old[:60])
+            html = html.replace(old, new, 1)
+    for needle in ("cs-spflash-v418", "__csSpTagHtml", "__csSpTradeHtml",
+                   "__csSpTagHtml(e.c)", "__csSpTradeHtml(code)",
+                   "SPCACHE", "scanGuarded"):
+        if needle not in html:
+            raise SystemExit("account_patch failed: 4.18 升级后缺 %s" % needle)
+    if "setTimeout(function () { scan(); fetchQuotes(); }, 300)" in html:
+        raise SystemExit("account_patch failed: 4.18 后 300ms 防抖仍在")
+    return html
+
+
+def apply_account_patch(html, version="4.18"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
         for needle in ('id="acct-box"', 'cs-acct-style', "cs-locked",
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v417(_apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))))))
+        return _apply_v418(_apply_v417(_apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))))))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -1651,12 +1783,12 @@ def apply_account_patch(html, version="4.17"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v417(_apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))))))
+    return _apply_v418(_apply_v417(_apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))))))
 
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    version = sys.argv[2] if len(sys.argv) > 2 else "4.17"
+    version = sys.argv[2] if len(sys.argv) > 2 else "4.18"
     with open(path, encoding="utf-8") as f:
         html = f.read()
     out = apply_account_patch(html, version)
