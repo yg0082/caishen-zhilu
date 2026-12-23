@@ -56,7 +56,10 @@ def apply_static_blocks(html, data):
         mp_txt = "%.1f%%" % (float(data["max_prob"]) * 100)
         html = re.sub(r'(<span data-max-prob>)[^<]*(</span>)',
                       lambda m: m.group(1) + mp_txt + m.group(2), html)
-    html = re.sub(r'(<[^>]*data-issue-date[^>]*>).*?(</)', lambda m: m.group(1)+f"模型概率排序 · {date_md}一期 · 候选股 <b class=\"num\">{len(data.get('candidates') or [])}</b> 只"+m.group(2), html, count=1, flags=re.S)
+    # 2026-12-23 修：旧正则 .*?(</) 只吃到文案内第一个 </b>，尾巴「只</b>…」
+    # 逐轮累积成几十次重复；必须整段吃到 </p>。先清存量重复再替换。
+    html = re.sub(r'(候选股 <b class="num">\d+</b> 只)(?:</b>(?: 只|&nbsp;只))+', r'\1', html)
+    html = re.sub(r'(<[^>]*data-issue-date[^>]*>).*?(</p>)', lambda m: m.group(1)+f"模型概率排序 · {date_md}一期 · 候选股 <b class=\"num\">{len(data.get('candidates') or [])}</b> 只"+m.group(2), html, count=1, flags=re.S)
     fn = sb.get("funnel") or {}
     for k, v in fn.items():
         if v is not None:
@@ -426,7 +429,7 @@ def main():
 
     # 加载器模板跟 adapt_index 走（2026-12-16 指纹加载器）：整块换掉，
     # 防 index 里的旧加载器只比日期、拉不到同日修订版。
-    _lm = re.search(r"    <script>\s*/\* 每日数据国内优先自动拉取.*?</script>\n",
+    _lm = re.search(r"    <script>\s*/\* 每日数据(?:国内优先|三线路并行竞速)自动拉取.*?</script>\n",
                     html, re.S)
     if not _lm:
         raise SystemExit("refresh_embedded: 加载器脚本未找到")
