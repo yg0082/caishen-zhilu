@@ -1,6 +1,6 @@
 {
  "date": "20261225",
- "fp": "5bd6820cd7a59595",
+ "fp": "57eece8b75aee4fc",
  "date_md": "12 月 25 日",
  "date_zh": "2026 年 12 月 25 日",
  "universe": 3026,
@@ -6573,9 +6573,9 @@
     "change_note": "今晚从候选池补进"
    },
    "exit": {
-    "level": "安全",
+    "level": "减仓",
     "red": 0,
-    "orange": 0,
+    "orange": 1,
     "yellow": 0,
     "signals": [
      {
@@ -6620,16 +6620,16 @@
       "level": "橙",
       "triggered": false,
       "pending": true,
-      "detail": "待接入：需要盘中封单数据。",
+      "detail": "待接入：涨停/炸板池数据未拉到。",
       "desc": "待接入：需要盘中封单数据。"
      },
      {
       "id": 6,
       "name": "分时冲高回落破均价线",
       "level": "橙",
-      "triggered": false,
-      "pending": true,
-      "detail": "待接入：需要分钟线数据。",
+      "triggered": true,
+      "pending": false,
+      "detail": "日内最高涨 +7.97%，收盘 10.59 元跌破当日均价线 10.74 元（较日内高点回落 5.87%）。",
       "desc": "待接入：需要分钟线数据。"
      },
      {
@@ -7731,9 +7731,9 @@
     "change_note": "今晚从候选池补进"
    },
    "exit": {
-    "level": "安全",
+    "level": "减仓",
     "red": 0,
-    "orange": 0,
+    "orange": 1,
     "yellow": 0,
     "signals": [
      {
@@ -7778,16 +7778,16 @@
       "level": "橙",
       "triggered": false,
       "pending": true,
-      "detail": "待接入：需要盘中封单数据。",
+      "detail": "待接入：涨停/炸板池数据未拉到。",
       "desc": "待接入：需要盘中封单数据。"
      },
      {
       "id": 6,
       "name": "分时冲高回落破均价线",
       "level": "橙",
-      "triggered": false,
-      "pending": true,
-      "detail": "待接入：需要分钟线数据。",
+      "triggered": true,
+      "pending": false,
+      "detail": "日内最高涨 +4.63%，收盘 18.00 元跌破当日均价线 19.03 元（较日内高点回落 9.55%）。",
       "desc": "待接入：需要分钟线数据。"
      },
      {
@@ -8510,9 +8510,9 @@
     "change_note": "今晚从候选池补进"
    },
    "exit": {
-    "level": "安全",
+    "level": "减仓",
     "red": 0,
-    "orange": 0,
+    "orange": 1,
     "yellow": 0,
     "signals": [
      {
@@ -8557,16 +8557,16 @@
       "level": "橙",
       "triggered": false,
       "pending": true,
-      "detail": "待接入：需要盘中封单数据。",
+      "detail": "待接入：涨停/炸板池数据未拉到。",
       "desc": "待接入：需要盘中封单数据。"
      },
      {
       "id": 6,
       "name": "分时冲高回落破均价线",
       "level": "橙",
-      "triggered": false,
-      "pending": true,
-      "detail": "待接入：需要分钟线数据。",
+      "triggered": true,
+      "pending": false,
+      "detail": "日内最高涨 +6.72%，收盘 8.66 元跌破当日均价线 9.64 元（较日内高点回落 14.85%）。",
       "desc": "待接入：需要分钟线数据。"
      },
      {
@@ -12748,7 +12748,7 @@
       "level": "橙",
       "triggered": false,
       "pending": true,
-      "detail": "待接入：需要盘中封单数据。",
+      "detail": "待接入：涨停/炸板池数据未拉到。",
       "desc": "待接入：需要盘中封单数据。"
      },
      {
@@ -12756,8 +12756,8 @@
       "name": "分时冲高回落破均价线",
       "level": "橙",
       "triggered": false,
-      "pending": true,
-      "detail": "待接入：需要分钟线数据。",
+      "pending": false,
+      "detail": "日内最高涨 +1.68%，收盘 37.11 元跌破当日均价线 37.58 元，未同时满足冲高回落破均价（冲高不到 3%）。",
       "desc": "待接入：需要分钟线数据。"
      },
      {
@@ -15407,7 +15407,7 @@
       "level": "橙",
       "triggered": false,
       "pending": true,
-      "detail": "待接入：需要盘中封单数据。",
+      "detail": "待接入：涨停/炸板池数据未拉到。",
       "desc": "待接入：需要盘中封单数据。"
      },
      {
@@ -15415,8 +15415,8 @@
       "name": "分时冲高回落破均价线",
       "level": "橙",
       "triggered": false,
-      "pending": true,
-      "detail": "待接入：需要分钟线数据。",
+      "pending": false,
+      "detail": "日内最高涨 -0.50%，收盘 11.83 元站上当日均价线 11.66 元，未同时满足冲高回落破均价（冲高不到 3%）。",
       "desc": "待接入：需要分钟线数据。"
      },
      {
@@ -15765,7 +15765,7 @@
    "hold": null
   },
   "603719": {
-   "exit": "安全",
+   "exit": "减仓",
    "sixSum": "六剑 4 红 2 绿：红：主力资金、量价配合、均线多头、动量MACD；绿：机构席位、控盘度。",
    "six": [
     [
@@ -15906,7 +15906,7 @@
    "hold": null
   },
   "002368": {
-   "exit": "安全",
+   "exit": "减仓",
    "sixSum": "六剑 3 红 3 绿：红：控盘度、均线多头、动量MACD；绿：主力资金、机构席位、量价配合。",
    "six": [
     [
@@ -16001,7 +16001,7 @@
    "hold": null
   },
   "000721": {
-   "exit": "安全",
+   "exit": "减仓",
    "sixSum": "六剑 1 红 5 绿：红：均线多头；绿：主力资金、机构席位、控盘度、量价配合、动量MACD。",
    "six": [
     [
@@ -78625,10 +78625,10 @@
   "idx_base": 3653.22
  },
  "hold_exit_html": {
-  "600356": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"600356\" title=\"打开恒丰纸业深度分析\"><span class=\"exit-stock-name\">恒丰纸业 <span class=\"track-code num\">600356</span> · 资金撤退预警</span><span class=\"an-level lv-warn\">撤退总评级：提前离场</span><span class=\"an-level lv-warn\">持仓信号：观望</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：提前离场（主力净流入由正转负、超大单卖出激增）；持仓信号：观望——先盯紧</b> · 已触发 红 2 · 橙 0 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">今日主力净流出 0.21亿，昨日净流入 0.03亿。</p></div><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">今日超大单净卖出 0.11亿，为近5日均量 0.06亿的 2.0 倍。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未见机构专用席位（今日未上榜或无机构席位数据）。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 20.8万手，近20日最大 45.3万手，当日涨跌 -2.15%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要盘中封单数据。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要分钟线数据。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月25日收盘后更新）</b>5号待接入：需要盘中封单数据。；6号待接入：需要分钟线数据。；7号待接入：需要板块数据。；主力资金今日净流向−0.21亿。</div>",
-  "603080": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"603080\" title=\"打开新疆火炬深度分析\"><span class=\"exit-stock-name\">新疆火炬 <span class=\"track-code num\">603080</span> · 资金撤退预警</span><span class=\"an-level lv-warn\">撤退总评级：提前离场</span><span class=\"an-level lv-warn\">持仓信号：观望</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：提前离场（主力净流入由正转负）；持仓信号：观望——先盯紧</b> · 已触发 红 1 · 橙 0 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">今日主力净流出 0.09亿，昨日净流入 0.26亿。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日超大单净卖出 0.10亿，未到近5日均量 0.56亿的 2 倍。（买一到买五托单数据待接入）</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未见机构专用席位（今日未上榜或无机构席位数据）。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 20.9万手，近20日最大 29.9万手，当日涨跌 -3.86%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要盘中封单数据。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要分钟线数据。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月25日收盘后更新）</b>5号待接入：需要盘中封单数据。；6号待接入：需要分钟线数据。；7号待接入：需要板块数据。；主力资金今日净流向−0.09亿。</div>",
-  "603719": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"603719\" title=\"打开良品铺子深度分析\"><span class=\"exit-stock-name\">良品铺子 <span class=\"track-code num\">603719</span> · 资金撤退预警</span><span class=\"an-level lv-safe\">撤退总评级：安全</span><span class=\"an-level lv-warn\">持仓信号：持有</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：安全；持仓信号：持有——继续持有</b> · 已触发 红 0 · 橙 0 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日主力净流入 0.31亿，昨日净流入 0.18亿，未翻转。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日超大单净买入 0.07亿，未到近5日均量 0.13亿的 2 倍。（买一到买五托单数据待接入）</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未见机构专用席位（今日未上榜或无机构席位数据）。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 42.2万手，近20日最大 49.7万手，当日涨跌 +1.63%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要盘中封单数据。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要分钟线数据。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月25日收盘后更新）</b>5号待接入：需要盘中封单数据。；6号待接入：需要分钟线数据。；7号待接入：需要板块数据。；主力资金今日净流向+0.31亿。</div>",
-  "002368": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"002368\" title=\"打开太极股份深度分析\"><span class=\"exit-stock-name\">太极股份 <span class=\"track-code num\">002368</span> · 资金撤退预警</span><span class=\"an-level lv-safe\">撤退总评级：安全</span><span class=\"an-level lv-warn\">持仓信号：持有</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：安全；持仓信号：持有——继续持有</b> · 已触发 红 0 · 橙 0 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日主力净流出 0.06亿，昨日净流出 1.24亿，未翻转。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日超大单净买入 0.22亿，未到近5日均量 0.96亿的 2 倍。（买一到买五托单数据待接入）</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未见机构专用席位（今日未上榜或无机构席位数据）。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 127.3万手，近20日最大 146.3万手，当日涨跌 -5.36%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要盘中封单数据。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要分钟线数据。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月25日收盘后更新）</b>5号待接入：需要盘中封单数据。；6号待接入：需要分钟线数据。；7号待接入：需要板块数据。；主力资金今日净流向−0.06亿。</div>",
-  "000721": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"000721\" title=\"打开西安饮食深度分析\"><span class=\"exit-stock-name\">西安饮食 <span class=\"track-code num\">000721</span> · 资金撤退预警</span><span class=\"an-level lv-safe\">撤退总评级：安全</span><span class=\"an-level lv-warn\">持仓信号：观望</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：安全；持仓信号：观望——先盯紧</b> · 已触发 红 0 · 橙 0 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日主力净流出 0.82亿，昨日净流出 0.52亿，未翻转。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日超大单净买入 0.04亿，未到近5日均量 1.38亿的 2 倍。（买一到买五托单数据待接入）</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日上榜但未见机构专用席位净卖出。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 146.6万手，近20日最大 201.9万手，当日涨跌 -9.13%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要盘中封单数据。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要分钟线数据。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月25日收盘后更新）</b>5号待接入：需要盘中封单数据。；6号待接入：需要分钟线数据。；7号待接入：需要板块数据。；主力资金今日净流向−0.82亿。</div>"
+  "600356": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"600356\" title=\"打开恒丰纸业深度分析\"><span class=\"exit-stock-name\">恒丰纸业 <span class=\"track-code num\">600356</span> · 资金撤退预警</span><span class=\"an-level lv-warn\">撤退总评级：提前离场</span><span class=\"an-level lv-warn\">持仓信号：观望</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：提前离场（主力净流入由正转负、超大单卖出激增）；持仓信号：观望——先盯紧</b> · 已触发 红 2 · 橙 0 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">今日主力净流出 0.21亿，昨日净流入 0.03亿。</p></div><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">今日超大单净卖出 0.11亿，为近5日均量 0.06亿的 2.0 倍。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未见机构专用席位（今日未上榜或无机构席位数据）。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 20.8万手，近20日最大 45.3万手，当日涨跌 -2.15%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：涨停/炸板池数据未拉到。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">日内最高涨 -0.50%，收盘 11.83 元站上当日均价线 11.66 元，未同时满足冲高回落破均价（冲高不到 3%）。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月25日收盘后更新）</b>5号待接入：涨停/炸板池数据未拉到。；6号日内最高涨 -0.50%，收盘 11.83 元站上当日均价线 11.66 元，未同时满足冲高回落破均价（冲高不到 3%）。；7号待接入：需要板块数据。；主力资金今日净流向−0.21亿。</div>",
+  "603080": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"603080\" title=\"打开新疆火炬深度分析\"><span class=\"exit-stock-name\">新疆火炬 <span class=\"track-code num\">603080</span> · 资金撤退预警</span><span class=\"an-level lv-warn\">撤退总评级：提前离场</span><span class=\"an-level lv-warn\">持仓信号：观望</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：提前离场（主力净流入由正转负）；持仓信号：观望——先盯紧</b> · 已触发 红 1 · 橙 0 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">今日主力净流出 0.09亿，昨日净流入 0.26亿。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日超大单净卖出 0.10亿，未到近5日均量 0.56亿的 2 倍。（买一到买五托单数据待接入）</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未见机构专用席位（今日未上榜或无机构席位数据）。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 20.9万手，近20日最大 29.9万手，当日涨跌 -3.86%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：涨停/炸板池数据未拉到。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">日内最高涨 +1.68%，收盘 37.11 元跌破当日均价线 37.58 元，未同时满足冲高回落破均价（冲高不到 3%）。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月25日收盘后更新）</b>5号待接入：涨停/炸板池数据未拉到。；6号日内最高涨 +1.68%，收盘 37.11 元跌破当日均价线 37.58 元，未同时满足冲高回落破均价（冲高不到 3%）。；7号待接入：需要板块数据。；主力资金今日净流向−0.09亿。</div>",
+  "603719": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"603719\" title=\"打开良品铺子深度分析\"><span class=\"exit-stock-name\">良品铺子 <span class=\"track-code num\">603719</span> · 资金撤退预警</span><span class=\"an-level lv-orange\">撤退总评级：减仓</span><span class=\"an-level lv-warn\">持仓信号：持有</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：减仓（分时冲高回落破均价线）；持仓信号：持有——继续持有</b> · 已触发 红 0 · 橙 1 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日主力净流入 0.31亿，昨日净流入 0.18亿，未翻转。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日超大单净买入 0.07亿，未到近5日均量 0.13亿的 2 倍。（买一到买五托单数据待接入）</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未见机构专用席位（今日未上榜或无机构席位数据）。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 42.2万手，近20日最大 49.7万手，当日涨跌 +1.63%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：涨停/炸板池数据未拉到。</p></div><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">日内最高涨 +7.97%，收盘 10.59 元跌破当日均价线 10.74 元（较日内高点回落 5.87%）。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月25日收盘后更新）</b>5号待接入：涨停/炸板池数据未拉到。；6号日内最高涨 +7.97%，收盘 10.59 元跌破当日均价线 10.74 元（较日内高点回落 5.87%）。；7号待接入：需要板块数据。；主力资金今日净流向+0.31亿。</div>",
+  "002368": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"002368\" title=\"打开太极股份深度分析\"><span class=\"exit-stock-name\">太极股份 <span class=\"track-code num\">002368</span> · 资金撤退预警</span><span class=\"an-level lv-orange\">撤退总评级：减仓</span><span class=\"an-level lv-warn\">持仓信号：持有</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：减仓（分时冲高回落破均价线）；持仓信号：持有——继续持有</b> · 已触发 红 0 · 橙 1 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日主力净流出 0.06亿，昨日净流出 1.24亿，未翻转。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日超大单净买入 0.22亿，未到近5日均量 0.96亿的 2 倍。（买一到买五托单数据待接入）</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未见机构专用席位（今日未上榜或无机构席位数据）。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 127.3万手，近20日最大 146.3万手，当日涨跌 -5.36%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：涨停/炸板池数据未拉到。</p></div><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">日内最高涨 +4.63%，收盘 18.00 元跌破当日均价线 19.03 元（较日内高点回落 9.55%）。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月25日收盘后更新）</b>5号待接入：涨停/炸板池数据未拉到。；6号日内最高涨 +4.63%，收盘 18.00 元跌破当日均价线 19.03 元（较日内高点回落 9.55%）。；7号待接入：需要板块数据。；主力资金今日净流向−0.06亿。</div>",
+  "000721": "<div class=\"exit-stock\"><button type=\"button\" class=\"exit-stock-head stock-open\" data-analysis-code=\"000721\" title=\"打开西安饮食深度分析\"><span class=\"exit-stock-name\">西安饮食 <span class=\"track-code num\">000721</span> · 资金撤退预警</span><span class=\"an-level lv-orange\">撤退总评级：减仓</span><span class=\"an-level lv-warn\">持仓信号：观望</span></button><p class=\"exit-discipline num\">纪律：<b>撤退预警：减仓（分时冲高回落破均价线）；持仓信号：观望——先盯紧</b> · 已触发 红 0 · 橙 1 · 黄 0</p><div class=\"an-exit exit-signals\"><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">1. 主力净流入由正转负</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日主力净流出 0.82亿，昨日净流出 0.52亿，未翻转。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">2. 超大单卖出激增</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日超大单净买入 0.04亿，未到近5日均量 1.38亿的 2 倍。（买一到买五托单数据待接入）</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">3. 龙虎榜机构席位净卖出</span><span class=\"an-exit-lv lv-red\">红色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日上榜但未见机构专用席位净卖出。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">4. 高位放量滞涨</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">今日成交量 146.6万手，近20日最大 201.9万手，当日涨跌 -9.13%，未同时满足放量滞涨。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">5. 封单变小、炸板、反复开板</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：涨停/炸板池数据未拉到。</p></div><div class=\"an-exit-row triggered\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">6. 分时冲高回落破均价线</span><span class=\"an-exit-lv lv-orange\">橙色</span><span class=\"an-exit-status on\">已触发</span></div><p class=\"an-exit-detail num\">日内最高涨 +6.72%，收盘 8.66 元跌破当日均价线 9.64 元（较日内高点回落 14.85%）。</p></div><div class=\"an-exit-row pending\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">7. 板块龙头先走弱</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status pend\">待接入</span></div><p class=\"an-exit-detail num\">待接入：需要板块数据。</p></div><div class=\"an-exit-row\"><div class=\"an-exit-top\"><span class=\"an-exit-name num\">8. 量价背离</span><span class=\"an-exit-lv lv-yellow\">黄色</span><span class=\"an-exit-status off\">未触发</span></div><p class=\"an-exit-detail num\">未创近5日新高，或资金/量能同步新高，未见量价背离。</p></div></div></div><div class=\"live-signal num\"><b>收盘后信号（12月25日收盘后更新）</b>5号待接入：涨停/炸板池数据未拉到。；6号日内最高涨 +6.72%，收盘 8.66 元跌破当日均价线 9.64 元（较日内高点回落 14.85%）。；7号待接入：需要板块数据。；主力资金今日净流向−0.82亿。</div>"
  }
 }
