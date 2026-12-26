@@ -16,7 +16,8 @@ build_app_data.py — 把每日管线产物转成财神指路 APP 的数据文�
 
 字段映射（与财神指路空间内嵌变量一一对应，已用 2026-12-04 快照逐项核对过）：
   CANDIDATES <- space_update.top30: {name, code, prob,
-                 six=raw.six_cnt6, flow=round(raw.netflow_ratio*100,1), ret=ret_oc_pct}
+                 six=raw.six_cnt6, flow=round(raw.netflow_ratio*100,1) 收盘强弱估算%,
+                 mnet=真主力净流入(亿元, fundflow main_net), ret=ret_oc_pct}
                  （2026-12-15 综合分废除，排序与展示只按模型概率）
   PRICES0    <- {code: [close, 当日涨跌幅%]}；涨跌幅取自 charts 收盘价 c[-1]/c[-2]-1，
                  不在 charts 里（非前 5）的为 null
@@ -280,13 +281,43 @@ def exited_card(e):
     )
 
 
-def why_text(pick, charts):
+def main_net_map(su):
+    """真主力净流入 {code: 亿元}。优先 fundflow_live 原始 main_net
+    (精确符号; analysis 的 main_net_yi 已四舍五入到 0.01 亿,
+    +0.0025 亿会变 0.0 丢符号, 2026-12-21 巡检 600719)。
+    flow/netflow_ratio 是收盘位置估算, 不是主力净流入, 不得冒充。"""
+    out = {}
+    iso = su.get("date") or ""
+    try:
+        import pandas as pd
+        f = pd.read_parquet(os.path.join(DATA_DIR, "fundflow_live.parquet"))
+        ft = f[f["date"].astype(str) == iso]
+        for _, r in ft.iterrows():
+            v = r.get("main_net")
+            if v is not None and v == v:
+                out[str(r["code"]).zfill(6)] = float(v) / 1e8
+    except Exception as e:  # noqa: BLE001
+        print("WARNING main_net_map fundflow: %r" % e, file=sys.stderr)
+    if not out:
+        for code, a in (su.get("analysis") or {}).items():
+            v = ((a or {}).get("funds") or {}).get("main_net_yi")
+            if v is not None:
+                out[str(code).zfill(6)] = float(v)
+    return out
+
+
+def why_text(pick, charts, mnet=None):
     """优选推荐的 why 文案（与空间同一套模板；条件分支为合理推断，见 README）。"""
     code = pick["code"]
     raw = pick["raw"]
     ch = charts["codes"][code]
     lit = [SWORD_ROWS[i] for i, v in enumerate(ch["sw"][-1]) if v]
-    flow = fmt_signed_pct(raw["netflow_ratio"] * 100, 1)
+    if mnet is not None:
+        flow_str = "主力资金净流向 <b>%s亿</b>" % (
+            ("%+.2f" % mnet).replace("-", MINUS))
+    else:
+        flow_str = "收盘强弱估算 <b>%s</b>（非主力净流入）" % (
+            fmt_signed_pct(raw["netflow_ratio"] * 100, 1))
     lhb = "、上了龙虎榜" if raw.get("on_lhb") else ""
     bulls = [n for n, f in (("均线", raw.get("ma_bull")), ("MACD", raw.get("macd_bull")), ("BBI", raw.get("bbi_bull"))) if f]
     if len(bulls) == 3:
@@ -303,10 +334,10 @@ def why_text(pick, charts):
         prob_str = "%.1f%%" % (prob * 100)
         reach = "已达 55% 达标线" if prob >= 0.55 else "未达 55% 达标线"
     return (
-        "六剑亮红 <b>%d 个</b>（%s），主力资金净流向 <b>%s</b>%s、近 14 日涨停 %d 次，%s；"
+        "六剑亮红 <b>%d 个</b>（%s），%s%s、近 14 日涨停 %d 次，%s；"
         "机构控盘度 %.2f，股价近 24 日从 %s 元涨到 %s 元。模型概率 %s，%s。"
         % (
-            raw["six_cnt6"], "、".join(lit), flow, lhb, raw["lu_cnt14"], bull_str,
+            raw["six_cnt6"], "、".join(lit), flow_str, lhb, raw["lu_cnt14"], bull_str,
             ch["kongpan"][-1], ch["c"][0], ch["c"][-1], prob_str, reach,
         )
     )
@@ -465,7 +496,7 @@ def live_max_prob(date):
     return best
 
 
-def static_blocks(su, top30, top5, ht, acc_live, date_md, date_zh):
+def static_blocks(su, top30, top5, ht, acc_live, date_md, date_zh, mnet_map=None):
     """静态写死块当日现算（2026-12-15 用户：本期文案必须跟最新数据走）。
     查不到的字段整段省略/隐藏，绝不留旧文字。"""
     funnel = su.get("funnel") or {}
@@ -474,7 +505,10 @@ def static_blocks(su, top30, top5, ht, acc_live, date_md, date_zh):
     total = funnel.get("universe", su.get("universe_total"))
     top1 = top30[0] if top30 else {}
     lhb_n = sum(1 for t in top30 if t["raw"].get("on_lhb"))
-    flow_vals = [t["raw"].get("netflow_ratio") for t in top30]
+    # 主力净流入为正只数按真主力 main_net 数, 不按收盘强弱估算
+    # netflow_ratio 数 (2026-12-21 巡检: 估算口径 6 只, 真主力 10 只)。
+    mnet_map = mnet_map or {}
+    flow_vals = [mnet_map.get(t["code"]) for t in top30]
     flow_known = [v for v in flow_vals if v is not None]
     flow_pos = sum(1 for v in flow_known if v > 0)
     six = [t["raw"].get("six_cnt6") or 0 for t in top30]
@@ -486,7 +520,7 @@ def static_blocks(su, top30, top5, ht, acc_live, date_md, date_zh):
             f"{len(top30)}&nbsp;只里 {lhb_n}&nbsp;只上了龙虎榜"
             + (f"，主力资金净流入为正 {flow_pos}&nbsp;只" if flow_known else "，主力资金数据未到、待接入")
             + f"。可买 {nfmt(buyable)}&nbsp;只"
-            + (f"（本期已去掉今天涨停的 {excluded}&nbsp;只）" if excluded is not None else "")
+            + (f"（本期已去掉当日涨停的 {excluded}&nbsp;只）" if excluded is not None else "")
             + "，只留能买得进去的。</li>"]
     if acc_live:
         sd = fmt_date_md(str(acc_live.get("signal_date","")))
@@ -505,12 +539,12 @@ def static_blocks(su, top30, top5, ht, acc_live, date_md, date_zh):
       "、".join(f"{k} 红 {six_c[k]}&nbsp;只" for k in sorted(six_c, reverse=True)) +
       f"，最高 {six_max} 红</div></div>")
     alert = (f"<b>先说清：</b>这一期模型概率最高的是{top1.get('name','')}，"
-             f"六剑最多 {six_max} 红、候选股里 {lhb_n}&nbsp;只上了龙虎榜，且已去掉今天涨停的股票；"
+             f"六剑最多 {six_max} 红、候选股里 {lhb_n}&nbsp;只上了龙虎榜，且已去掉当日涨停的股票；"
              "这 5&nbsp;只是按模型概率排的「相对最好」。")
-    lead = (f"最新一期是 <b data-date-zh>{date_zh}</b>（今天收盘后算出）。从沪深主板全部股票里，"
+    lead = (f"最新一期是 <b data-date-zh>{date_zh}</b>（{date_md}收盘后算出）。从沪深主板全部股票里，"
             f"先过基础筛选，再按模型概率排序，概率最高的前 {len(top30)}&nbsp;只放在一起，称之为「候选股」。"
             f"可买 {nfmt(buyable)}&nbsp;只"
-            + (f"（本期已先去掉今天涨停的 {excluded}&nbsp;只）" if excluded is not None else "")
+            + (f"（本期已先去掉当日涨停的 {excluded}&nbsp;只）" if excluded is not None else "")
             + "，只留能买得进去的。达标标准只有一个：<b>选出的股票次日涨幅 ≥1%</b>。")
     cand_note = (f"上面是优选前五，这里接着第 6–30 名；候选股共 {len(top30)}&nbsp;只"
                  f"（{date_md}模型概率前 {len(top30)}，可买 {nfmt(buyable)}&nbsp;只"
@@ -609,6 +643,17 @@ def _fetch_external(date, iso):
         return cache
     import signal as _signal
 
+    def _push2_limited():
+        # 东财 push2 限流标记 45 分钟内不再撞主路（重试延长封禁），直走备用源。
+        for fn in (".push2_ratelimited", ".exit_signals_ratelimited"):
+            p = os.path.join(DATA_DIR, fn)
+            try:
+                if datetime.now(CST).timestamp() - os.path.getmtime(p) < 2700:
+                    return True
+            except OSError:
+                pass
+        return False
+
     def _alarm(signum, frame):
         raise TimeoutError("external fetch timeout")
 
@@ -629,16 +674,38 @@ def _fetch_external(date, iso):
             _signal.signal(_signal.SIGALRM, old)
 
     def fetch_concept():
-        df = ak.stock_board_concept_name_em()
+        # 主源东财概念板块；限流/502 立即切同花顺概念资金流（同口径：
+        # 概念名/涨跌幅/领涨股/领涨涨跌幅，2026-12-16 东财限流时落地）。
+        try:
+            if _push2_limited():
+                raise RuntimeError("push2 rate-limited marker fresh")
+            df = ak.stock_board_concept_name_em()
+            rows = []
+            for _, r in df.head(10).iterrows():
+                rows.append({"name": str(r["板块名称"]),
+                             "pct": _f(r["涨跌幅"]),
+                             "leader": str(r["领涨股票"]),
+                             "leader_pct": _f(r["领涨股票-涨跌幅"]),
+                             "leader_code": str(r["领涨股票-代码"]).zfill(6)})
+            if len(rows) < 10:
+                raise ValueError("concept rows %d" % len(rows))
+            cache["concept_source"] = "eastmoney"
+            return rows
+        except Exception as e:  # noqa: BLE001
+            print("WARNING concept eastmoney failed, fallback ths: %r" % e,
+                  file=sys.stderr)
+        df = ak.stock_fund_flow_concept_ths(symbol="即时")
+        df = df.sort_values("行业-涨跌幅", ascending=False)
         rows = []
         for _, r in df.head(10).iterrows():
-            rows.append({"name": str(r["板块名称"]),
-                         "pct": _f(r["涨跌幅"]),
-                         "leader": str(r["领涨股票"]),
-                         "leader_pct": _f(r["领涨股票-涨跌幅"]),
-                         "leader_code": str(r["领涨股票-代码"]).zfill(6)})
-        if len(rows) < 10:
-            raise ValueError("concept rows %d" % len(rows))
+            rows.append({"name": str(r["行业"]),
+                         "pct": _f(r["行业-涨跌幅"]),
+                         "leader": str(r["领涨股"]),
+                         "leader_pct": _f(r["领涨股-涨跌幅"]),
+                         "leader_code": ""})
+        if len(rows) < 10 or any(r["pct"] is None for r in rows):
+            raise ValueError("concept ths rows %d" % len(rows))
+        cache["concept_source"] = "ths_fallback"
         return rows
 
     def fetch_pools():
@@ -671,11 +738,81 @@ def _fetch_external(date, iso):
         return rows
 
     def fetch_index():
+        # 主源东财指数日线；限流立即切新浪指数日线（同口径收盘序列，
+        # 2026-12-16 东财限流时落地），末根必须为当日否则判失败不冒充。
+        try:
+            if _push2_limited():
+                raise RuntimeError("push2 rate-limited marker fresh")
+            out = {}
+            for sym in ("sh000001", "sz399001"):
+                df = ak.index_zh_daily_em(symbol=sym)
+                out[sym] = [[str(r["date"])[:10], _f(r["close"])]
+                            for _, r in df.tail(80).iterrows()]
+            if any(not v or v[-1][0] != iso for v in out.values()):
+                raise ValueError("index eastmoney stale")
+            cache["index_source"] = "eastmoney"
+            return out
+        except Exception as e:  # noqa: BLE001
+            print("WARNING index eastmoney failed, fallback sina: %r" % e,
+                  file=sys.stderr)
         out = {}
         for sym in ("sh000001", "sz399001"):
-            df = ak.index_zh_daily_em(symbol=sym)
+            df = ak.index_zh_daily_sina(symbol=sym)
             out[sym] = [[str(r["date"])[:10], _f(r["close"])]
                         for _, r in df.tail(80).iterrows()]
+        # 新浪某指数当日根滞后（2026-12-17 深证停在昨日）时，用腾讯
+        # qt.gtimg.cn 当日行情补当日收盘：须时间戳为当日、昨收与新浪
+        # 末根对得上，才许补，不编数。
+        supplemented = False
+        for sym, v in out.items():
+            if v and v[-1][0] == iso and v[-1][1] is not None:
+                continue
+            import requests as _rq
+            price = prev = None
+            stamp = ""
+            try:
+                txt = _rq.get("https://qt.gtimg.cn/q=" + sym,
+                              timeout=10).text
+                parts = txt.split('"')[1].split("~")
+                price, prev = _f(parts[3]), _f(parts[4])
+                stamp = next((p for p in parts
+                              if len(p) == 14 and p.isdigit()), "")
+            except Exception as _te:  # noqa: BLE001
+                # 腾讯超时切东财 push2his 指数日线（与 push2 限流
+                # 不同主机，2026-12-23 实测通）：当日根收盘+昨根
+                # 与新浪末根对得上才许补。
+                print("WARNING index tencent supplement failed %s: %r; "
+                      "try push2his" % (sym, _te), file=sys.stderr)
+                _secid = "1.000001" if sym == "sh000001" else "0.399001"
+                _j = _rq.get(
+                    "https://push2his.eastmoney.com/api/qt/stock/"
+                    "kline/get?secid=%s&fields1=f1&fields2=f51,f53"
+                    "&klt=101&fqt=0&beg=%s&end=%s"
+                    % (_secid, iso.replace("-", ""),
+                       iso.replace("-", "")), timeout=10).json()
+                _kl = ((_j.get("data") or {}).get("klines") or [])
+                if _kl:
+                    _d, _c = _kl[-1].split(",")[:2]
+                    if _d == iso:
+                        price, stamp = _f(_c), iso.replace("-", "")
+                        prev = v[-1][1] if v else None
+            if (stamp[:8] != iso.replace("-", "") or price is None
+                    or not v or prev is None
+                    or abs(prev - (v[-1][1] or 0)) > 0.11):
+                raise ValueError("index sina stale, tencent supplement "
+                                 "rejected: %s stamp=%s price=%s prev=%s "
+                                 "sina_last=%s"
+                                 % (sym, stamp, price, prev,
+                                    v[-1] if v else None))
+            v.append([iso, price])
+            supplemented = True
+        if any(not v or v[-1][0] != iso or v[-1][1] is None
+               for v in out.values()):
+            raise ValueError("index sina stale: %s"
+                             % {k: (v[-1] if v else None)
+                                for k, v in out.items()})
+        cache["index_source"] = ("sina_tencent_fallback" if supplemented
+                                 else "sina_fallback")
         return out
 
     run("concept", fetch_concept)
@@ -717,7 +854,8 @@ def _local_market(date, iso, su, names, pools):
     try:
         import pandas as pd
     except Exception as e:  # noqa: BLE001
-        out["pending"].append("pandas 不可用: %r" % e)
+        print("WARNING pandas: %r" % e, file=sys.stderr)
+        out["pending"].append("本地数据读取未到")
         return out
     # 日线：全市场 5222 只
     try:
@@ -747,7 +885,8 @@ def _local_market(date, iso, su, names, pools):
         out["zt_excluded_n"] = len(zt_codes)
         out["_daily"] = d  # 战绩结算复用，组装后删除
     except Exception as e:  # noqa: BLE001
-        out["pending"].append("日线: %r" % e)
+        print("WARNING daily: %r" % e, file=sys.stderr)
+        out["pending"].append("涨幅榜/涨跌家数源未到（当日日线未齐）")
     # 资金流：沪深主板口径（fundflow_live 只采主板，页面明示）
     try:
         f = pd.read_parquet(os.path.join(DATA_DIR, "fundflow_live.parquet"))
@@ -763,7 +902,8 @@ def _local_market(date, iso, su, names, pools):
             "main_net_yi": _f(float(r["main_net"]) / 1e8)}
             for _, r in ft.iterrows()]
     except Exception as e:  # noqa: BLE001
-        out["pending"].append("资金流: %r" % e)
+        print("WARNING fundflow: %r" % e, file=sys.stderr)
+        out["pending"].append("主力流入源未到（当日资金流未齐，补齐后自动更新）")
     # 龙虎榜机构专用席位净买入
     try:
         lh = pd.read_parquet(os.path.join(DATA_DIR,
@@ -772,15 +912,21 @@ def _local_market(date, iso, su, names, pools):
         lt = lt[lt["OPERATEDEPT_NAME"].astype(str).str.contains("机构专用")]
         if lt.empty:
             raise ValueError("lhb inst %s empty" % iso)
-        g = (lt.groupby([lt["code"].astype(str).str.zfill(6),
-                         lt["EXPLANATION"].astype(str)])["NET"]
-             .sum().reset_index().sort_values("NET", ascending=False))
+        # 同一席位按多个上榜原因各记一份、买卖两侧亦重复，先按
+        # (股,席位,买,卖) 去重再按股汇总（2026-12-18 巡检：荣联
+        # 科技同一机构净买入重复占机构榜第5、6名；与
+        # build_stock_analysis 的去重口径一致）。
+        lt = lt.assign(code=lt["code"].astype(str).str.zfill(6))
+        lt = lt.drop_duplicates(["code", "OPERATEDEPT_NAME", "BUY", "SELL"])
+        g = (lt.groupby("code")["NET"].sum().reset_index()
+             .sort_values("NET", ascending=False))
         out["inst"] = [{
             "code": r["code"], "name": names.get(r["code"], r["code"]),
             "net_yi": _f(float(r["NET"]) / 1e8)}
             for _, r in g.head(10).iterrows() if float(r["NET"]) > 0]
     except Exception as e:  # noqa: BLE001
-        out["pending"].append("龙虎榜机构: %r" % e)
+        print("WARNING lhb inst: %r" % e, file=sys.stderr)
+        out["pending"].append("机构净买入源未到（当日龙虎榜未齐）")
     return out
 
 
@@ -1273,6 +1419,7 @@ def build(date):
     top30 = su["top30"]
     top5 = su["top5"]
 
+    mnet_map = main_net_map(su)
     candidates = [
         {
             "name": t["name"], "code": t["code"],
@@ -1283,6 +1430,7 @@ def build(date):
             "prob": num(t.get("prob"), 3),
             "six": t["raw"]["six_cnt6"],
             "flow": num(t["raw"]["netflow_ratio"] * 100, 1),
+            "mnet": num(mnet_map.get(t["code"]), 4),
             "ret": t.get("ret_oc_pct"),
         }
         for t in top30
@@ -1323,7 +1471,7 @@ def build(date):
             "ma": p["raw"]["ma_bull"], "macd": p["raw"]["macd_bull"],
             "bbi": p["raw"]["bbi_bull"], "lhb": p["raw"]["on_lhb"],
             "lu": p["raw"]["lu_cnt14"],
-            "why": why_text(p, charts),
+            "why": why_text(p, charts, mnet_map.get(p["code"])),
         })
     track = {a["code"]: {"entry": num(a["entry_close"], 2), "base": num(a["close"], 2)}
              for a in ht["active"]}
@@ -1369,7 +1517,7 @@ def build(date):
         "hold_summary": summary,
         "accuracy_live": latest_accuracy(),
         "accuracy_backtest": dict(BACKTEST),
-        "static_blocks": static_blocks(su, top30, top5, ht, latest_accuracy(), date_md, fmt_date_zh(su["date"])),
+        "static_blocks": static_blocks(su, top30, top5, ht, latest_accuracy(), date_md, fmt_date_zh(su["date"]), mnet_map),
     }
     # ---- 全板块当日数据（2026-12-15）----
     iso = su["date"]
@@ -1382,7 +1530,7 @@ def build(date):
     daily_df = local.pop("_daily", None)
     hot_pending = list(local.pop("pending", []))
     if not cache.get("concept"):
-        hot_pending.append("热门概念源未到（东财概念板块）")
+        hot_pending.append("热门概念源未到（东财/同花顺概念板块）")
     if not cache.get("pools"):
         hot_pending.append("涨停/跌停/炸板池源未到（东财三池）")
     hot = {"date": date, "concept": cache.get("concept") or [],
@@ -1393,8 +1541,11 @@ def build(date):
            "zt_excluded_n": local.get("zt_excluded_n"),
            "breadth": local.get("breadth"),
            "pending": hot_pending,
-           "source": "概念/三池=东财(akshare)；涨幅榜=本地全市场日线；"
-                     "主力流入=本地主板资金流；机构=本地龙虎榜席位"}
+           "source": "概念=%s；三池=东财(akshare)；涨幅榜=本地全市场日线；"
+                     "主力流入=本地主板资金流；机构=本地龙虎榜席位"
+                     % ("同花顺概念资金流(东财限流备用)"
+                        if cache.get("concept_source") == "ths_fallback"
+                        else "东财概念板块(akshare)")}
     hot["html"] = hot_html(hot, date_md)
     if cache.get("ipo"):
         ipo = {"date": date, "pending": None,
@@ -1422,8 +1573,10 @@ def build(date):
                         raw.get("ma_bull"), raw.get("macd_bull"),
                         raw.get("bbi_bull"), r.get("prob")])
     # 人工模拟名单只按模型概率降序（2026-12-15 综合分废除防回归：
-    # 上游若按旧综合分排，这里强制重排，prob 缺失沉底）
-    sim_raw.sort(key=lambda r: (r[17] is None, -(r[17] or 0), r[0]))
+    # 上游若按旧综合分排，这里强制重排，prob 缺失沉底）。
+    # prob 已四舍五入到 3 位，并列时必须稳定排序保上游全精度真序，
+    # 不许按代码重排（2026-12-16 第30名春秋电子被利仁科技顶掉事故）。
+    sim_raw.sort(key=lambda r: (r[17] is None, -(r[17] or 0)))
     dropped30 = [r for r in prev_top30
                  if r["code"] not in {t["code"] for t in top30}]
     payload.update({
