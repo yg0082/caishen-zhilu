@@ -1502,10 +1502,15 @@ def _apply_sellpoint(html):
         html = html.replace(old,
             "tradeQuotes[code] = { price: +f[3], pre: +f[4], open: +f[5], pct: +f[32],\n"
             "                high: +f[33], low: +f[34], avg: +f[51],", 1)
+    # CSS 与 JS 分开判：2026-12-23 实测 CSS 标记在、SP_JS 整段被
+    # 刷新链路冲掉，只看标记会误判已注入、补不回来。
     if "cs-sellpoint-v416" not in html:
-        if "</style>" not in html or "</body>" not in html:
+        if "</style>" not in html:
             raise SystemExit("account_patch failed: 卖点注入锚点缺失")
         html = html.replace("</style>", SP_CSS + "    </style>", 1)
+    if "__csSellPoint" not in html:
+        if "</body>" not in html:
+            raise SystemExit("account_patch failed: 卖点注入锚点缺失")
         html = html.replace("</body>", SP_JS + "</body>", 1)
     for needle in ("cs-sellpoint-v416", "__csSellPoint", "盘中卖点提醒",
                    "high: +f[33]", "avg: +f[51]"):
@@ -1599,6 +1604,9 @@ def _apply_v417(html):
         if old_css not in html:
             raise SystemExit("account_patch failed: 4.17 sp-tag CSS 锚点缺失")
         html = html.replace(old_css, new_css, 1)
+    # scan 替换与 CSS 分开判：CSS 标记在但 SP_JS 被冲掉重注入时，
+    # scan 还是旧版 upsert(meta)，必须照样换（2026-12-23 实测）。
+    if 'upsert(row, null, "sp-tag"' not in html:
         old_scan = ('    document.querySelectorAll(".wl-row").forEach(function (row) {\n'
                     '      var b = row.querySelector("[data-wd-open]"), code = b && b.getAttribute("data-wd-open");\n'
                     '      var meta = row.querySelector(".wl-meta");\n'
@@ -1733,6 +1741,26 @@ def _apply_v418(html):
     return html
 
 
+def _apply_label_fix(html):
+    """口径标签修复（2026-12-28 巡检）：sim flow 是收盘强弱估算
+    (netflow_ratio)，不是主力净流入，stockMeta/弱项文案不得标主力；
+    持仓卡 prob_raw 是未校准原始概率，与候选校准概率/55%达标线
+    不是同一口径，标签须明示。幂等，缺锚点大声失败。"""
+    pairs = [
+        ('红 · 主力 " + (stock.flow == null',
+         '红 · 收盘强弱估算 " + (stock.flow == null'),
+        ('weak.push("主力资金净流出（占比 " + fmtPct(stock.flow, 1) + "）")',
+         'weak.push("收盘强弱估算为负（" + fmtPct(stock.flow, 1) + "，非主力净流入）")'),
+    ]
+    for old, new in pairs:
+        if new in html:
+            continue
+        if old not in html:
+            raise SystemExit("account_patch failed: 口径标签锚点缺失 %s" % old[:50])
+        html = html.replace(old, new, 1)
+    return html
+
+
 def apply_account_patch(html, version="4.18"):
     if MARKER in html:
         # 已打过 4.0 补丁：断言关键件都在，再叠 4.1 增量
@@ -1740,7 +1768,7 @@ def apply_account_patch(html, version="4.18"):
                        "/api/register", "/api/regen_sync"):
             if needle not in html:
                 raise SystemExit("account_patch failed: 已有标记但缺 %s" % needle)
-        return _apply_v418(_apply_v417(_apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))))))
+        return _apply_label_fix(_apply_v418(_apply_v417(_apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))))))))
     # 1. 版本号
     html, n = re.subn(r'var APP_VERSION = "[^"]+";',
                       'var APP_VERSION = "%s";' % version, html, count=1)
@@ -1783,7 +1811,7 @@ def apply_account_patch(html, version="4.18"):
                    "/api/register", "/api/regen_sync", MARKER):
         if needle not in html:
             raise SystemExit("account_patch failed: 注入后缺 %s" % needle)
-    return _apply_v418(_apply_v417(_apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version))))))))))))
+    return _apply_label_fix(_apply_v418(_apply_v417(_apply_v416(_apply_v415(_apply_v414(_apply_v413(_apply_v411(_apply_v48(_apply_gate_fix(_apply_v43(_apply_v42(_apply_v41(html, version)))))))))))))
 
 
 if __name__ == "__main__":
