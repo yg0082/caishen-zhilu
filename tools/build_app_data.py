@@ -217,7 +217,7 @@ def active_card(a, date_md):
         '<div class="track-card">\n'
         '  <div class="track-head">\n    <div>\n'
         '      <div class="track-name">%s <span class="track-code num">%s</span></div>\n'
-        '      <div class="track-meta">入场日 %s · 已跟 %d 天 · 模型明日概率 <span class="num">%s</span>%s</div>\n'
+        '      <div class="track-meta">入场日 %s · 已跟 %d 天 · 原始概率（未校准，非55%%达标口径） <span class="num">%s</span>%s</div>\n'
         '    </div>\n'
         '    <span class="sig sig-%s">%s</span>\n'
         '  </div>\n'
@@ -784,18 +784,34 @@ def _fetch_external(date, iso):
                 print("WARNING index tencent supplement failed %s: %r; "
                       "try push2his" % (sym, _te), file=sys.stderr)
                 _secid = "1.000001" if sym == "sh000001" else "0.399001"
-                _j = _rq.get(
-                    "https://push2his.eastmoney.com/api/qt/stock/"
-                    "kline/get?secid=%s&fields1=f1&fields2=f51,f53"
-                    "&klt=101&fqt=0&beg=%s&end=%s"
-                    % (_secid, iso.replace("-", ""),
-                       iso.replace("-", "")), timeout=10).json()
-                _kl = ((_j.get("data") or {}).get("klines") or [])
-                if _kl:
-                    _d, _c = _kl[-1].split(",")[:2]
-                    if _d == iso:
-                        price, stamp = _f(_c), iso.replace("-", "")
-                        prev = v[-1][1] if v else None
+                try:
+                    _j = _rq.get(
+                        "https://push2his.eastmoney.com/api/qt/stock/"
+                        "kline/get?secid=%s&fields1=f1&fields2=f51,f53"
+                        "&klt=101&fqt=0&beg=%s&end=%s"
+                        % (_secid, iso.replace("-", ""),
+                           iso.replace("-", "")), timeout=10).json()
+                    _kl = ((_j.get("data") or {}).get("klines") or [])
+                    if _kl:
+                        _d, _c = _kl[-1].split(",")[:2]
+                        if _d == iso:
+                            price, stamp = _f(_c), iso.replace("-", "")
+                            prev = v[-1][1] if v else None
+                except Exception as _pe:  # noqa: BLE001
+                    # push2his 也不通（2026-12-28 代理断开）→ 新浪
+                    # hq 行情补当日收盘：日期须为当日、昨收须与新浪
+                    # 日线末根对得上（下方统一校验），才许补。
+                    print("WARNING index push2his supplement failed "
+                          "%s: %r; try sina hq" % (sym, _pe),
+                          file=sys.stderr)
+                    _txt = _rq.get(
+                        "https://hq.sinajs.cn/list=" + sym, timeout=10,
+                        headers={"Referer":
+                                 "https://finance.sina.com.cn"}).text
+                    _p = _txt.split('"')[1].split(",")
+                    # 名称,今开,昨收,现价(收盘),最高,最低,...,日期,时间
+                    prev, price = _f(_p[2]), _f(_p[3])
+                    stamp = _p[-3].replace("-", "")
             if (stamp[:8] != iso.replace("-", "") or price is None
                     or not v or prev is None
                     or abs(prev - (v[-1][1] or 0)) > 0.11):
