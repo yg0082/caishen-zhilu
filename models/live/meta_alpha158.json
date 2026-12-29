@@ -2,7 +2,7 @@
   "version": "v6_holders",
   "mode": "full",
   "managed_by": "altare-trial",
-  "cutoff": "2026-12-25",
+  "cutoff": "2026-12-28",
   "label": "label_oc (next open->close >= 1%)",
   "threshold": 0.01,
   "report_thresholds": [
@@ -393,12 +393,12 @@
     "nf_hold_down2"
   ],
   "n_features": 379,
-  "n_train": 4254853,
-  "n_train_rows_total": 4257913,
-  "n_groups": 1450,
-  "base_rate_oc": 0.29806881694855264,
-  "base_rate_old": 0.29368065124694087,
-  "train_auc_insample_ref_only": 0.627702852566921,
+  "n_train": 4257905,
+  "n_train_rows_total": 4260965,
+  "n_groups": 1451,
+  "base_rate_oc": 0.29808837914420355,
+  "base_rate_old": 0.29371040452992725,
+  "train_auc_insample_ref_only": 0.6272119842226551,
   "calibration": {
     "method": "platt_on_raw_score",
     "source": "oos_predictions_v5_rank_xendcg_alpha158 fold15",
@@ -431,6 +431,6 @@
     "max_bin": 127
   },
   "num_boost_round": 400,
-  "trained_at": "2026-12-28 16:12:27",
+  "trained_at": "2026-12-29 19:48:03",
   "note": "Altare full retrain from scratch (v6: v3 375 + holders 4); scheduler auto-delivers to GitHub models/live/."
 }
